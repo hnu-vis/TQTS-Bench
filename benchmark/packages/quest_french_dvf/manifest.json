@@ -1,0 +1,2012 @@
+{
+  "package": {
+    "id": "quest_french_dvf",
+    "domain": "Government",
+    "schema_model": "relational_table",
+    "query_language": "QuestDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "QuestDB French DVF real-estate records 2021-2025",
+      "description": "Component-level records of French property mutations from the five complete 2021-2025 geolocated DVF annual files.",
+      "engine": {
+        "name": "questdb",
+        "version": "9.4.0"
+      },
+      "query_language": "QuestDB SQL: The SQL dialect implemented by QuestDB for relational time-series tables, with QuestDB timestamp functions and SAMPLE BY available.",
+      "time": {
+        "current_time": "2025-12-31T00:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2021-01-01T00:00:00Z",
+            "end": "2025-12-31T00:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "dvf_transactions",
+          "description": "Each row is one parcel, lot, premises, or land component of a French property mutation; rows sharing id_mutation belong to the same mutation and can repeat mutation-level values.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "id_mutation",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Non-stable identifier created by Geo-DVF to group all component rows belonging to the same property mutation.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^\\\\d{4}-\\\\d+$",
+                "description": "A four-digit mutation year, a hyphen, and a source sequence number; the identifier is non-stable and is used only to group rows."
+              }
+            },
+            {
+              "name": "date_mutation",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Calendar date of the property mutation. The loader represents the source YYYY-MM-DD date as 00:00:00 UTC; the source provides no time of day.",
+              "nullable": true
+            },
+            {
+              "name": "numero_disposition",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Number of the legal disposition recorded for the mutation.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^\\\\d{6}$",
+                "description": "A six-digit disposition number with leading zeroes preserved."
+              }
+            },
+            {
+              "name": "nature_mutation",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Legal nature of the property mutation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Adjudication",
+                    "description": "The mutation is recorded as an adjudication."
+                  },
+                  {
+                    "value": "Echange",
+                    "description": "The mutation is an exchange of property."
+                  },
+                  {
+                    "value": "Expropriation",
+                    "description": "The mutation is an expropriation."
+                  },
+                  {
+                    "value": "Vente",
+                    "description": "The mutation is a sale."
+                  },
+                  {
+                    "value": "Vente en l'état futur d'achèvement",
+                    "description": "The mutation is a sale in a future state of completion."
+                  },
+                  {
+                    "value": "Vente terrain à bâtir",
+                    "description": "The mutation is a sale of land for building."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "valeur_fonciere",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Declared mutation-level property value; it can repeat on multiple component rows that share the same id_mutation.",
+              "nullable": true,
+              "unit": "EUR",
+              "value_semantics": "Mutation-level declared value in euros. Do not sum it across component rows without first accounting for repeated id_mutation values."
+            },
+            {
+              "name": "adresse_numero",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Street number of the property address.",
+              "nullable": true
+            },
+            {
+              "name": "adresse_suffixe",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Suffix attached to the street number; Geo-DVF documents B, T, and Q as examples, while the physical source also preserves other published literals.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "*",
+                    "description": "Source-published address-number suffix literal `*`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "-",
+                    "description": "Source-published address-number suffix literal `-`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": ".",
+                    "description": "Source-published address-number suffix literal `.`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "0",
+                    "description": "Source-published address-number suffix literal `0`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Source-published address-number suffix literal `1`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Source-published address-number suffix literal `2`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "3",
+                    "description": "Source-published address-number suffix literal `3`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "4",
+                    "description": "Source-published address-number suffix literal `4`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "5",
+                    "description": "Source-published address-number suffix literal `5`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "6",
+                    "description": "Source-published address-number suffix literal `6`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "7",
+                    "description": "Source-published address-number suffix literal `7`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "8",
+                    "description": "Source-published address-number suffix literal `8`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "9",
+                    "description": "Source-published address-number suffix literal `9`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "A",
+                    "description": "Source-published address-number suffix literal `A`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "B",
+                    "description": "Source-published address-number suffix literal `B`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "C",
+                    "description": "Source-published address-number suffix literal `C`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "D",
+                    "description": "Source-published address-number suffix literal `D`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "E",
+                    "description": "Source-published address-number suffix literal `E`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "F",
+                    "description": "Source-published address-number suffix literal `F`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "G",
+                    "description": "Source-published address-number suffix literal `G`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "H",
+                    "description": "Source-published address-number suffix literal `H`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "I",
+                    "description": "Source-published address-number suffix literal `I`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "J",
+                    "description": "Source-published address-number suffix literal `J`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "K",
+                    "description": "Source-published address-number suffix literal `K`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "L",
+                    "description": "Source-published address-number suffix literal `L`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "M",
+                    "description": "Source-published address-number suffix literal `M`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Source-published address-number suffix literal `N`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "O",
+                    "description": "Source-published address-number suffix literal `O`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "P",
+                    "description": "Source-published address-number suffix literal `P`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "Q",
+                    "description": "Source-published address-number suffix literal `Q`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "R",
+                    "description": "Source-published address-number suffix literal `R`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Source-published address-number suffix literal `S`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "T",
+                    "description": "Source-published address-number suffix literal `T`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "U",
+                    "description": "Source-published address-number suffix literal `U`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "V",
+                    "description": "Source-published address-number suffix literal `V`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "W",
+                    "description": "Source-published address-number suffix literal `W`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "X",
+                    "description": "Source-published address-number suffix literal `X`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "Y",
+                    "description": "Source-published address-number suffix literal `Y`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "Z",
+                    "description": "Source-published address-number suffix literal `Z`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "b",
+                    "description": "Source-published address-number suffix literal `b`; the source does not declare a separate expansion for this literal."
+                  },
+                  {
+                    "value": "d",
+                    "description": "Source-published address-number suffix literal `d`; the source does not declare a separate expansion for this literal."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "adresse_nom_voie",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Name of the street or way in the property address.",
+              "nullable": true
+            },
+            {
+              "name": "adresse_code_voie",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Normalized four-character FANTOIR code of the street or way.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9A-Z]{4}$",
+                "description": "A normalized four-character uppercase alphanumeric FANTOIR way code."
+              }
+            },
+            {
+              "name": "code_postal",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Normalized five-character postal code of the property address.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^\\\\d{5}$",
+                "description": "A five-digit French postal code with leading zeroes preserved."
+              }
+            },
+            {
+              "name": "code_commune",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Normalized five-character INSEE code of the commune containing the property.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:\\\\d{5}|2[AB]\\\\d{3})$",
+                "description": "A five-character INSEE commune code, including Corsican 2A/2B prefixes."
+              }
+            },
+            {
+              "name": "nom_commune",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Accented name of the commune containing the property.",
+              "nullable": true
+            },
+            {
+              "name": "code_departement",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "INSEE department code associated with the property; leading zeroes, Corsican codes 2A/2B, and three-character overseas codes are preserved.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:\\\\d{2}|2[AB]|97[1-4])$",
+                "description": "A two-digit metropolitan department code, Corsican 2A/2B code, or the three-digit overseas code 971-974 present in this source snapshot."
+              }
+            },
+            {
+              "name": "ancien_code_commune",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Previous INSEE commune code when it differed at the mutation date; otherwise NULL.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:\\\\d{5}|2[AB]\\\\d{3})$",
+                "description": "A previous five-character INSEE commune code, including Corsican 2A/2B prefixes."
+              }
+            },
+            {
+              "name": "ancien_nom_commune",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Previous commune name when it differed at the mutation date; otherwise NULL.",
+              "nullable": true
+            },
+            {
+              "name": "id_parcelle",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Fourteen-character cadastral parcel identifier created by Geo-DVF for compatibility with the French cadastral parcel files.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9A-Z]{14}$",
+                "description": "A fourteen-character uppercase alphanumeric cadastral parcel identifier."
+              }
+            },
+            {
+              "name": "ancien_id_parcelle",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Previous fourteen-character cadastral parcel identifier when it differed at the mutation date; otherwise NULL.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9A-Z]{14}$",
+                "description": "A previous fourteen-character uppercase alphanumeric cadastral parcel identifier."
+              }
+            },
+            {
+              "name": "numero_volume",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Cadastral volume number associated with the property component.",
+              "nullable": true
+            },
+            {
+              "name": "lot1_numero",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Identifier of the first co-ownership lot recorded for the disposition.",
+              "nullable": true
+            },
+            {
+              "name": "lot1_surface_carrez",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Loi Carrez floor area recorded for the first co-ownership lot.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative Loi Carrez area in square metres for lot 1; NULL when that lot or area is not provided."
+            },
+            {
+              "name": "lot2_numero",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Identifier of the second co-ownership lot recorded for the disposition.",
+              "nullable": true
+            },
+            {
+              "name": "lot2_surface_carrez",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Loi Carrez floor area recorded for the second co-ownership lot.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative Loi Carrez area in square metres for lot 2; NULL when that lot or area is not provided."
+            },
+            {
+              "name": "lot3_numero",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Identifier of the third co-ownership lot recorded for the disposition.",
+              "nullable": true
+            },
+            {
+              "name": "lot3_surface_carrez",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Loi Carrez floor area recorded for the third co-ownership lot.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative Loi Carrez area in square metres for lot 3; NULL when that lot or area is not provided."
+            },
+            {
+              "name": "lot4_numero",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Identifier of the fourth co-ownership lot recorded for the disposition.",
+              "nullable": true
+            },
+            {
+              "name": "lot4_surface_carrez",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Loi Carrez floor area recorded for the fourth co-ownership lot.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative Loi Carrez area in square metres for lot 4; NULL when that lot or area is not provided."
+            },
+            {
+              "name": "lot5_numero",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Identifier of the fifth co-ownership lot recorded for the disposition.",
+              "nullable": true
+            },
+            {
+              "name": "lot5_surface_carrez",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Loi Carrez floor area recorded for the fifth co-ownership lot.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative Loi Carrez area in square metres for lot 5; NULL when that lot or area is not provided."
+            },
+            {
+              "name": "nombre_lots",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total number of lots in the disposition; the source exposes identifiers and Carrez areas only for the first five lots.",
+              "nullable": true,
+              "unit": "lots",
+              "value_semantics": "Non-negative integer count of all lots in the disposition, including lots beyond the five detailed lot slots."
+            },
+            {
+              "name": "code_type_local",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Numeric source code for the type of premises.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Code 1: House premises."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Code 2: Apartment premises."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Code 3: Isolated dependency or outbuilding."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Code 4: Industrial, commercial, or equivalent premises."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "type_local",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source label for the type of premises.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Maison",
+                    "description": "Source premises-type label for code 1: House premises."
+                  },
+                  {
+                    "value": "Appartement",
+                    "description": "Source premises-type label for code 2: Apartment premises."
+                  },
+                  {
+                    "value": "Dépendance",
+                    "description": "Source premises-type label for code 3: Isolated dependency or outbuilding."
+                  },
+                  {
+                    "value": "Local industriel. commercial ou assimilé",
+                    "description": "Source premises-type label for code 4: Industrial, commercial, or equivalent premises."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "surface_reelle_bati",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Actual built floor area attached to the premises, defined by the DVF notice as the sum of the premises area and dependent areas.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative actual built floor area in square metres; NULL for rows without a built premises area."
+            },
+            {
+              "name": "nombre_pieces_principales",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of principal rooms recorded for the premises.",
+              "nullable": true,
+              "unit": "rooms",
+              "value_semantics": "Non-negative integer count of principal rooms; zero is a source value and NULL means the field is not supplied."
+            },
+            {
+              "name": "code_nature_culture",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code for the general cadastral land-use or cultivation category derived from fiscal subdivisions.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AB",
+                    "description": "Source cadastral land-category code `AB`, paired with label `terrains a bâtir`."
+                  },
+                  {
+                    "value": "AG",
+                    "description": "Source cadastral land-category code `AG`, paired with label `terrains d'agrément`."
+                  },
+                  {
+                    "value": "B",
+                    "description": "Source cadastral land-category code `B`, paired with label `bois`."
+                  },
+                  {
+                    "value": "BF",
+                    "description": "Source cadastral land-category code `BF`, paired with label `futaies feuillues`."
+                  },
+                  {
+                    "value": "BM",
+                    "description": "Source cadastral land-category code `BM`, paired with label `futaies mixtes`."
+                  },
+                  {
+                    "value": "BO",
+                    "description": "Source cadastral land-category code `BO`, paired with label `oseraies`."
+                  },
+                  {
+                    "value": "BP",
+                    "description": "Source cadastral land-category code `BP`, paired with label `peupleraies`."
+                  },
+                  {
+                    "value": "BR",
+                    "description": "Source cadastral land-category code `BR`, paired with label `futaies résineuses`."
+                  },
+                  {
+                    "value": "BS",
+                    "description": "Source cadastral land-category code `BS`, paired with label `taillis sous futaie`."
+                  },
+                  {
+                    "value": "BT",
+                    "description": "Source cadastral land-category code `BT`, paired with label `taillis simples`."
+                  },
+                  {
+                    "value": "CA",
+                    "description": "Source cadastral land-category code `CA`, paired with label `carrières`."
+                  },
+                  {
+                    "value": "CH",
+                    "description": "Source cadastral land-category code `CH`, paired with label `chemin de fer`."
+                  },
+                  {
+                    "value": "E",
+                    "description": "Source cadastral land-category code `E`, paired with label `eaux`."
+                  },
+                  {
+                    "value": "J",
+                    "description": "Source cadastral land-category code `J`, paired with label `jardins`."
+                  },
+                  {
+                    "value": "L",
+                    "description": "Source cadastral land-category code `L`, paired with label `landes`."
+                  },
+                  {
+                    "value": "LB",
+                    "description": "Source cadastral land-category code `LB`, paired with label `landes boisées`."
+                  },
+                  {
+                    "value": "P",
+                    "description": "Source cadastral land-category code `P`, paired with label `prés`."
+                  },
+                  {
+                    "value": "PA",
+                    "description": "Source cadastral land-category code `PA`, paired with label `pâtures`."
+                  },
+                  {
+                    "value": "PC",
+                    "description": "Source cadastral land-category code `PC`, paired with label `pacages`."
+                  },
+                  {
+                    "value": "PE",
+                    "description": "Source cadastral land-category code `PE`, paired with label `prés d'embouche`."
+                  },
+                  {
+                    "value": "PH",
+                    "description": "Source cadastral land-category code `PH`, paired with label `herbages`."
+                  },
+                  {
+                    "value": "PP",
+                    "description": "Source cadastral land-category code `PP`, paired with label `prés plantes`."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Source cadastral land-category code `S`, paired with label `sols`."
+                  },
+                  {
+                    "value": "T",
+                    "description": "Source cadastral land-category code `T`, paired with label `terres`."
+                  },
+                  {
+                    "value": "TP",
+                    "description": "Source cadastral land-category code `TP`, paired with label `terres plantées`."
+                  },
+                  {
+                    "value": "VE",
+                    "description": "Source cadastral land-category code `VE`, paired with label `vergers`."
+                  },
+                  {
+                    "value": "VI",
+                    "description": "Source cadastral land-category code `VI`, paired with label `vignes`."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "nature_culture",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source label for the general cadastral land-use or cultivation category derived from fiscal subdivisions.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "terrains a bâtir",
+                    "description": "Source cadastral land-category label paired with code `AB`."
+                  },
+                  {
+                    "value": "terrains d'agrément",
+                    "description": "Source cadastral land-category label paired with code `AG`."
+                  },
+                  {
+                    "value": "bois",
+                    "description": "Source cadastral land-category label paired with code `B`."
+                  },
+                  {
+                    "value": "futaies feuillues",
+                    "description": "Source cadastral land-category label paired with code `BF`."
+                  },
+                  {
+                    "value": "futaies mixtes",
+                    "description": "Source cadastral land-category label paired with code `BM`."
+                  },
+                  {
+                    "value": "oseraies",
+                    "description": "Source cadastral land-category label paired with code `BO`."
+                  },
+                  {
+                    "value": "peupleraies",
+                    "description": "Source cadastral land-category label paired with code `BP`."
+                  },
+                  {
+                    "value": "futaies résineuses",
+                    "description": "Source cadastral land-category label paired with code `BR`."
+                  },
+                  {
+                    "value": "taillis sous futaie",
+                    "description": "Source cadastral land-category label paired with code `BS`."
+                  },
+                  {
+                    "value": "taillis simples",
+                    "description": "Source cadastral land-category label paired with code `BT`."
+                  },
+                  {
+                    "value": "carrières",
+                    "description": "Source cadastral land-category label paired with code `CA`."
+                  },
+                  {
+                    "value": "chemin de fer",
+                    "description": "Source cadastral land-category label paired with code `CH`."
+                  },
+                  {
+                    "value": "eaux",
+                    "description": "Source cadastral land-category label paired with code `E`."
+                  },
+                  {
+                    "value": "jardins",
+                    "description": "Source cadastral land-category label paired with code `J`."
+                  },
+                  {
+                    "value": "landes",
+                    "description": "Source cadastral land-category label paired with code `L`."
+                  },
+                  {
+                    "value": "landes boisées",
+                    "description": "Source cadastral land-category label paired with code `LB`."
+                  },
+                  {
+                    "value": "prés",
+                    "description": "Source cadastral land-category label paired with code `P`."
+                  },
+                  {
+                    "value": "pâtures",
+                    "description": "Source cadastral land-category label paired with code `PA`."
+                  },
+                  {
+                    "value": "pacages",
+                    "description": "Source cadastral land-category label paired with code `PC`."
+                  },
+                  {
+                    "value": "prés d'embouche",
+                    "description": "Source cadastral land-category label paired with code `PE`."
+                  },
+                  {
+                    "value": "herbages",
+                    "description": "Source cadastral land-category label paired with code `PH`."
+                  },
+                  {
+                    "value": "prés plantes",
+                    "description": "Source cadastral land-category label paired with code `PP`."
+                  },
+                  {
+                    "value": "sols",
+                    "description": "Source cadastral land-category label paired with code `S`."
+                  },
+                  {
+                    "value": "terres",
+                    "description": "Source cadastral land-category label paired with code `T`."
+                  },
+                  {
+                    "value": "terres plantées",
+                    "description": "Source cadastral land-category label paired with code `TP`."
+                  },
+                  {
+                    "value": "vergers",
+                    "description": "Source cadastral land-category label paired with code `VE`."
+                  },
+                  {
+                    "value": "vignes",
+                    "description": "Source cadastral land-category label paired with code `VI`."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "code_nature_culture_speciale",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code for the more specific cadastral land-use or cultivation category derived from fiscal subdivisions.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ABREU",
+                    "description": "Source special cadastral land-category code `ABREU`, paired with label `Abreuvoirs`."
+                  },
+                  {
+                    "value": "ABRIC",
+                    "description": "Source special cadastral land-category code `ABRIC`, paired with label `Abricotiers`."
+                  },
+                  {
+                    "value": "ACACI",
+                    "description": "Source special cadastral land-category code `ACACI`, paired with label `Acacias`."
+                  },
+                  {
+                    "value": "AEROD",
+                    "description": "Source special cadastral land-category code `AEROD`, paired with label `Aérodrome`."
+                  },
+                  {
+                    "value": "AIRE",
+                    "description": "Source special cadastral land-category code `AIRE`, paired with label `Aire ou airial`."
+                  },
+                  {
+                    "value": "ALLEE",
+                    "description": "Source special cadastral land-category code `ALLEE`, paired with label `Allée (no groupe)`."
+                  },
+                  {
+                    "value": "ALLUV",
+                    "description": "Source special cadastral land-category code `ALLUV`, paired with label `Alluvions`."
+                  },
+                  {
+                    "value": "AMAND",
+                    "description": "Source special cadastral land-category code `AMAND`, paired with label `Amandiers`."
+                  },
+                  {
+                    "value": "ARDOI",
+                    "description": "Source special cadastral land-category code `ARDOI`, paired with label `Ardoisière`."
+                  },
+                  {
+                    "value": "ARGIL",
+                    "description": "Source special cadastral land-category code `ARGIL`, paired with label `Argilière`."
+                  },
+                  {
+                    "value": "ASPER",
+                    "description": "Source special cadastral land-category code `ASPER`, paired with label `Aspergerie`."
+                  },
+                  {
+                    "value": "AULN",
+                    "description": "Source special cadastral land-category code `AULN`, paired with label `Aulnaie`."
+                  },
+                  {
+                    "value": "BALLA",
+                    "description": "Source special cadastral land-category code `BALLA`, paired with label `Ballastière`."
+                  },
+                  {
+                    "value": "BASS",
+                    "description": "Source special cadastral land-category code `BASS`, paired with label `Bassin`."
+                  },
+                  {
+                    "value": "BIEF",
+                    "description": "Source special cadastral land-category code `BIEF`, paired with label `Bief`."
+                  },
+                  {
+                    "value": "BOUL",
+                    "description": "Source special cadastral land-category code `BOUL`, paired with label `Boulaie`."
+                  },
+                  {
+                    "value": "BROUS",
+                    "description": "Source special cadastral land-category code `BROUS`, paired with label `Broussailles ou buissons`."
+                  },
+                  {
+                    "value": "BRUY",
+                    "description": "Source special cadastral land-category code `BRUY`, paired with label `Bruyère`."
+                  },
+                  {
+                    "value": "BTIGE",
+                    "description": "Source special cadastral land-category code `BTIGE`, paired with label `Verger exploite en basses tiges`."
+                  },
+                  {
+                    "value": "BUIS",
+                    "description": "Source special cadastral land-category code `BUIS`, paired with label `Buissière`."
+                  },
+                  {
+                    "value": "CAMP",
+                    "description": "Source special cadastral land-category code `CAMP`, paired with label `Terrain de camping`."
+                  },
+                  {
+                    "value": "CANAL",
+                    "description": "Source special cadastral land-category code `CANAL`, paired with label `Canal`."
+                  },
+                  {
+                    "value": "CASS",
+                    "description": "Source special cadastral land-category code `CASS`, paired with label `Cassis`."
+                  },
+                  {
+                    "value": "CEDRA",
+                    "description": "Source special cadastral land-category code `CEDRA`, paired with label `Cédratiers`."
+                  },
+                  {
+                    "value": "CERCL",
+                    "description": "Source special cadastral land-category code `CERCL`, paired with label `Cercliere`."
+                  },
+                  {
+                    "value": "CERIS",
+                    "description": "Source special cadastral land-category code `CERIS`, paired with label `Cerisaie ou cerisiers`."
+                  },
+                  {
+                    "value": "CHASS",
+                    "description": "Source special cadastral land-category code `CHASS`, paired with label `Terrain de chasse`."
+                  },
+                  {
+                    "value": "CHAT",
+                    "description": "Source special cadastral land-category code `CHAT`, paired with label `Châtaigneraie`."
+                  },
+                  {
+                    "value": "CHEM",
+                    "description": "Source special cadastral land-category code `CHEM`, paired with label `Chemin (non groupe)`."
+                  },
+                  {
+                    "value": "CHENE",
+                    "description": "Source special cadastral land-category code `CHENE`, paired with label `Chênes`."
+                  },
+                  {
+                    "value": "CHLIE",
+                    "description": "Source special cadastral land-category code `CHLIE`, paired with label `Chênes-lièges`."
+                  },
+                  {
+                    "value": "CHTRU",
+                    "description": "Source special cadastral land-category code `CHTRU`, paired with label `Chênes -truffiers`."
+                  },
+                  {
+                    "value": "CHVER",
+                    "description": "Source special cadastral land-category code `CHVER`, paired with label `Chênes -verts`."
+                  },
+                  {
+                    "value": "CIDRE",
+                    "description": "Source special cadastral land-category code `CIDRE`, paired with label `Cidre`."
+                  },
+                  {
+                    "value": "CITRO",
+                    "description": "Source special cadastral land-category code `CITRO`, paired with label `Citronniers`."
+                  },
+                  {
+                    "value": "CLAIR",
+                    "description": "Source special cadastral land-category code `CLAIR`, paired with label `Claires`."
+                  },
+                  {
+                    "value": "COING",
+                    "description": "Source special cadastral land-category code `COING`, paired with label `Cognassiers`."
+                  },
+                  {
+                    "value": "COULE",
+                    "description": "Source special cadastral land-category code `COULE`, paired with label `Bois de couleur`."
+                  },
+                  {
+                    "value": "CRAY",
+                    "description": "Source special cadastral land-category code `CRAY`, paired with label `Crayère`."
+                  },
+                  {
+                    "value": "CRESS",
+                    "description": "Source special cadastral land-category code `CRESS`, paired with label `Cressonnière`."
+                  },
+                  {
+                    "value": "CRYPT",
+                    "description": "Source special cadastral land-category code `CRYPT`, paired with label `Cryptomeria`."
+                  },
+                  {
+                    "value": "DIGUE",
+                    "description": "Source special cadastral land-category code `DIGUE`, paired with label `Digues`."
+                  },
+                  {
+                    "value": "DUNE",
+                    "description": "Source special cadastral land-category code `DUNE`, paired with label `Dunes`."
+                  },
+                  {
+                    "value": "EAU",
+                    "description": "Source special cadastral land-category code `EAU`, paired with label `Pièce d'eau`."
+                  },
+                  {
+                    "value": "EPICE",
+                    "description": "Source special cadastral land-category code `EPICE`, paired with label `Epicéas`."
+                  },
+                  {
+                    "value": "ESPAL",
+                    "description": "Source special cadastral land-category code `ESPAL`, paired with label `Verger exploite en espaliers`."
+                  },
+                  {
+                    "value": "ETANG",
+                    "description": "Source special cadastral land-category code `ETANG`, paired with label `Etangs`."
+                  },
+                  {
+                    "value": "EUCAL",
+                    "description": "Source special cadastral land-category code `EUCAL`, paired with label `Eucalyptus`."
+                  },
+                  {
+                    "value": "FALAI",
+                    "description": "Source special cadastral land-category code `FALAI`, paired with label `Falaise`."
+                  },
+                  {
+                    "value": "FAMIL",
+                    "description": "Source special cadastral land-category code `FAMIL`, paired with label `Familial (jardin)`."
+                  },
+                  {
+                    "value": "FER",
+                    "description": "Source special cadastral land-category code `FER`, paired with label `Chemin de fer`."
+                  },
+                  {
+                    "value": "FILAO",
+                    "description": "Source special cadastral land-category code `FILAO`, paired with label `Filao`."
+                  },
+                  {
+                    "value": "FLOR",
+                    "description": "Source special cadastral land-category code `FLOR`, paired with label `Jardin floral`."
+                  },
+                  {
+                    "value": "FONT",
+                    "description": "Source special cadastral land-category code `FONT`, paired with label `Fontaine`."
+                  },
+                  {
+                    "value": "FOSSE",
+                    "description": "Source special cadastral land-category code `FOSSE`, paired with label `Fosse`."
+                  },
+                  {
+                    "value": "FOUG",
+                    "description": "Source special cadastral land-category code `FOUG`, paired with label `Fougeraie`."
+                  },
+                  {
+                    "value": "FRAMB",
+                    "description": "Source special cadastral land-category code `FRAMB`, paired with label `Framboisiers`."
+                  },
+                  {
+                    "value": "FRICH",
+                    "description": "Source special cadastral land-category code `FRICH`, paired with label `Friche`."
+                  },
+                  {
+                    "value": "GAREN",
+                    "description": "Source special cadastral land-category code `GAREN`, paired with label `Garenne`."
+                  },
+                  {
+                    "value": "GLAIS",
+                    "description": "Source special cadastral land-category code `GLAIS`, paired with label `Glaisière`."
+                  },
+                  {
+                    "value": "GRAVE",
+                    "description": "Source special cadastral land-category code `GRAVE`, paired with label `Gravière`."
+                  },
+                  {
+                    "value": "HAIES",
+                    "description": "Source special cadastral land-category code `HAIES`, paired with label `Haies fruitières`."
+                  },
+                  {
+                    "value": "HERB",
+                    "description": "Source special cadastral land-category code `HERB`, paired with label `Herbage`."
+                  },
+                  {
+                    "value": "HETRE",
+                    "description": "Source special cadastral land-category code `HETRE`, paired with label `Hêtres`."
+                  },
+                  {
+                    "value": "HIST",
+                    "description": "Source special cadastral land-category code `HIST`, paired with label `Dépendances de monument historique`."
+                  },
+                  {
+                    "value": "HORT",
+                    "description": "Source special cadastral land-category code `HORT`, paired with label `Jardin horticole`."
+                  },
+                  {
+                    "value": "HOUBL",
+                    "description": "Source special cadastral land-category code `HOUBL`, paired with label `Houblon`."
+                  },
+                  {
+                    "value": "HTIGE",
+                    "description": "Source special cadastral land-category code `HTIGE`, paired with label `Verger exploite en hautes tiges`."
+                  },
+                  {
+                    "value": "HUITR",
+                    "description": "Source special cadastral land-category code `HUITR`, paired with label `Parc à huîtres`."
+                  },
+                  {
+                    "value": "IMM",
+                    "description": "Source special cadastral land-category code `IMM`, paired with label `Dépendances d'ensemble immobilier`."
+                  },
+                  {
+                    "value": "IMPRO",
+                    "description": "Source special cadastral land-category code `IMPRO`, paired with label `Lande improductive`."
+                  },
+                  {
+                    "value": "INTEN",
+                    "description": "Source special cadastral land-category code `INTEN`, paired with label `Verger industriel`."
+                  },
+                  {
+                    "value": "JARD",
+                    "description": "Source special cadastral land-category code `JARD`, paired with label `Jardin d'agrément`."
+                  },
+                  {
+                    "value": "JETT",
+                    "description": "Source special cadastral land-category code `JETT`, paired with label `Jettins`."
+                  },
+                  {
+                    "value": "JOUAL",
+                    "description": "Source special cadastral land-category code `JOUAL`, paired with label `Joualle`."
+                  },
+                  {
+                    "value": "KIWIS",
+                    "description": "Source special cadastral land-category code `KIWIS`, paired with label `Kiwis`."
+                  },
+                  {
+                    "value": "LAC",
+                    "description": "Source special cadastral land-category code `LAC`, paired with label `Lac`."
+                  },
+                  {
+                    "value": "LAGUN",
+                    "description": "Source special cadastral land-category code `LAGUN`, paired with label `Lagune`."
+                  },
+                  {
+                    "value": "LEGUM",
+                    "description": "Source special cadastral land-category code `LEGUM`, paired with label `Légumière de plein champ`."
+                  },
+                  {
+                    "value": "MAQUI",
+                    "description": "Source special cadastral land-category code `MAQUI`, paired with label `Maquis`."
+                  },
+                  {
+                    "value": "MARAI",
+                    "description": "Source special cadastral land-category code `MARAI`, paired with label `Pré marais`."
+                  },
+                  {
+                    "value": "MARAM",
+                    "description": "Source special cadastral land-category code `MARAM`, paired with label `Jardin maraîcher aménagé`."
+                  },
+                  {
+                    "value": "MARE",
+                    "description": "Source special cadastral land-category code `MARE`, paired with label `Mare`."
+                  },
+                  {
+                    "value": "MAREC",
+                    "description": "Source special cadastral land-category code `MAREC`, paired with label `Marécage`."
+                  },
+                  {
+                    "value": "MARN",
+                    "description": "Source special cadastral land-category code `MARN`, paired with label `Marnière`."
+                  },
+                  {
+                    "value": "MARNA",
+                    "description": "Source special cadastral land-category code `MARNA`, paired with label `Jardin maraîcher non aménagé`."
+                  },
+                  {
+                    "value": "MELEZ",
+                    "description": "Source special cadastral land-category code `MELEZ`, paired with label `Mélèzes`."
+                  },
+                  {
+                    "value": "MOTTE",
+                    "description": "Source special cadastral land-category code `MOTTE`, paired with label `Mottes`."
+                  },
+                  {
+                    "value": "MUR",
+                    "description": "Source special cadastral land-category code `MUR`, paired with label `Muraies ou muriers (vergers)`."
+                  },
+                  {
+                    "value": "NOISE",
+                    "description": "Source special cadastral land-category code `NOISE`, paired with label `Noiseraie ou noisetiers`."
+                  },
+                  {
+                    "value": "NOYER",
+                    "description": "Source special cadastral land-category code `NOYER`, paired with label `Noyeraie ou noyers`."
+                  },
+                  {
+                    "value": "NPECH",
+                    "description": "Source special cadastral land-category code `NPECH`, paired with label `Etang non pêchable`."
+                  },
+                  {
+                    "value": "OLIVE",
+                    "description": "Source special cadastral land-category code `OLIVE`, paired with label `Oliveraie ou oliviers`."
+                  },
+                  {
+                    "value": "ORANG",
+                    "description": "Source special cadastral land-category code `ORANG`, paired with label `Orangers (verger)`."
+                  },
+                  {
+                    "value": "PACAG",
+                    "description": "Source special cadastral land-category code `PACAG`, paired with label `Pacage`."
+                  },
+                  {
+                    "value": "PAFEU",
+                    "description": "Source special cadastral land-category code `PAFEU`, paired with label `Pare -feux`."
+                  },
+                  {
+                    "value": "PARC",
+                    "description": "Source special cadastral land-category code `PARC`, paired with label `Parc`."
+                  },
+                  {
+                    "value": "PASS",
+                    "description": "Source special cadastral land-category code `PASS`, paired with label `Passage (no groupe)`."
+                  },
+                  {
+                    "value": "PATIS",
+                    "description": "Source special cadastral land-category code `PATIS`, paired with label `Patis`."
+                  },
+                  {
+                    "value": "PATUR",
+                    "description": "Source special cadastral land-category code `PATUR`, paired with label `Pâture plantée`."
+                  },
+                  {
+                    "value": "PECH",
+                    "description": "Source special cadastral land-category code `PECH`, paired with label `Etangs pêchables`."
+                  },
+                  {
+                    "value": "PECHE",
+                    "description": "Source special cadastral land-category code `PECHE`, paired with label `Pêchers`."
+                  },
+                  {
+                    "value": "PEPIN",
+                    "description": "Source special cadastral land-category code `PEPIN`, paired with label `Pépinières`."
+                  },
+                  {
+                    "value": "PIEDS",
+                    "description": "Source special cadastral land-category code `PIEDS`, paired with label `Pieds -mères (vignes)`."
+                  },
+                  {
+                    "value": "PIERR",
+                    "description": "Source special cadastral land-category code `PIERR`, paired with label `Pierraille, pierrier`."
+                  },
+                  {
+                    "value": "PIN",
+                    "description": "Source special cadastral land-category code `PIN`, paired with label `Pins`."
+                  },
+                  {
+                    "value": "PLAGE",
+                    "description": "Source special cadastral land-category code `PLAGE`, paired with label `Plage`."
+                  },
+                  {
+                    "value": "PLATR",
+                    "description": "Source special cadastral land-category code `PLATR`, paired with label `Plâtrière`."
+                  },
+                  {
+                    "value": "PLVEN",
+                    "description": "Source special cadastral land-category code `PLVEN`, paired with label `Vergers de plein vent`."
+                  },
+                  {
+                    "value": "POIRE",
+                    "description": "Source special cadastral land-category code `POIRE`, paired with label `Poiriers`."
+                  },
+                  {
+                    "value": "POMME",
+                    "description": "Source special cadastral land-category code `POMME`, paired with label `Pommiers`."
+                  },
+                  {
+                    "value": "POTAG",
+                    "description": "Source special cadastral land-category code `POTAG`, paired with label `Jardin potager`."
+                  },
+                  {
+                    "value": "PROTE",
+                    "description": "Source special cadastral land-category code `PROTE`, paired with label `Bois de protection`."
+                  },
+                  {
+                    "value": "PRUNE",
+                    "description": "Source special cadastral land-category code `PRUNE`, paired with label `Pruniers`."
+                  },
+                  {
+                    "value": "RAIS",
+                    "description": "Source special cadastral land-category code `RAIS`, paired with label `Raisin de table`."
+                  },
+                  {
+                    "value": "RESER",
+                    "description": "Source special cadastral land-category code `RESER`, paired with label `Réservoir`."
+                  },
+                  {
+                    "value": "RESIN",
+                    "description": "Source special cadastral land-category code `RESIN`, paired with label `Résineux`."
+                  },
+                  {
+                    "value": "RIVAG",
+                    "description": "Source special cadastral land-category code `RIVAG`, paired with label `Rivage (bois de)`."
+                  },
+                  {
+                    "value": "RIZ",
+                    "description": "Source special cadastral land-category code `RIZ`, paired with label `Rizière`."
+                  },
+                  {
+                    "value": "ROC",
+                    "description": "Source special cadastral land-category code `ROC`, paired with label `Rocs ou rochers`."
+                  },
+                  {
+                    "value": "ROUI",
+                    "description": "Source special cadastral land-category code `ROUI`, paired with label `Routoir ou ruissoir`."
+                  },
+                  {
+                    "value": "RUE",
+                    "description": "Source special cadastral land-category code `RUE`, paired with label `Rue`."
+                  },
+                  {
+                    "value": "RUINE",
+                    "description": "Source special cadastral land-category code `RUINE`, paired with label `Ruines`."
+                  },
+                  {
+                    "value": "SABLE",
+                    "description": "Source special cadastral land-category code `SABLE`, paired with label `Sablière`."
+                  },
+                  {
+                    "value": "SALIN",
+                    "description": "Source special cadastral land-category code `SALIN`, paired with label `Marais salant`."
+                  },
+                  {
+                    "value": "SAPIN",
+                    "description": "Source special cadastral land-category code `SAPIN`, paired with label `Sapins ou sapinière`."
+                  },
+                  {
+                    "value": "SART",
+                    "description": "Source special cadastral land-category code `SART`, paired with label `Sartières`."
+                  },
+                  {
+                    "value": "SAULE",
+                    "description": "Source special cadastral land-category code `SAULE`, paired with label `Saulaie ou saussaie`."
+                  },
+                  {
+                    "value": "SERRE",
+                    "description": "Source special cadastral land-category code `SERRE`, paired with label `Serre`."
+                  },
+                  {
+                    "value": "SPORT",
+                    "description": "Source special cadastral land-category code `SPORT`, paired with label `Terrain de sport`."
+                  },
+                  {
+                    "value": "TAMAR",
+                    "description": "Source special cadastral land-category code `TAMAR`, paired with label `Tamarin`."
+                  },
+                  {
+                    "value": "TOURB",
+                    "description": "Source special cadastral land-category code `TOURB`, paired with label `Tourbière`."
+                  },
+                  {
+                    "value": "TOUYA",
+                    "description": "Source special cadastral land-category code `TOUYA`, paired with label `Touyas`."
+                  },
+                  {
+                    "value": "VAGUE",
+                    "description": "Source special cadastral land-category code `VAGUE`, paired with label `Terrain vague`."
+                  },
+                  {
+                    "value": "VAOC",
+                    "description": "Source special cadastral land-category code `VAOC`, paired with label `Vins d'appellation d'origine contrôlée`."
+                  },
+                  {
+                    "value": "VDQS",
+                    "description": "Source special cadastral land-category code `VDQS`, paired with label `Vins délimités de qualité supérieure`."
+                  },
+                  {
+                    "value": "VIGNE",
+                    "description": "Source special cadastral land-category code `VIGNE`, paired with label `Vigne`."
+                  },
+                  {
+                    "value": "VIVIE",
+                    "description": "Source special cadastral land-category code `VIVIE`, paired with label `Vivier`."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "nature_culture_speciale",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source label for the more specific cadastral land-use or cultivation category derived from fiscal subdivisions.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Abreuvoirs",
+                    "description": "Source special cadastral land-category label paired with code `ABREU`."
+                  },
+                  {
+                    "value": "Abricotiers",
+                    "description": "Source special cadastral land-category label paired with code `ABRIC`."
+                  },
+                  {
+                    "value": "Acacias",
+                    "description": "Source special cadastral land-category label paired with code `ACACI`."
+                  },
+                  {
+                    "value": "Aérodrome",
+                    "description": "Source special cadastral land-category label paired with code `AEROD`."
+                  },
+                  {
+                    "value": "Aire ou airial",
+                    "description": "Source special cadastral land-category label paired with code `AIRE`."
+                  },
+                  {
+                    "value": "Allée (no groupe)",
+                    "description": "Source special cadastral land-category label paired with code `ALLEE`."
+                  },
+                  {
+                    "value": "Alluvions",
+                    "description": "Source special cadastral land-category label paired with code `ALLUV`."
+                  },
+                  {
+                    "value": "Amandiers",
+                    "description": "Source special cadastral land-category label paired with code `AMAND`."
+                  },
+                  {
+                    "value": "Ardoisière",
+                    "description": "Source special cadastral land-category label paired with code `ARDOI`."
+                  },
+                  {
+                    "value": "Argilière",
+                    "description": "Source special cadastral land-category label paired with code `ARGIL`."
+                  },
+                  {
+                    "value": "Aspergerie",
+                    "description": "Source special cadastral land-category label paired with code `ASPER`."
+                  },
+                  {
+                    "value": "Aulnaie",
+                    "description": "Source special cadastral land-category label paired with code `AULN`."
+                  },
+                  {
+                    "value": "Ballastière",
+                    "description": "Source special cadastral land-category label paired with code `BALLA`."
+                  },
+                  {
+                    "value": "Bassin",
+                    "description": "Source special cadastral land-category label paired with code `BASS`."
+                  },
+                  {
+                    "value": "Bief",
+                    "description": "Source special cadastral land-category label paired with code `BIEF`."
+                  },
+                  {
+                    "value": "Boulaie",
+                    "description": "Source special cadastral land-category label paired with code `BOUL`."
+                  },
+                  {
+                    "value": "Broussailles ou buissons",
+                    "description": "Source special cadastral land-category label paired with code `BROUS`."
+                  },
+                  {
+                    "value": "Bruyère",
+                    "description": "Source special cadastral land-category label paired with code `BRUY`."
+                  },
+                  {
+                    "value": "Verger exploite en basses tiges",
+                    "description": "Source special cadastral land-category label paired with code `BTIGE`."
+                  },
+                  {
+                    "value": "Buissière",
+                    "description": "Source special cadastral land-category label paired with code `BUIS`."
+                  },
+                  {
+                    "value": "Terrain de camping",
+                    "description": "Source special cadastral land-category label paired with code `CAMP`."
+                  },
+                  {
+                    "value": "Canal",
+                    "description": "Source special cadastral land-category label paired with code `CANAL`."
+                  },
+                  {
+                    "value": "Cassis",
+                    "description": "Source special cadastral land-category label paired with code `CASS`."
+                  },
+                  {
+                    "value": "Cédratiers",
+                    "description": "Source special cadastral land-category label paired with code `CEDRA`."
+                  },
+                  {
+                    "value": "Cercliere",
+                    "description": "Source special cadastral land-category label paired with code `CERCL`."
+                  },
+                  {
+                    "value": "Cerisaie ou cerisiers",
+                    "description": "Source special cadastral land-category label paired with code `CERIS`."
+                  },
+                  {
+                    "value": "Terrain de chasse",
+                    "description": "Source special cadastral land-category label paired with code `CHASS`."
+                  },
+                  {
+                    "value": "Châtaigneraie",
+                    "description": "Source special cadastral land-category label paired with code `CHAT`."
+                  },
+                  {
+                    "value": "Chemin (non groupe)",
+                    "description": "Source special cadastral land-category label paired with code `CHEM`."
+                  },
+                  {
+                    "value": "Chênes",
+                    "description": "Source special cadastral land-category label paired with code `CHENE`."
+                  },
+                  {
+                    "value": "Chênes-lièges",
+                    "description": "Source special cadastral land-category label paired with code `CHLIE`."
+                  },
+                  {
+                    "value": "Chênes -truffiers",
+                    "description": "Source special cadastral land-category label paired with code `CHTRU`."
+                  },
+                  {
+                    "value": "Chênes -verts",
+                    "description": "Source special cadastral land-category label paired with code `CHVER`."
+                  },
+                  {
+                    "value": "Cidre",
+                    "description": "Source special cadastral land-category label paired with code `CIDRE`."
+                  },
+                  {
+                    "value": "Citronniers",
+                    "description": "Source special cadastral land-category label paired with code `CITRO`."
+                  },
+                  {
+                    "value": "Claires",
+                    "description": "Source special cadastral land-category label paired with code `CLAIR`."
+                  },
+                  {
+                    "value": "Cognassiers",
+                    "description": "Source special cadastral land-category label paired with code `COING`."
+                  },
+                  {
+                    "value": "Bois de couleur",
+                    "description": "Source special cadastral land-category label paired with code `COULE`."
+                  },
+                  {
+                    "value": "Crayère",
+                    "description": "Source special cadastral land-category label paired with code `CRAY`."
+                  },
+                  {
+                    "value": "Cressonnière",
+                    "description": "Source special cadastral land-category label paired with code `CRESS`."
+                  },
+                  {
+                    "value": "Cryptomeria",
+                    "description": "Source special cadastral land-category label paired with code `CRYPT`."
+                  },
+                  {
+                    "value": "Digues",
+                    "description": "Source special cadastral land-category label paired with code `DIGUE`."
+                  },
+                  {
+                    "value": "Dunes",
+                    "description": "Source special cadastral land-category label paired with code `DUNE`."
+                  },
+                  {
+                    "value": "Pièce d'eau",
+                    "description": "Source special cadastral land-category label paired with code `EAU`."
+                  },
+                  {
+                    "value": "Epicéas",
+                    "description": "Source special cadastral land-category label paired with code `EPICE`."
+                  },
+                  {
+                    "value": "Verger exploite en espaliers",
+                    "description": "Source special cadastral land-category label paired with code `ESPAL`."
+                  },
+                  {
+                    "value": "Etangs",
+                    "description": "Source special cadastral land-category label paired with code `ETANG`."
+                  },
+                  {
+                    "value": "Eucalyptus",
+                    "description": "Source special cadastral land-category label paired with code `EUCAL`."
+                  },
+                  {
+                    "value": "Falaise",
+                    "description": "Source special cadastral land-category label paired with code `FALAI`."
+                  },
+                  {
+                    "value": "Familial (jardin)",
+                    "description": "Source special cadastral land-category label paired with code `FAMIL`."
+                  },
+                  {
+                    "value": "Chemin de fer",
+                    "description": "Source special cadastral land-category label paired with code `FER`."
+                  },
+                  {
+                    "value": "Filao",
+                    "description": "Source special cadastral land-category label paired with code `FILAO`."
+                  },
+                  {
+                    "value": "Jardin floral",
+                    "description": "Source special cadastral land-category label paired with code `FLOR`."
+                  },
+                  {
+                    "value": "Fontaine",
+                    "description": "Source special cadastral land-category label paired with code `FONT`."
+                  },
+                  {
+                    "value": "Fosse",
+                    "description": "Source special cadastral land-category label paired with code `FOSSE`."
+                  },
+                  {
+                    "value": "Fougeraie",
+                    "description": "Source special cadastral land-category label paired with code `FOUG`."
+                  },
+                  {
+                    "value": "Framboisiers",
+                    "description": "Source special cadastral land-category label paired with code `FRAMB`."
+                  },
+                  {
+                    "value": "Friche",
+                    "description": "Source special cadastral land-category label paired with code `FRICH`."
+                  },
+                  {
+                    "value": "Garenne",
+                    "description": "Source special cadastral land-category label paired with code `GAREN`."
+                  },
+                  {
+                    "value": "Glaisière",
+                    "description": "Source special cadastral land-category label paired with code `GLAIS`."
+                  },
+                  {
+                    "value": "Gravière",
+                    "description": "Source special cadastral land-category label paired with code `GRAVE`."
+                  },
+                  {
+                    "value": "Haies fruitières",
+                    "description": "Source special cadastral land-category label paired with code `HAIES`."
+                  },
+                  {
+                    "value": "Herbage",
+                    "description": "Source special cadastral land-category label paired with code `HERB`."
+                  },
+                  {
+                    "value": "Hêtres",
+                    "description": "Source special cadastral land-category label paired with code `HETRE`."
+                  },
+                  {
+                    "value": "Dépendances de monument historique",
+                    "description": "Source special cadastral land-category label paired with code `HIST`."
+                  },
+                  {
+                    "value": "Jardin horticole",
+                    "description": "Source special cadastral land-category label paired with code `HORT`."
+                  },
+                  {
+                    "value": "Houblon",
+                    "description": "Source special cadastral land-category label paired with code `HOUBL`."
+                  },
+                  {
+                    "value": "Verger exploite en hautes tiges",
+                    "description": "Source special cadastral land-category label paired with code `HTIGE`."
+                  },
+                  {
+                    "value": "Parc à huîtres",
+                    "description": "Source special cadastral land-category label paired with code `HUITR`."
+                  },
+                  {
+                    "value": "Dépendances d'ensemble immobilier",
+                    "description": "Source special cadastral land-category label paired with code `IMM`."
+                  },
+                  {
+                    "value": "Lande improductive",
+                    "description": "Source special cadastral land-category label paired with code `IMPRO`."
+                  },
+                  {
+                    "value": "Verger industriel",
+                    "description": "Source special cadastral land-category label paired with code `INTEN`."
+                  },
+                  {
+                    "value": "Jardin d'agrément",
+                    "description": "Source special cadastral land-category label paired with code `JARD`."
+                  },
+                  {
+                    "value": "Jettins",
+                    "description": "Source special cadastral land-category label paired with code `JETT`."
+                  },
+                  {
+                    "value": "Joualle",
+                    "description": "Source special cadastral land-category label paired with code `JOUAL`."
+                  },
+                  {
+                    "value": "Kiwis",
+                    "description": "Source special cadastral land-category label paired with code `KIWIS`."
+                  },
+                  {
+                    "value": "Lac",
+                    "description": "Source special cadastral land-category label paired with code `LAC`."
+                  },
+                  {
+                    "value": "Lagune",
+                    "description": "Source special cadastral land-category label paired with code `LAGUN`."
+                  },
+                  {
+                    "value": "Légumière de plein champ",
+                    "description": "Source special cadastral land-category label paired with code `LEGUM`."
+                  },
+                  {
+                    "value": "Maquis",
+                    "description": "Source special cadastral land-category label paired with code `MAQUI`."
+                  },
+                  {
+                    "value": "Pré marais",
+                    "description": "Source special cadastral land-category label paired with code `MARAI`."
+                  },
+                  {
+                    "value": "Jardin maraîcher aménagé",
+                    "description": "Source special cadastral land-category label paired with code `MARAM`."
+                  },
+                  {
+                    "value": "Mare",
+                    "description": "Source special cadastral land-category label paired with code `MARE`."
+                  },
+                  {
+                    "value": "Marécage",
+                    "description": "Source special cadastral land-category label paired with code `MAREC`."
+                  },
+                  {
+                    "value": "Marnière",
+                    "description": "Source special cadastral land-category label paired with code `MARN`."
+                  },
+                  {
+                    "value": "Jardin maraîcher non aménagé",
+                    "description": "Source special cadastral land-category label paired with code `MARNA`."
+                  },
+                  {
+                    "value": "Mélèzes",
+                    "description": "Source special cadastral land-category label paired with code `MELEZ`."
+                  },
+                  {
+                    "value": "Mottes",
+                    "description": "Source special cadastral land-category label paired with code `MOTTE`."
+                  },
+                  {
+                    "value": "Muraies ou muriers (vergers)",
+                    "description": "Source special cadastral land-category label paired with code `MUR`."
+                  },
+                  {
+                    "value": "Noiseraie ou noisetiers",
+                    "description": "Source special cadastral land-category label paired with code `NOISE`."
+                  },
+                  {
+                    "value": "Noyeraie ou noyers",
+                    "description": "Source special cadastral land-category label paired with code `NOYER`."
+                  },
+                  {
+                    "value": "Etang non pêchable",
+                    "description": "Source special cadastral land-category label paired with code `NPECH`."
+                  },
+                  {
+                    "value": "Oliveraie ou oliviers",
+                    "description": "Source special cadastral land-category label paired with code `OLIVE`."
+                  },
+                  {
+                    "value": "Orangers (verger)",
+                    "description": "Source special cadastral land-category label paired with code `ORANG`."
+                  },
+                  {
+                    "value": "Pacage",
+                    "description": "Source special cadastral land-category label paired with code `PACAG`."
+                  },
+                  {
+                    "value": "Pare -feux",
+                    "description": "Source special cadastral land-category label paired with code `PAFEU`."
+                  },
+                  {
+                    "value": "Parc",
+                    "description": "Source special cadastral land-category label paired with code `PARC`."
+                  },
+                  {
+                    "value": "Passage (no groupe)",
+                    "description": "Source special cadastral land-category label paired with code `PASS`."
+                  },
+                  {
+                    "value": "Patis",
+                    "description": "Source special cadastral land-category label paired with code `PATIS`."
+                  },
+                  {
+                    "value": "Pâture plantée",
+                    "description": "Source special cadastral land-category label paired with code `PATUR`."
+                  },
+                  {
+                    "value": "Etangs pêchables",
+                    "description": "Source special cadastral land-category label paired with code `PECH`."
+                  },
+                  {
+                    "value": "Pêchers",
+                    "description": "Source special cadastral land-category label paired with code `PECHE`."
+                  },
+                  {
+                    "value": "Pépinières",
+                    "description": "Source special cadastral land-category label paired with code `PEPIN`."
+                  },
+                  {
+                    "value": "Pieds -mères (vignes)",
+                    "description": "Source special cadastral land-category label paired with code `PIEDS`."
+                  },
+                  {
+                    "value": "Pierraille, pierrier",
+                    "description": "Source special cadastral land-category label paired with code `PIERR`."
+                  },
+                  {
+                    "value": "Pins",
+                    "description": "Source special cadastral land-category label paired with code `PIN`."
+                  },
+                  {
+                    "value": "Plage",
+                    "description": "Source special cadastral land-category label paired with code `PLAGE`."
+                  },
+                  {
+                    "value": "Plâtrière",
+                    "description": "Source special cadastral land-category label paired with code `PLATR`."
+                  },
+                  {
+                    "value": "Vergers de plein vent",
+                    "description": "Source special cadastral land-category label paired with code `PLVEN`."
+                  },
+                  {
+                    "value": "Poiriers",
+                    "description": "Source special cadastral land-category label paired with code `POIRE`."
+                  },
+                  {
+                    "value": "Pommiers",
+                    "description": "Source special cadastral land-category label paired with code `POMME`."
+                  },
+                  {
+                    "value": "Jardin potager",
+                    "description": "Source special cadastral land-category label paired with code `POTAG`."
+                  },
+                  {
+                    "value": "Bois de protection",
+                    "description": "Source special cadastral land-category label paired with code `PROTE`."
+                  },
+                  {
+                    "value": "Pruniers",
+                    "description": "Source special cadastral land-category label paired with code `PRUNE`."
+                  },
+                  {
+                    "value": "Raisin de table",
+                    "description": "Source special cadastral land-category label paired with code `RAIS`."
+                  },
+                  {
+                    "value": "Réservoir",
+                    "description": "Source special cadastral land-category label paired with code `RESER`."
+                  },
+                  {
+                    "value": "Résineux",
+                    "description": "Source special cadastral land-category label paired with code `RESIN`."
+                  },
+                  {
+                    "value": "Rivage (bois de)",
+                    "description": "Source special cadastral land-category label paired with code `RIVAG`."
+                  },
+                  {
+                    "value": "Rizière",
+                    "description": "Source special cadastral land-category label paired with code `RIZ`."
+                  },
+                  {
+                    "value": "Rocs ou rochers",
+                    "description": "Source special cadastral land-category label paired with code `ROC`."
+                  },
+                  {
+                    "value": "Routoir ou ruissoir",
+                    "description": "Source special cadastral land-category label paired with code `ROUI`."
+                  },
+                  {
+                    "value": "Rue",
+                    "description": "Source special cadastral land-category label paired with code `RUE`."
+                  },
+                  {
+                    "value": "Ruines",
+                    "description": "Source special cadastral land-category label paired with code `RUINE`."
+                  },
+                  {
+                    "value": "Sablière",
+                    "description": "Source special cadastral land-category label paired with code `SABLE`."
+                  },
+                  {
+                    "value": "Marais salant",
+                    "description": "Source special cadastral land-category label paired with code `SALIN`."
+                  },
+                  {
+                    "value": "Sapins ou sapinière",
+                    "description": "Source special cadastral land-category label paired with code `SAPIN`."
+                  },
+                  {
+                    "value": "Sartières",
+                    "description": "Source special cadastral land-category label paired with code `SART`."
+                  },
+                  {
+                    "value": "Saulaie ou saussaie",
+                    "description": "Source special cadastral land-category label paired with code `SAULE`."
+                  },
+                  {
+                    "value": "Serre",
+                    "description": "Source special cadastral land-category label paired with code `SERRE`."
+                  },
+                  {
+                    "value": "Terrain de sport",
+                    "description": "Source special cadastral land-category label paired with code `SPORT`."
+                  },
+                  {
+                    "value": "Tamarin",
+                    "description": "Source special cadastral land-category label paired with code `TAMAR`."
+                  },
+                  {
+                    "value": "Tourbière",
+                    "description": "Source special cadastral land-category label paired with code `TOURB`."
+                  },
+                  {
+                    "value": "Touyas",
+                    "description": "Source special cadastral land-category label paired with code `TOUYA`."
+                  },
+                  {
+                    "value": "Terrain vague",
+                    "description": "Source special cadastral land-category label paired with code `VAGUE`."
+                  },
+                  {
+                    "value": "Vins d'appellation d'origine contrôlée",
+                    "description": "Source special cadastral land-category label paired with code `VAOC`."
+                  },
+                  {
+                    "value": "Vins délimités de qualité supérieure",
+                    "description": "Source special cadastral land-category label paired with code `VDQS`."
+                  },
+                  {
+                    "value": "Vigne",
+                    "description": "Source special cadastral land-category label paired with code `VIGNE`."
+                  },
+                  {
+                    "value": "Vivier",
+                    "description": "Source special cadastral land-category label paired with code `VIVIE`."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "surface_terrain",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Cadastral area of the land component.",
+              "nullable": true,
+              "unit": "m2",
+              "value_semantics": "Non-negative cadastral land area in square metres; NULL when the row has no reported land component area."
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "dimension",
+              "description": "Longitude of the center of the affected cadastral parcel in WGS 84 coordinates.",
+              "nullable": true,
+              "unit": "degrees east",
+              "value_semantics": "WGS 84 longitude of the parcel center; it is NULL exactly when latitude is NULL in the fixed source."
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "dimension",
+              "description": "Latitude of the center of the affected cadastral parcel in WGS 84 coordinates.",
+              "nullable": true,
+              "unit": "degrees north",
+              "value_semantics": "WGS 84 latitude of the parcel center; it is NULL exactly when longitude is NULL in the fixed source."
+            }
+          ],
+          "time_index": {
+            "column": "date_mutation"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "date_mutation"
+            ],
+            "description": "QuestDB physically partitions the table by calendar year using the designated mutation-date timestamp."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "data.gouv.fr geolocated DVF annual CSV files",
+      "uri": "https://files.data.gouv.fr/geo-dvf/latest/csv/",
+      "version": "2026-05-18 snapshot for 2021-2025",
+      "license": "Licence Ouverte 2.0"
+    },
+    {
+      "name": "DGFiP Demandes de valeurs foncières",
+      "uri": "https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres",
+      "version": "2026-04 publication",
+      "license": "Licence Ouverte 2.0"
+    }
+  ],
+  "runner": {
+    "type": "questdb_http",
+    "config": {
+      "base_url": "http://127.0.0.1:19120",
+      "endpoint": "/exec"
+    }
+  }
+}

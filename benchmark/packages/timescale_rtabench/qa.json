@@ -1,0 +1,2063 @@
+{
+  "database_id": "timescale_rtabench",
+  "qa": [
+    {
+      "id": "timescale_rtabench-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Return all available details for the 100 order and shipment events recorded after 5:58:43 a.m. on April 25, 2024.",
+      "gold_query": "SELECT * FROM order_events WHERE event_created > '2024-04-25T05:58:43Z' LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What is the lowest current stock level among all products in the catalog?",
+      "gold_query": "SELECT min(stock) FROM products;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For orders 850003, 850031, and 850067, what were the hourly average satisfaction scores on February 1, 2024? Keep every hour in the day, showing the observed average and two gap estimates where they are defined: linear interpolation between observations and the latest prior average.",
+      "gold_query": "SELECT time_bucket_gapfill('1 hour', event_created) AS hour, order_id, AVG(satisfaction) AS avg_satisfaction, interpolate(AVG(satisfaction)) AS interpolated_satisfaction, locf(AVG(satisfaction)) AS carried_forward_satisfaction FROM order_events WHERE event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-02T00:00:00Z' AND order_id IN (850003, 850031, 850067) GROUP BY hour, order_id ORDER BY hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour",
+              "order_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_satisfaction": "avg_satisfaction",
+              "interpolated_satisfaction": "interpolated_satisfaction",
+              "carried_forward_satisfaction": "carried_forward_satisfaction"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Across the product catalog, what is the slope of the linear relationship between unit price and stock level, treating price as the outcome?",
+      "gold_query": "SELECT slope(stats_agg(price::double precision, stock::double precision)) FROM products;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which column defines the time dimension of the order-events hypertable, and what is its TimescaleDB dimension number?",
+      "gold_query": "SELECT column_name, dimension_number FROM timescaledb_information.dimensions WHERE hypertable_name = 'order_events' AND dimension_type = 'Time';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "When did order 850003's event sequence begin?",
+      "gold_query": "SELECT first_time(counter_agg(event_created, counter::double precision)) FROM order_events WHERE order_id = 850003;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, which 15-minute periods contained at least two status changes for orders 850238, 850257, 850595, 850622, and 850797, and how far did each order's event sequence advance within each period?",
+      "gold_query": "SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, delta(counter_agg(event_created, counter::double precision)) AS net_increase FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 2 ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "Considering the event histories of orders 1003, 850003, and 1650003, how many seconds elapsed between the first and last satisfaction-scored events in each calendar month?",
+      "gold_query": "SELECT date_trunc('month', event_created) AS month, toolkit_experimental.time_delta(toolkit_experimental.gauge_agg(event_created, satisfaction::double precision)) AS elapsed_seconds FROM order_events WHERE order_id IN (1003, 850003, 1650003) GROUP BY date_trunc('month', event_created) ORDER BY month;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, for each of orders 850238, 850257, 850595, 850622, and 850797, what was the Prometheus-style boundary-extrapolated increase in event-sequence position during each 15-minute period containing at least two events?",
+      "gold_query": "SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, extrapolated_delta(counter_agg(event_created, counter::double precision, toolkit_experimental.time_bucket_range('15 min'::interval, event_created)), method => 'prometheus') AS boundary_increase FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 2 ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many status-change events were recorded for order 850003 on each day of its lifecycle?",
+      "gold_query": "SELECT time_bucket('1 day'::interval, event_created) AS day, num_elements(counter_agg(event_created, counter::double precision)) AS event_count FROM order_events WHERE order_id = 850003 GROUP BY time_bucket('1 day'::interval, event_created) ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, for each of orders 850238, 850257, 850595, 850622, and 850797, at what event-sequence position would the fitted linear satisfaction trend reach zero during each 15-minute period containing at least three status changes?",
+      "gold_query": "SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, x_intercept(stats_agg(satisfaction::double precision, counter::double precision)) AS zero_satisfaction_position FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 3 ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, for each of orders 850238, 850257, 850595, 850622, and 850797, what was the Prometheus-style extrapolated per-second rate of event-sequence advance across each 15-minute period containing at least two events?",
+      "gold_query": "SELECT order_id, bucket, extrapolated_rate(with_bounds(summary, toolkit_experimental.time_bucket_range('15 min'::interval, bucket)), 'prometheus') AS boundary_rate FROM (SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, counter_agg(event_created, counter::double precision) AS summary FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 2) t ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full recorded lifecycle of each of orders 850238, 850257, 850595, 850622, and 850797, what was its average per-second rate of event-sequence advance?",
+      "gold_query": "SELECT order_id, rate(summary) AS average_rate FROM (SELECT order_id, counter_agg(event_created, counter::double precision) AS summary FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) GROUP BY order_id) t ORDER BY order_id;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, for each of orders 850238, 850257, 850595, 850622, and 850797, how strongly did event-sequence position correlate with event time within each 15-minute period containing at least three events?",
+      "gold_query": "SELECT order_id, bucket, corr(summary) AS time_correlation FROM (SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, counter_agg(event_created, counter::double precision) AS summary FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 3) t ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "From February 1 through February 9, 2024, for each of orders 850238, 850257, 850595, 850622, and 850797, what was the instantaneous per-second rate of event-sequence advance at the end of each 15-minute period containing at least two events, based on that period's final two events?",
+      "gold_query": "SELECT order_id, bucket + INTERVAL '15 min' AS period_end, irate_right(summary) AS ending_rate FROM (SELECT order_id, time_bucket('15 min'::interval, event_created) AS bucket, counter_agg(event_created, counter::double precision) AS summary FROM order_events WHERE order_id IN (850238, 850257, 850595, 850622, 850797) AND event_created >= '2024-02-01T00:00:00Z' AND event_created < '2024-02-10T00:00:00Z' GROUP BY order_id, time_bucket('15 min'::interval, event_created) HAVING count(*) >= 2) t ORDER BY order_id, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the event archive, what was each day's average satisfaction and its signed difference from the preceding day's average?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',event_created) AS day,avg(satisfaction) AS mean_satisfaction FROM order_events GROUP BY day),c AS (SELECT day,mean_satisfaction,lag(mean_satisfaction) OVER(ORDER BY day) AS previous_mean FROM d) SELECT day,mean_satisfaction,mean_satisfaction-previous_mean AS daily_change FROM c;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full order archive, show order counts in 1 hour intervals separately for customer countries.",
+      "gold_query": "WITH s AS (SELECT c.country, time_bucket('1 hour',o.created_at) AS interval_start,COUNT(*) AS orders FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE TRUE GROUP BY c.country, interval_start) SELECT country, interval_start,orders FROM s ORDER BY country, interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "When did the fifth recorded lifecycle event occur? Use the event sequence to resolve simultaneous events consistently.",
+      "gold_query": "SELECT event_created FROM order_events ORDER BY event_created, order_id, counter OFFSET 4 LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How do shipment terminals rank by the absolute change in satisfaction from their first event to their last event in the archive?",
+      "gold_query": "WITH e AS (SELECT event_payload->>'terminal' AS terminal,first(satisfaction,event_created) AS first_satisfaction,last(satisfaction,event_created) AS last_satisfaction FROM order_events GROUP BY terminal) SELECT terminal FROM e ORDER BY abs(last_satisfaction-first_satisfaction) DESC,terminal",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "List the thirty most recent orders with their creation times and customer countries so the country sequences can be compared.",
+      "gold_query": "SELECT o.order_id,o.created_at,c.country FROM orders o JOIN customers c ON c.customer_id=o.customer_id ORDER BY o.created_at DESC LIMIT 30;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "created_at",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For event types present on both January 1 and April 10, 2024, how did their average satisfaction change between the two days?",
+      "gold_query": "WITH p AS (SELECT event_type,CASE WHEN event_created<'2024-01-02' THEN 'january' ELSE 'april' END AS period,avg(satisfaction) AS mean_satisfaction FROM order_events WHERE (event_created>='2024-01-01' AND event_created<'2024-01-02') OR (event_created>='2024-04-10' AND event_created<'2024-04-11') GROUP BY event_type,period),x AS (SELECT event_type,max(mean_satisfaction) FILTER(WHERE period='january') AS january_mean,max(mean_satisfaction) FILTER(WHERE period='april') AS april_mean FROM p GROUP BY event_type HAVING count(*)=2) SELECT event_type,january_mean,april_mean,april_mean-january_mean AS satisfaction_change FROM x ORDER BY event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "event_type"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "january_mean": "january_mean",
+              "april_mean": "april_mean",
+              "satisfaction_change": "satisfaction_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did units sold by product category change from the first week of January to the first week of April 2024?",
+      "gold_query": "WITH p AS (SELECT pr.category,CASE WHEN o.created_at<'2024-01-08' THEN 'january' ELSE 'april' END AS period,sum(oi.amount) AS units FROM orders o JOIN order_items oi USING(order_id) JOIN products pr USING(product_id) WHERE (o.created_at>='2024-01-01' AND o.created_at<'2024-01-08') OR (o.created_at>='2024-04-01' AND o.created_at<'2024-04-08') GROUP BY pr.category,period),x AS (SELECT category,max(units) FILTER(WHERE period='january') AS january_units,max(units) FILTER(WHERE period='april') AS april_units FROM p GROUP BY category) SELECT category,january_units,april_units,april_units-january_units AS unit_change FROM x;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "category"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "january_units": "january_units",
+              "april_units": "april_units",
+              "unit_change": "unit_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the March 2024 delivery-confirmation data, what were the first and last event times, how many confirmations were recorded, and how many columns does the order-event table have?",
+      "gold_query": "SELECT MIN(event_created) AS first_delivery,MAX(event_created) AS last_delivery,COUNT(*)::bigint AS confirmations,(SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='order_events')::bigint AS documented_attributes FROM order_events WHERE event_type='Delivered' AND event_created >= TIMESTAMPTZ '2024-03-01' AND event_created < TIMESTAMPTZ '2024-04-01'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For event-hypertable chunks using more than 500 megabytes of storage, when did each chunk's time range begin and how many bytes per covered day did it use?",
+      "gold_query": "SELECT c.range_start,z.total_bytes/extract(epoch FROM(c.range_end-c.range_start))*86400 AS bytes_per_day FROM timescaledb_information.chunks c JOIN chunks_detailed_size('order_events'::regclass) z ON z.chunk_schema=c.chunk_schema AND z.chunk_name=c.chunk_name WHERE c.hypertable_schema='public' AND c.hypertable_name='order_events' AND z.total_bytes>500000000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-025",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 19, 2024, what were the first 100 orders after the day's earliest order, when was each placed, which one-hour interval did it fall in, and how long after the preceding order was it placed?",
+      "gold_query": "WITH d AS (SELECT o.order_id,o.created_at,time_bucket('1 hour',o.created_at) AS aligned_interval,o.created_at-LAG(o.created_at) OVER(ORDER BY o.created_at) AS gap_from_previous FROM orders o WHERE o.created_at >= '2024-02-19T00:00:00+00:00' AND o.created_at < '2024-02-20T00:00:00+00:00') SELECT * FROM d WHERE gap_from_previous IS NOT NULL ORDER BY created_at LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "created_at",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 22, 2024, which orders followed gaps tied for the longest since the preceding order? For each, when was it placed and what country was its customer from?",
+      "gold_query": "WITH d AS (SELECT o.order_id,o.created_at,c.country,o.created_at-LAG(o.created_at) OVER(ORDER BY o.created_at) AS gap_from_previous FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE o.created_at >= '2024-01-22T00:00:00+00:00' AND o.created_at < '2024-01-23T00:00:00+00:00') SELECT order_id,created_at,country FROM d WHERE gap_from_previous = (SELECT max(gap_from_previous) FROM d);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first hour of April 10, 2024, rank shipment terminals from largest to smallest absolute difference between their earliest and latest observed waits between events, and report the signed latest-minus-earliest difference.",
+      "gold_query": "WITH s AS (\n SELECT event_payload->>'terminal' AS terminal,event_created,order_id,counter,\n        event_created-lag(event_created) OVER(PARTITION BY event_payload->>'terminal' ORDER BY event_created,order_id,counter) AS waiting_time\n FROM order_events WHERE event_created>='2024-04-10 00:00' AND event_created<'2024-04-10 01:00'\n), r AS (\n SELECT *,row_number() OVER(PARTITION BY terminal ORDER BY event_created,order_id,counter) AS first_pos,\n          row_number() OVER(PARTITION BY terminal ORDER BY event_created DESC,order_id DESC,counter DESC) AS last_pos\n FROM s WHERE waiting_time IS NOT NULL\n), e AS (\n SELECT terminal,max(waiting_time) FILTER(WHERE first_pos=1) AS first_wait,\n        max(waiting_time) FILTER(WHERE last_pos=1) AS last_wait FROM r GROUP BY terminal\n)\nSELECT terminal,last_wait-first_wait AS waiting_change,\n       dense_rank() OVER(ORDER BY abs(extract(epoch FROM(last_wait-first_wait))) DESC) AS terminal_rank\nFROM e ORDER BY terminal_rank;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "terminal_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 3, 2024, how did event types with repeated observations rank by their largest drop in satisfaction from one event to the next? Resolve simultaneous events by ascending order number, then ascending event-sequence position.",
+      "gold_query": "WITH s AS (SELECT event_type,satisfaction-lag(satisfaction) OVER(PARTITION BY event_type ORDER BY event_created,order_id,counter) AS satisfaction_change FROM order_events WHERE event_created>='2024-01-03' AND event_created<'2024-01-04'),x AS (SELECT event_type,min(satisfaction_change) AS largest_drop FROM s GROUP BY event_type) SELECT event_type,dense_rank() OVER(ORDER BY largest_drop ASC) AS event_rank FROM x WHERE largest_drop IS NOT NULL ORDER BY event_rank,event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full order archive, which one-hour intervals tied for the most orders, and when were the first and last orders in each interval placed?",
+      "gold_query": "WITH s AS (SELECT time_bucket('1 hour',o.created_at) AS interval_start,COUNT(*) AS orders,MIN(o.created_at) AS first_order,MAX(o.created_at) AS last_order FROM orders o WHERE TRUE GROUP BY interval_start) SELECT interval_start,first_order,last_order FROM s WHERE orders = (SELECT max(orders) FROM s);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which calendar month of birth contains the most customers?",
+      "gold_query": "SELECT extract(month FROM birthday)::integer AS birth_month,count(*) AS customer_count FROM customers GROUP BY 1 ORDER BY customer_count DESC,birth_month LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On which calendar day did event satisfaction vary the most?",
+      "gold_query": "SELECT day FROM (SELECT time_bucket('1 day',event_created) AS day,stddev_samp(satisfaction) AS satisfaction_variation FROM order_events GROUP BY day ORDER BY satisfaction_variation DESC,day LIMIT 1) answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full order archive, which country-and-hour combinations tied for the most orders?",
+      "gold_query": "WITH s AS (SELECT c.country, time_bucket('1 hour',o.created_at) AS interval_start,COUNT(*) AS orders FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE TRUE GROUP BY c.country, interval_start) SELECT country, interval_start FROM s WHERE orders = (SELECT max(orders) FROM s);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-033",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the archive, how do event types rank by the median of their daily average satisfaction?",
+      "gold_query": "WITH d AS (SELECT event_type,time_bucket('1 day',event_created) AS day,avg(satisfaction) AS mean_satisfaction FROM order_events GROUP BY event_type,day),x AS (SELECT event_type,percentile_cont(0.5) WITHIN GROUP(ORDER BY mean_satisfaction) AS median_daily_mean FROM d GROUP BY event_type) SELECT event_type,median_daily_mean,dense_rank() OVER(ORDER BY median_daily_mean DESC) AS event_rank FROM x ORDER BY event_rank,event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What were all the gaps tied for the longest between consecutive order creation times across the full archive? For each gap, when was the later order placed and on which calendar day?",
+      "gold_query": "WITH d AS (SELECT order_id,created_at,time_bucket('1 day',created_at) AS day_start,created_at-LAG(created_at) OVER(ORDER BY created_at) AS gap_from_previous FROM orders) SELECT created_at,day_start,gap_from_previous FROM d WHERE gap_from_previous = (SELECT max(gap_from_previous) FROM d);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first week of April 2024, how did daily volumes of newly created, approved, and departed orders change?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',event_created) AS day,event_type,COUNT(*) AS n FROM order_events WHERE event_created >= '2024-04-01' AND event_created < '2024-04-08' AND event_type IN ('Created','Approved','Departed') GROUP BY 1,2) SELECT day,event_type,n,n-LAG(n) OVER(PARTITION BY event_type ORDER BY day) AS daily_change FROM d ORDER BY day,event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day in April 2024, which event type had the lowest average satisfaction?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',event_created) AS day,event_type,AVG(satisfaction) AS avg_score FROM order_events WHERE event_created >= '2024-04-01' AND event_created < '2024-04-27' GROUP BY 1,2),r AS (SELECT day,event_type,avg_score,DENSE_RANK() OVER(PARTITION BY day ORDER BY avg_score) AS rk FROM d) SELECT day,event_type,avg_score FROM r WHERE rk=1 ORDER BY day,event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the first twenty Approved events in the first ten minutes of 15 February 2024 UTC, when did each occur and how much time had elapsed since the preceding Approved event?",
+      "gold_query": "WITH scoped AS (\n  SELECT event_created, order_id, counter\n  FROM order_events\n  WHERE event_created >= '2024-02-15 00:00:00+00'\n    AND event_created <  '2024-02-15 00:10:00+00'\n    AND event_type = 'Approved'\n), sequenced AS (\n  SELECT event_created, order_id,\n         event_created - lag(event_created) OVER (ORDER BY event_created, order_id, counter) AS since_previous\n  FROM scoped\n)\nSELECT event_created, since_previous\nFROM sequenced\nORDER BY event_created, order_id\nLIMIT 20;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_created",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In the first ten minutes of February 15, 2024, which lifecycle event type had the largest change from its first to its last satisfaction score, and when did its final event occur?",
+      "gold_query": "WITH firsts AS (SELECT DISTINCT ON (event_type) event_type,satisfaction AS first_satisfaction FROM order_events WHERE event_created >= '2024-02-15 00:00:00+00' AND event_created < '2024-02-15 00:10:00+00' ORDER BY event_type,event_created,order_id,counter),lasts AS (SELECT DISTINCT ON (event_type) event_type,event_created AS last_event_time,satisfaction AS last_satisfaction FROM order_events WHERE event_created >= '2024-02-15 00:00:00+00' AND event_created < '2024-02-15 00:10:00+00' ORDER BY event_type,event_created DESC,order_id DESC,counter DESC) SELECT f.event_type,f.first_satisfaction,l.last_satisfaction,l.last_event_time,l.last_satisfaction-f.first_satisfaction AS satisfaction_change FROM firsts f JOIN lasts l USING(event_type) ORDER BY abs(l.last_satisfaction-f.first_satisfaction) DESC,f.event_type LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Comparing January 1 with April 10, 2024, rank shipment terminals by the absolute change in the correlation between lifecycle position and satisfaction. For each terminal, report both daily correlations and the signed April-minus-January change.",
+      "gold_query": "WITH p AS (SELECT event_payload->>'terminal' AS terminal,CASE WHEN event_created<'2024-01-02' THEN 'january' ELSE 'april' END AS period,corr(counter::double precision,satisfaction::double precision) AS relationship FROM order_events WHERE (event_created>='2024-01-01' AND event_created<'2024-01-02') OR (event_created>='2024-04-10' AND event_created<'2024-04-11') GROUP BY terminal,period),x AS (SELECT terminal,max(relationship) FILTER(WHERE period='january') AS january_relationship,max(relationship) FILTER(WHERE period='april') AS april_relationship FROM p GROUP BY terminal HAVING count(*)=2) SELECT terminal,january_relationship,april_relationship,april_relationship-january_relationship AS relationship_change FROM x WHERE january_relationship IS NOT NULL AND april_relationship IS NOT NULL ORDER BY abs(april_relationship-january_relationship) DESC,terminal;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "terminal"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "january_relationship": "january_relationship",
+              "april_relationship": "april_relationship",
+              "relationship_change": "relationship_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 22, 2024, what were the 30 most recent orders, when was each placed, which six-hour interval did it fall in, and what country was its customer from?",
+      "gold_query": "SELECT o.order_id,o.created_at,c.country,time_bucket('6 hours',o.created_at) AS aligned_interval FROM orders o JOIN customers c ON c.customer_id=o.customer_id WHERE o.created_at >= '2024-01-22T00:00:00+00:00' AND o.created_at < '2024-01-23T00:00:00+00:00' ORDER BY o.created_at DESC LIMIT 30;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "created_at",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During January, when did returns experience their largest day-to-day decline?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',event_created) AS day,COUNT(*)::bigint AS event_count FROM order_events WHERE event_type='Returned' AND event_created >= TIMESTAMPTZ '2024-01-01' AND event_created < TIMESTAMPTZ '2024-02-01' GROUP BY 1),c AS(SELECT *,event_count-LAG(event_count) OVER(ORDER BY day) AS day_change FROM d) SELECT * FROM c WHERE day_change<0 ORDER BY day_change,day LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 1, 2024, which hour had the third-largest decrease from the preceding hour in the sample standard deviation of satisfaction scores?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',event_created) AS hour,stddev_samp(satisfaction) AS satisfaction_variation FROM order_events WHERE event_created>='2024-01-01' AND event_created<'2024-01-02' GROUP BY hour),c AS (SELECT hour,satisfaction_variation,satisfaction_variation-lag(satisfaction_variation) OVER(ORDER BY hour) AS variation_change FROM h),r AS (SELECT *,dense_rank() OVER(ORDER BY variation_change ASC) AS position FROM c WHERE variation_change<0) SELECT hour FROM r WHERE position=3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In the first ten minutes of February 15, 2024, which minute had the largest increase in Approved-event volume from the previous minute?",
+      "gold_query": "WITH minutes AS (SELECT generate_series('2024-02-15 00:00:00+00'::timestamptz,'2024-02-15 00:09:00+00'::timestamptz,interval '1 minute') AS minute_start),counts AS (SELECT m.minute_start,count(e.order_id) AS approved_count FROM minutes m LEFT JOIN order_events e ON e.event_created >= m.minute_start AND e.event_created < m.minute_start + interval '1 minute' AND e.event_type = 'Approved' GROUP BY m.minute_start),changed AS (SELECT minute_start,approved_count,approved_count-lag(approved_count) OVER(ORDER BY minute_start) AS count_change FROM counts) SELECT minute_start,approved_count,count_change FROM changed WHERE count_change IS NOT NULL ORDER BY count_change DESC,minute_start LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How did each shipment destination's weekly event volume compare during January 2024, including its change from the preceding week, its average with the preceding week's volume, and its dense rank among destinations that week?",
+      "gold_query": "WITH w AS (SELECT time_bucket('1 week',event_created) AS week,event_payload->>'terminal' AS destination,COUNT(*) AS n FROM order_events WHERE event_created >= TIMESTAMPTZ '2024-01-01' AND event_created < TIMESTAMPTZ '2024-02-01' GROUP BY 1,2),r AS (SELECT week,destination,n,(n+LAG(n) OVER(PARTITION BY destination ORDER BY week))/2.0 AS moving_average,DENSE_RANK() OVER(PARTITION BY week ORDER BY n DESC) AS rk,n-LAG(n) OVER(PARTITION BY destination ORDER BY week) AS delta FROM w) SELECT week,destination,n,moving_average,delta,rk FROM r ORDER BY week,rk,destination",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "week",
+              "destination"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "n": "n",
+              "moving_average": "moving_average",
+              "delta": "delta",
+              "rk": "rk"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first ten minutes of February 15, 2024, which lifecycle event type had the largest absolute change in average satisfaction between the first and second five-minute halves? Report the signed second-half-minus-first-half change and total event count; across all qualifying types, what was the Pearson correlation between those changes and event counts?",
+      "gold_query": "WITH by_half AS (\n  SELECT event_type,\n         CASE WHEN event_created < '2024-02-15 00:05:00+00' THEN 1 ELSE 2 END AS half,\n         avg(satisfaction) AS average_satisfaction,\n         count(*) AS event_count\n  FROM order_events\n  WHERE event_created >= '2024-02-15 00:00:00+00'\n    AND event_created <  '2024-02-15 00:10:00+00'\n  GROUP BY event_type, half\n), compared AS (\n  SELECT event_type,\n         max(average_satisfaction) FILTER (WHERE half = 2) -\n         max(average_satisfaction) FILTER (WHERE half = 1) AS satisfaction_change,\n         sum(event_count) AS total_events\n  FROM by_half\n  GROUP BY event_type\n  HAVING count(*) = 2\n), ranked AS (\n  SELECT *, rank() OVER (ORDER BY abs(satisfaction_change) DESC) AS change_rank,\n         corr(satisfaction_change, total_events) OVER () AS change_volume_correlation\n  FROM compared\n)\nSELECT event_type, satisfaction_change, total_events, change_volume_correlation\nFROM ranked\nWHERE change_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 1, 2024, how do shipment terminals rank by their largest half-hour increase in event volume?",
+      "gold_query": "WITH q AS (SELECT event_payload->>'terminal' AS terminal,time_bucket('30 minutes',event_created) AS period,count(*) AS events FROM order_events WHERE event_created>='2024-01-01' AND event_created<'2024-01-02' GROUP BY terminal,period),c AS (SELECT terminal,events-lag(events) OVER(PARTITION BY terminal ORDER BY period) AS volume_change FROM q),x AS (SELECT terminal,max(volume_change) AS largest_increase FROM c GROUP BY terminal) SELECT terminal,largest_increase,dense_rank() OVER(ORDER BY largest_increase DESC) AS terminal_rank FROM x ORDER BY terminal_rank,terminal;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "terminal_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first six hours of April 10, 2024, at which hours did the higher average satisfaction switch between Approved and Departed events?",
+      "gold_query": "WITH hourly_averages AS (\n  SELECT\n    time_bucket('1 hour', event_created) AS hour,\n    AVG(satisfaction) FILTER (WHERE event_type = 'Approved') AS approved_average_satisfaction,\n    AVG(satisfaction) FILTER (WHERE event_type = 'Departed') AS departed_average_satisfaction\n  FROM order_events\n  WHERE event_type IN ('Approved', 'Departed')\n    AND event_created >= TIMESTAMPTZ '2024-04-10 00:00:00+00'\n    AND event_created < TIMESTAMPTZ '2024-04-10 06:00:00+00'\n  GROUP BY hour\n), leaders AS (\n  SELECT\n    *,\n    CASE\n      WHEN approved_average_satisfaction > departed_average_satisfaction THEN 'Approved'\n      WHEN departed_average_satisfaction > approved_average_satisfaction THEN 'Departed'\n      ELSE 'Tie'\n    END AS higher_average_type\n  FROM hourly_averages\n), changes AS (\n  SELECT\n    *,\n    LAG(higher_average_type) OVER (ORDER BY hour) AS previous_higher_average_type\n  FROM leaders\n), targeted_result AS (SELECT\n  hour,\n  approved_average_satisfaction,\n  departed_average_satisfaction,\n  previous_higher_average_type,\n  higher_average_type\nFROM changes\nWHERE previous_higher_average_type IS NOT NULL\n  AND higher_average_type IS DISTINCT FROM previous_higher_average_type\nORDER BY hour) SELECT hour FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From January through March 2024, how did the total on-disk size of event-data storage chunks change from month to month?",
+      "gold_query": "WITH chunk_sizes AS (\n  SELECT\n    date_trunc('month', c.range_start) AS month,\n    s.total_bytes\n  FROM timescaledb_information.chunks AS c\n  JOIN chunks_detailed_size('order_events') AS s\n    ON s.chunk_schema = c.chunk_schema\n   AND s.chunk_name = c.chunk_name\n  WHERE c.hypertable_name = 'order_events'\n    AND c.range_start >= TIMESTAMPTZ '2024-01-01 00:00:00+00'\n    AND c.range_start < TIMESTAMPTZ '2024-04-01 00:00:00+00'\n), monthly_sizes AS (\n  SELECT\n    month,\n    SUM(total_bytes) AS total_chunk_bytes\n  FROM chunk_sizes\n  GROUP BY month\n), targeted_result AS (SELECT\n  month,\n  total_chunk_bytes,\n  total_chunk_bytes - LAG(total_chunk_bytes) OVER (ORDER BY month) AS month_to_month_byte_change\nFROM monthly_sizes\nORDER BY month) SELECT month, month_to_month_byte_change FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each event type in January 2024, which week or tied weeks had its highest average satisfaction? Within each selected week, what dense rank did that type's average have among all event types?",
+      "gold_query": "WITH w AS (SELECT time_bucket('1 week',event_created) AS week,event_type,AVG(satisfaction) AS avg_score FROM order_events WHERE event_created >= '2024-01-01' AND event_created < '2024-02-01' GROUP BY 1,2),r AS (SELECT week,event_type,avg_score,DENSE_RANK() OVER(PARTITION BY event_type ORDER BY avg_score DESC) AS peak_rank,DENSE_RANK() OVER(PARTITION BY week ORDER BY avg_score DESC) AS weekly_rank FROM w) SELECT week,event_type,weekly_rank FROM r WHERE peak_rank=1 ORDER BY weekly_rank,event_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 15 January 2024 from 00:00 through 00:59 UTC, show fifteen-minute event counts for each event type and physical storage chunk, identifying the first and last event times.",
+      "gold_query": "SELECT tableoid::regclass::text AS storage_chunk,event_type,time_bucket('15 minutes',event_created) AS interval_start,COUNT(*) AS events,MIN(event_created) AS first_event,MAX(event_created) AS last_event FROM order_events WHERE event_created>='2024-01-15 00:00+00' AND event_created<'2024-01-15 01:00+00' GROUP BY 1,2,3 ORDER BY event_type,interval_start,storage_chunk;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "storage_chunk",
+              "event_type",
+              "interval_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "events": "events",
+              "first_event": "first_event",
+              "last_event": "last_event"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of January 2024, on which days did the gross merchandise value difference between Food and Electronics exceed 10 million dollars?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',o.created_at) AS day,p.category,sum(oi.amount*p.price) AS gmv FROM orders o JOIN order_items oi USING(order_id) JOIN products p USING(product_id) WHERE p.category IN('Food','Electronics') AND o.created_at>='2024-01-01' AND o.created_at<'2024-01-08' GROUP BY day,p.category),x AS (SELECT day,max(gmv) FILTER(WHERE category='Food')-max(gmv) FILTER(WHERE category='Electronics') AS gmv_gap FROM d GROUP BY day HAVING count(*)=2) SELECT day,gmv_gap FROM x WHERE abs(gmv_gap)>10000000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within the first ten minutes of February 15, 2024, which ordered pair of lifecycle steps within an order had the longest elapsed time, and when did the later step occur?",
+      "gold_query": "WITH scoped AS (SELECT order_id,event_created,event_type,counter FROM order_events WHERE event_created >= '2024-02-15 00:00:00+00' AND event_created < '2024-02-15 00:10:00+00') SELECT a.order_id,a.event_type AS earlier_type,b.event_type AS later_type,b.event_created AS later_time FROM scoped a JOIN scoped b ON b.order_id=a.order_id AND b.counter>a.counter ORDER BY b.event_created-a.event_created DESC FETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "order_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among consecutive lifecycle steps within the first ten minutes of February 15, 2024, which pair had the largest absolute change in satisfaction? When did the later step occur, how many seconds separated them, and what was the signed later-minus-earlier change?",
+      "gold_query": "WITH scoped AS (\n  SELECT order_id, event_created, event_type, satisfaction, counter\n  FROM order_events\n  WHERE event_created >= '2024-02-15 00:00:00+00'\n    AND event_created <  '2024-02-15 00:10:00+00'\n)\nSELECT a.order_id, a.event_type AS earlier_type, b.event_type AS later_type,\n       b.event_created AS later_time,\n       b.satisfaction - a.satisfaction AS satisfaction_change,\n       extract(epoch FROM b.event_created - a.event_created) AS elapsed_seconds\nFROM scoped a\nJOIN scoped b ON b.order_id = a.order_id AND b.counter = a.counter + 1\nORDER BY abs(b.satisfaction - a.satisfaction) DESC\nFETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among consecutive orders placed in the first ten minutes of February 15, 2024 UTC, which pair has the largest change in total units, when was the later order placed, and how did distinct-product count change alongside it?",
+      "gold_query": "WITH order_summary AS (SELECT o.order_id,o.created_at,sum(oi.amount) AS ordered_units,count(DISTINCT oi.product_id) AS distinct_products FROM orders o JOIN order_items oi ON oi.order_id=o.order_id WHERE o.created_at>='2024-02-15 00:00:00+00' AND o.created_at<'2024-02-15 00:10:00+00' GROUP BY o.order_id,o.created_at) SELECT a.order_id AS earlier_order,b.order_id AS later_order,b.created_at AS later_order_time,b.ordered_units-a.ordered_units AS unit_change,b.distinct_products-a.distinct_products AS distinct_product_change FROM order_summary a JOIN order_summary b ON b.order_id=a.order_id+1 ORDER BY abs(b.ordered_units-a.ordered_units) DESC,abs(b.distinct_products-a.distinct_products) DESC,a.order_id LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Comparing January 1 with April 10, 2024, how did the average event-sequence position and average satisfaction change? For each measure, report the signed April-minus-January difference and order the measures by the absolute size of that difference.",
+      "gold_query": "WITH cols AS (SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='order_events' AND column_name IN('counter','satisfaction')),v AS (SELECT CASE WHEN event_created<'2024-01-02' THEN 'january' ELSE 'april' END AS period,c.column_name,(to_jsonb(e)->>c.column_name)::numeric AS value FROM order_events e CROSS JOIN cols c WHERE (event_created>='2024-01-01' AND event_created<'2024-01-02') OR (event_created>='2024-04-10' AND event_created<'2024-04-11')),a AS (SELECT column_name,period,avg(value) AS mean_value FROM v GROUP BY column_name,period),p AS (SELECT column_name,max(mean_value) FILTER(WHERE period='january') AS january_mean,max(mean_value) FILTER(WHERE period='april') AS april_mean FROM a GROUP BY column_name) SELECT column_name,april_mean-january_mean AS value_change FROM p ORDER BY abs(april_mean-january_mean) DESC,column_name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From February through December, which customer birth month had the largest absolute change in customer count from the immediately preceding month, and what was the signed change?",
+      "gold_query": "WITH monthly AS (\n SELECT extract(month FROM birthday)::integer AS birth_month,count(*) AS customer_count\n FROM customers WHERE birthday IS NOT NULL GROUP BY 1\n), changed AS (\n SELECT birth_month,customer_count-lag(customer_count) OVER(ORDER BY birth_month) AS count_change FROM monthly\n)\nSELECT birth_month,count_change FROM changed WHERE birth_month BETWEEN 2 AND 12\nORDER BY abs(count_change) DESC FETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the order archive, on which day did gross merchandise value fall the most from the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',o.created_at) AS day,sum(oi.amount*p.price) AS gmv FROM orders o JOIN order_items oi USING(order_id) JOIN products p USING(product_id) GROUP BY day),c AS (SELECT day,gmv,gmv-lag(gmv) OVER(ORDER BY day) AS gmv_change FROM d) SELECT day,gmv,gmv_change FROM c WHERE gmv_change IS NOT NULL ORDER BY gmv_change ASC,day LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For Approved events in the first ten minutes of February 15, 2024, which minute showed the largest simultaneous movement in event volume and average satisfaction from the previous minute?",
+      "gold_query": "SELECT minute_start FROM (WITH per_minute AS (SELECT date_trunc('minute',event_created) AS minute_start,count(*) AS event_count,avg(satisfaction) AS average_satisfaction FROM order_events WHERE event_created >= '2024-02-15 00:00:00+00' AND event_created < '2024-02-15 00:10:00+00' AND event_type='Approved' GROUP BY 1),changed AS (SELECT minute_start,event_count,average_satisfaction,event_count-lag(event_count) OVER(ORDER BY minute_start) AS count_change,average_satisfaction-lag(average_satisfaction) OVER(ORDER BY minute_start) AS satisfaction_change FROM per_minute) SELECT minute_start,event_count,average_satisfaction,count_change,satisfaction_change,abs(count_change::numeric)*abs(satisfaction_change) AS combined_divergence FROM changed WHERE count_change IS NOT NULL AND satisfaction_change IS NOT NULL ORDER BY combined_divergence DESC,minute_start LIMIT 1) answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of February 2024, what was the second-largest day-to-day widening in average satisfaction between events routed through Rome and Paris?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',event_created) AS day,event_payload->>'terminal' AS terminal,avg(satisfaction) AS mean_satisfaction FROM order_events WHERE event_payload->>'terminal' IN('Rome','Paris') AND event_created>='2024-02-01' AND event_created<'2024-02-08' GROUP BY day,terminal),g AS (SELECT day,abs(max(mean_satisfaction) FILTER(WHERE terminal='Rome')-max(mean_satisfaction) FILTER(WHERE terminal='Paris')) AS satisfaction_gap FROM d GROUP BY day HAVING count(*)=2),c AS (SELECT day,satisfaction_gap,satisfaction_gap-lag(satisfaction_gap) OVER(ORDER BY day) AS widening FROM g),r AS (SELECT *,row_number() OVER(ORDER BY widening DESC,day) AS position FROM c WHERE widening IS NOT NULL) SELECT day,satisfaction_gap,widening FROM r WHERE position=2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_rtabench-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first ten minutes of February 15, 2024, for each observed minute compute the share of events with a backup processor and the average satisfaction, then their changes from the preceding observed minute. Which minute had the largest absolute difference between those two changes?",
+      "gold_query": "WITH per_minute AS (SELECT date_trunc('minute',event_created) AS minute_start,avg((backup_processor IS NOT NULL)::integer::numeric) AS backup_share,avg(satisfaction) AS average_satisfaction FROM order_events WHERE event_created >= '2024-02-15 00:00:00+00' AND event_created < '2024-02-15 00:10:00+00' GROUP BY 1),changed AS (SELECT minute_start,backup_share,average_satisfaction,backup_share-lag(backup_share) OVER(ORDER BY minute_start) AS backup_change,average_satisfaction-lag(average_satisfaction) OVER(ORDER BY minute_start) AS satisfaction_change FROM per_minute) SELECT c.minute_start FROM changed c WHERE c.backup_change IS NOT NULL AND c.satisfaction_change IS NOT NULL ORDER BY abs(c.backup_change-c.satisfaction_change) DESC FETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

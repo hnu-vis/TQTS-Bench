@@ -1,0 +1,520 @@
+{
+  "package": {
+    "id": "timescale_everest",
+    "domain": "IoT",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB EVEREST LoRaWAN dense indoor network",
+      "description": "Anonymized LoRaWAN transmission receptions recorded by three gateways in the EVEREST dense indoor sensor deployment.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL-dialect SQL with TimescaleDB time-series functions available.",
+      "time": {
+        "current_time": "2020-09-10T10:33:15Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2020-02-25T13:39:00.796Z",
+            "end": "2020-09-10T10:33:14.175Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "lora_receptions",
+          "description": "Each row represents one gateway's reception of a LoRaWAN transmission; one transmission can have reception rows from as many as three gateways.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "transmission",
+              "type": "BIGINT",
+              "role": "primary_key",
+              "description": "Anonymized transmission identifier; together with `time` and `gateway` it uniquely identifies a gateway-reception row.",
+              "nullable": false,
+              "source_range": {
+                "minimum": 2,
+                "maximum": 6645488
+              }
+            },
+            {
+              "name": "device",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Anonymized identifier of the sensor device that sent the transmission; the fixed source contains 390 devices with identifiers in 1-136 and 140-393.",
+              "nullable": false
+            },
+            {
+              "name": "gateway",
+              "type": "INTEGER",
+              "role": "primary_key",
+              "description": "Anonymized identifier of the gateway that received the transmission; it is part of the composite primary key.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 138,
+                    "description": "Anonymized gateway identifier 138 in the fixed source CSV."
+                  },
+                  {
+                    "value": 139,
+                    "description": "Anonymized gateway identifier 139 in the fixed source CSV."
+                  },
+                  {
+                    "value": 140,
+                    "description": "Anonymized gateway identifier 140 in the fixed source CSV."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "device_type",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Main sensor type of the transmitting device, encoded using the five source-declared device categories.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Noise sensor: Orbiwise SAMPOL."
+                  },
+                  {
+                    "value": 2,
+                    "description": "PIR sensor: ELSYS.se ERS."
+                  },
+                  {
+                    "value": 3,
+                    "description": "CO2 sensor: ELSYS.se ERS CO2."
+                  },
+                  {
+                    "value": 4,
+                    "description": "PIR sensor: Browan Tabs."
+                  },
+                  {
+                    "value": 5,
+                    "description": "VOC sensor: Browan Tabs IAQ."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "distance",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Distance between the receiving gateway and transmitting device, computed from their installation locations using PostGIS and the building information model.",
+              "unit": "m",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0.8062,
+                "maximum": 64.4224
+              }
+            },
+            {
+              "name": "dev_floor",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Source floor code annotated for the fixed installation location of the transmitting device.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 5,
+                    "description": "Ground Floor in the source analysis."
+                  },
+                  {
+                    "value": 6,
+                    "description": "First Floor in the source analysis."
+                  },
+                  {
+                    "value": 7,
+                    "description": "Second Floor in the source analysis."
+                  },
+                  {
+                    "value": 8,
+                    "description": "Third Floor in the source analysis."
+                  },
+                  {
+                    "value": 9,
+                    "description": "Fourth Floor in the source analysis."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "gw_floor",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Anonymized source floor code annotated for the fixed installation location of the receiving gateway.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 2,
+                    "description": "Anonymized gateway-floor code 2 in the fixed source CSV."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Anonymized gateway-floor code 5 in the fixed source CSV."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "floor_dist",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Absolute number of floors between the device and gateway, computed from `dev_floor` and `gw_floor`.",
+              "unit": "floors",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 7
+              }
+            },
+            {
+              "name": "dr",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "LoRa data-rate setting, combining spreading factor 7-12 with 125 kHz bandwidth.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "SF7BW125",
+                    "description": "Spreading factor 7 with 125 kHz bandwidth."
+                  },
+                  {
+                    "value": "SF8BW125",
+                    "description": "Spreading factor 8 with 125 kHz bandwidth."
+                  },
+                  {
+                    "value": "SF9BW125",
+                    "description": "Spreading factor 9 with 125 kHz bandwidth."
+                  },
+                  {
+                    "value": "SF10BW125",
+                    "description": "Spreading factor 10 with 125 kHz bandwidth."
+                  },
+                  {
+                    "value": "SF11BW125",
+                    "description": "Spreading factor 11 with 125 kHz bandwidth."
+                  },
+                  {
+                    "value": "SF12BW125",
+                    "description": "Spreading factor 12 with 125 kHz bandwidth."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sf",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "LoRa spreading factor used for the transmission; it is the numeric component of `dr`.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 7,
+                    "description": "LoRa spreading factor 7."
+                  },
+                  {
+                    "value": 8,
+                    "description": "LoRa spreading factor 8."
+                  },
+                  {
+                    "value": 9,
+                    "description": "LoRa spreading factor 9."
+                  },
+                  {
+                    "value": 10,
+                    "description": "LoRa spreading factor 10."
+                  },
+                  {
+                    "value": 11,
+                    "description": "LoRa spreading factor 11."
+                  },
+                  {
+                    "value": 12,
+                    "description": "LoRa spreading factor 12."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "freq",
+              "type": "BIGINT",
+              "role": "dimension",
+              "description": "Radio-frequency channel used for the transmission.",
+              "unit": "Hz",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 867100000,
+                    "description": "867.1 MHz LoRa channel."
+                  },
+                  {
+                    "value": 867300000,
+                    "description": "867.3 MHz LoRa channel."
+                  },
+                  {
+                    "value": 867500000,
+                    "description": "867.5 MHz LoRa channel."
+                  },
+                  {
+                    "value": 867700000,
+                    "description": "867.7 MHz LoRa channel."
+                  },
+                  {
+                    "value": 867900000,
+                    "description": "867.9 MHz LoRa channel."
+                  },
+                  {
+                    "value": 868100000,
+                    "description": "868.1 MHz LoRa channel."
+                  },
+                  {
+                    "value": 868300000,
+                    "description": "868.3 MHz LoRa channel."
+                  },
+                  {
+                    "value": 868500000,
+                    "description": "868.5 MHz LoRa channel."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "toa",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Time-on-air of the LoRa transmission.",
+              "unit": "ms",
+              "nullable": false,
+              "source_range": {
+                "minimum": 57,
+                "maximum": 2138
+              }
+            },
+            {
+              "name": "snr",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Signal-to-noise ratio measured by the receiving gateway.",
+              "unit": "dB",
+              "nullable": false,
+              "source_range": {
+                "minimum": -21,
+                "maximum": 14
+              }
+            },
+            {
+              "name": "rssi",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Received signal strength indicator measured by the receiving gateway.",
+              "unit": "dBm",
+              "nullable": false,
+              "source_range": {
+                "minimum": -131,
+                "maximum": 123
+              }
+            },
+            {
+              "name": "time",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "UTC arrival time of the transmission at this receiving gateway.",
+              "nullable": false
+            },
+            {
+              "name": "main_gw",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether this row is for the main recipient gateway, defined by the source as the gateway with the strongest received signal.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "This receiving gateway was not selected as the main recipient gateway for the transmission."
+                  },
+                  {
+                    "value": true,
+                    "description": "This receiving gateway was selected as the main recipient gateway with the strongest received signal."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "frame_count",
+              "type": "BIGINT",
+              "role": "measure",
+              "description": "Device-internal transmission frame counter; a gap indicates a frame sent by the device but not received by the network.",
+              "unit": "frames",
+              "nullable": false,
+              "source_range": {
+                "minimum": 1,
+                "maximum": 56739
+              }
+            },
+            {
+              "name": "interval_start",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "Start of the source-derived transmission interval, computed from reception `time` and transmission time-on-air `toa`.",
+              "nullable": false
+            },
+            {
+              "name": "interval_end",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "End of the source-derived transmission interval; the metadata defines it as `time`, while the fixed CSV can differ slightly between gateway-reception rows.",
+              "nullable": false
+            },
+            {
+              "name": "interval_start_buffer",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "Buffered transmission-interval start, extending `interval_start` by 25% of time-on-air to account for gateway synchronization delay.",
+              "nullable": false
+            },
+            {
+              "name": "interval_end_buffer",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "Buffered transmission-interval end, extending `interval_end` by 25% of time-on-air to account for gateway synchronization delay.",
+              "nullable": false
+            },
+            {
+              "name": "concurrent",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Count of other transmissions overlapping the buffered interval on a different channel and spreading factor, which the source classifies as non-impacting.",
+              "unit": "transmissions",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 29
+              }
+            },
+            {
+              "name": "concurrent_destructive",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Count of other transmissions overlapping the buffered interval on the same frequency and spreading factor and therefore capable of cancelling reception at a gateway.",
+              "unit": "transmissions",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 5
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "time",
+                "transmission",
+                "gateway"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "lora_receptions_time_idx",
+              "columns": [
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "lora_receptions_device_time_idx",
+              "columns": [
+                "device",
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "lora_receptions_gateway_time_idx",
+              "columns": [
+                "gateway",
+                "time"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "time"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "The TimescaleDB hypertable partitions gateway-reception rows into time-based chunks using the `time` column."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "EVEREST dense indoor LoRaWAN transmission metadata",
+      "uri": "https://zenodo.org/records/4476317",
+      "version": "1.0.0",
+      "license": "Creative Commons Attribution 4.0 International"
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=180000",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_everest",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

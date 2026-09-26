@@ -1,0 +1,2317 @@
+{
+  "package": {
+    "id": "dolphin_orderbook",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "DolphinDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "DolphinDB order-book snapshot engine sample",
+      "description": "Eight native DolphinDB TSDB tables preserving complete 2022 Shenzhen and 2023 Shanghai order, transaction, combined-event, tick, and snapshot-engine relations, except one explicitly source-verified upstream-truncated physical record.",
+      "engine": {
+        "name": "dolphindb",
+        "version": "3.00.6"
+      },
+      "query_language": "DolphinDB SQL: DolphinDB SQL syntax over the declared DFS physical tables. Guidance: The database namespace is dfs://dolphin_orderbook. Its tables are sh_order_trans, sh_orders, sh_transactions, engine_output_10s, order_trans, orders, ticks, and transactions; read each through loadTable with that exact namespace and table symbol.",
+      "time": {
+        "current_time": "2023-07-11T15:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2022-06-01T09:15:00.000Z",
+            "end": "2023-07-11T15:00:00.690Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "sh_order_trans",
+          "description": "Combined Shanghai Stock Exchange incremental order and transaction events, one row per exchange message.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "600536.SH",
+                    "description": "Physical exchange security identifier 600536.SH present in this source table."
+                  },
+                  {
+                    "value": "600961.SH",
+                    "description": "Physical exchange security identifier 600961.SH present in this source table."
+                  },
+                  {
+                    "value": "600761.SH",
+                    "description": "Physical exchange security identifier 600761.SH present in this source table."
+                  },
+                  {
+                    "value": "605580.SH",
+                    "description": "Physical exchange security identifier 605580.SH present in this source table."
+                  },
+                  {
+                    "value": "601825.SH",
+                    "description": "Physical exchange security identifier 601825.SH present in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Date",
+              "type": "DATE",
+              "role": "dimension",
+              "description": "Exchange trading date carried by the combined order/trade feed."
+            },
+            {
+              "name": "Time",
+              "type": "TIME",
+              "role": "time",
+              "description": "Exchange intraday event time carried by the combined order/trade feed."
+            },
+            {
+              "name": "SourceType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Discriminator for the combined feed: order event or transaction event.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Order event."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Transaction event."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Type",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Order or transaction event type; interpretation depends on SourceType."
+            },
+            {
+              "name": "Price",
+              "type": "INT",
+              "role": "measure",
+              "description": "Order or transaction price carried by the combined feed."
+            },
+            {
+              "name": "Qty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Order or transaction quantity carried by the combined feed."
+            },
+            {
+              "name": "BSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Buy/sell-side code carried by the combined order/trade event.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "No buy/sell side is assigned."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Buy side."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell side."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "BuyNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the corresponding buy order."
+            },
+            {
+              "name": "SellNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the corresponding sell order."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sh_orders",
+          "description": "Shanghai Stock Exchange order messages, one row per submitted or cancelled order event.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "MDDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange date on which the market-data record was generated."
+            },
+            {
+              "name": "MDTime",
+              "type": "TIME",
+              "role": "dimension",
+              "description": "Exchange intraday time at which the market-data record was generated."
+            },
+            {
+              "name": "SecurityType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the broad security type."
+            },
+            {
+              "name": "SecuritySubType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the security subtype."
+            },
+            {
+              "name": "SecurityIDSource",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the exchange or identifier authority."
+            },
+            {
+              "name": "Symbol",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Verbatim source symbol text for the security."
+            },
+            {
+              "name": "ReceiveDateTime",
+              "type": "TIMESTAMP",
+              "role": "dimension",
+              "description": "Timestamp at which the market-data message was received."
+            },
+            {
+              "name": "OrderIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence index of the order message."
+            },
+            {
+              "name": "OrderType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Exchange order-type code, such as market, limit, same-side best, or cancellation."
+            },
+            {
+              "name": "OrderPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Price stated on the order."
+            },
+            {
+              "name": "OrderQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity stated on the order."
+            },
+            {
+              "name": "OrderBSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Code identifying whether the order is on the buy or sell side.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Buy order."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell order."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            },
+            {
+              "name": "OrderNO",
+              "type": "INT",
+              "role": "technical",
+              "description": "Original order number assigned by the exchange."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "sh_transactions",
+          "description": "Shanghai Stock Exchange transaction messages, one row per trade event.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "MDDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange date on which the market-data record was generated."
+            },
+            {
+              "name": "MDTime",
+              "type": "TIME",
+              "role": "dimension",
+              "description": "Exchange intraday time at which the market-data record was generated."
+            },
+            {
+              "name": "SecurityType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the broad security type."
+            },
+            {
+              "name": "SecuritySubType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the security subtype."
+            },
+            {
+              "name": "SecurityIDSource",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the exchange or identifier authority."
+            },
+            {
+              "name": "Symbol",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Verbatim source symbol text for the security."
+            },
+            {
+              "name": "TradingPhaseCode",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the instrument's trading phase."
+            },
+            {
+              "name": "TradeIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence index of the transaction message."
+            },
+            {
+              "name": "TradeBuyNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the buy order participating in the transaction."
+            },
+            {
+              "name": "TradeSellNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the sell order participating in the transaction."
+            },
+            {
+              "name": "TradeType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Exchange transaction-type code: trade or cancellation where supported."
+            },
+            {
+              "name": "TradeBSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Code indicating the buy/sell direction or aggressor side of the transaction.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "No aggressor side is assigned."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Buy-side transaction."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell-side transaction."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "TradePrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Execution price of the transaction."
+            },
+            {
+              "name": "TradeQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Executed quantity of the transaction."
+            },
+            {
+              "name": "TradeMoney",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of the transaction."
+            },
+            {
+              "name": "ReceiveDateTime",
+              "type": "TIMESTAMP",
+              "role": "dimension",
+              "description": "Timestamp at which the market-data message was received."
+            },
+            {
+              "name": "NumTrades",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of trades represented by the record or interval."
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "engine_output_10s",
+          "description": "Ten-second order-book snapshots generated from source events for physical security 300274.SZ.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "300274.SZ",
+                    "description": "Physical exchange security identifier 300274.SZ present in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "timestamp",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Timestamp of the order-book snapshot produced by the DolphinDB engine."
+            },
+            {
+              "name": "lastAppSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the last input event included in the snapshot."
+            },
+            {
+              "name": "tradingPhaseCode",
+              "type": "INT",
+              "role": "dimension",
+              "description": "DolphinDB order-book-engine trading-phase code.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Pre-open/startup."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Opening call auction."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Between the opening call auction and continuous auction."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Continuous auction."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Midday break."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Closing call auction."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "modified",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Whether input data modified this instrument during the snapshot interval.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "No input modified the instrument in the interval."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Input modified the instrument in the interval."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "turnover",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Traded monetary value during the current snapshot interval."
+            },
+            {
+              "name": "volume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Traded quantity during the current snapshot interval."
+            },
+            {
+              "name": "tradeNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of trades during the current snapshot interval."
+            },
+            {
+              "name": "totalTurnover",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Cumulative traded monetary value from the open through this snapshot."
+            },
+            {
+              "name": "totalVolume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Cumulative traded quantity from the open through this snapshot."
+            },
+            {
+              "name": "totalTradeNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Cumulative number of trades from the open through this snapshot."
+            },
+            {
+              "name": "lastPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Most recent trade price in the generated order book."
+            },
+            {
+              "name": "highPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Highest trade price since the open in the generated order book."
+            },
+            {
+              "name": "lowPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Lowest trade price since the open in the generated order book."
+            },
+            {
+              "name": "ask",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Aggregate ask-side price reported by the order-book engine."
+            },
+            {
+              "name": "bid",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Aggregate bid-side price reported by the order-book engine."
+            },
+            {
+              "name": "askVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Current total ask-side order quantity."
+            },
+            {
+              "name": "bidVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Current total bid-side order quantity."
+            },
+            {
+              "name": "preClosePx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Previous trading day's closing price supplied to the order-book engine."
+            },
+            {
+              "name": "invalid",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Indicator that the order-book engine considered the input state invalid.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "The engine did not flag the input state as invalid."
+                  },
+                  {
+                    "value": 1,
+                    "description": "The engine flagged the input state as invalid."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "bids1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 1, where level 1 is best."
+            },
+            {
+              "name": "bids2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 2, where level 1 is best."
+            },
+            {
+              "name": "bids3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 3, where level 1 is best."
+            },
+            {
+              "name": "bids4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 4, where level 1 is best."
+            },
+            {
+              "name": "bids5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 5, where level 1 is best."
+            },
+            {
+              "name": "bids6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 6, where level 1 is best."
+            },
+            {
+              "name": "bids7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 7, where level 1 is best."
+            },
+            {
+              "name": "bids8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 8, where level 1 is best."
+            },
+            {
+              "name": "bids9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 9, where level 1 is best."
+            },
+            {
+              "name": "bids10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at order-book level 10, where level 1 is best."
+            },
+            {
+              "name": "bidVolumes1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 1.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 2.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 3.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 4.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 5.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 6.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 7.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 8.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 9.",
+              "nullable": true
+            },
+            {
+              "name": "bidVolumes10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at order-book level 10.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 1.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 2.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 3.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 4.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 5.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 6.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 7.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 8.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 9.",
+              "nullable": true
+            },
+            {
+              "name": "bidOrderNums10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at order-book level 10.",
+              "nullable": true
+            },
+            {
+              "name": "asks1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 1, where level 1 is best."
+            },
+            {
+              "name": "asks2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 2, where level 1 is best."
+            },
+            {
+              "name": "asks3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 3, where level 1 is best."
+            },
+            {
+              "name": "asks4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 4, where level 1 is best."
+            },
+            {
+              "name": "asks5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 5, where level 1 is best."
+            },
+            {
+              "name": "asks6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 6, where level 1 is best."
+            },
+            {
+              "name": "asks7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 7, where level 1 is best."
+            },
+            {
+              "name": "asks8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 8, where level 1 is best."
+            },
+            {
+              "name": "asks9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 9, where level 1 is best."
+            },
+            {
+              "name": "asks10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at order-book level 10, where level 1 is best."
+            },
+            {
+              "name": "askVolumes1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 1.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 2.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 3.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 4.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 5.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 6.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 7.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 8.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 9.",
+              "nullable": true
+            },
+            {
+              "name": "askVolumes10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at order-book level 10.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 1.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 2.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 3.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 4.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 5.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 6.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 7.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 8.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 9.",
+              "nullable": true
+            },
+            {
+              "name": "askOrderNums10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at order-book level 10.",
+              "nullable": true
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "lastAppSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "order_trans",
+          "description": "Combined Shenzhen Stock Exchange incremental order and transaction events, one row per exchange message.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "000400.SZ",
+                    "description": "Physical exchange security identifier 000400.SZ present in this source table."
+                  },
+                  {
+                    "value": "300122.SZ",
+                    "description": "Physical exchange security identifier 300122.SZ present in this source table."
+                  },
+                  {
+                    "value": "300274.SZ",
+                    "description": "Physical exchange security identifier 300274.SZ present in this source table."
+                  },
+                  {
+                    "value": "300288.SZ",
+                    "description": "Physical exchange security identifier 300288.SZ present in this source table."
+                  },
+                  {
+                    "value": "300918.SZ",
+                    "description": "Physical exchange security identifier 300918.SZ present in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Date",
+              "type": "DATE",
+              "role": "dimension",
+              "description": "Exchange trading date carried by the combined order/trade feed."
+            },
+            {
+              "name": "Time",
+              "type": "TIME",
+              "role": "time",
+              "description": "Exchange intraday event time carried by the combined order/trade feed."
+            },
+            {
+              "name": "SourceType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Discriminator for the combined feed: order event or transaction event.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Order event."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Transaction event."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Type",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Order or transaction event type; interpretation depends on SourceType."
+            },
+            {
+              "name": "Price",
+              "type": "INT",
+              "role": "measure",
+              "description": "Order or transaction price carried by the combined feed."
+            },
+            {
+              "name": "Qty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Order or transaction quantity carried by the combined feed."
+            },
+            {
+              "name": "BSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Buy/sell-side code carried by the combined order/trade event.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Buy side."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell side."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "BuyNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the corresponding buy order."
+            },
+            {
+              "name": "SellNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the corresponding sell order."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "orders",
+          "description": "Shenzhen Stock Exchange order messages, one row per submitted order event.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "MDRecordID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Identifier of the market-data record.",
+              "nullable": true
+            },
+            {
+              "name": "MDReportID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Identifier of the market-data report.",
+              "nullable": true
+            },
+            {
+              "name": "MDDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange date on which the market-data record was generated."
+            },
+            {
+              "name": "MDTime",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange intraday time at which the market-data record was generated.",
+              "nullable": true
+            },
+            {
+              "name": "MDStreamID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Market-data stream/category identifier.",
+              "nullable": true
+            },
+            {
+              "name": "SecurityType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the broad security type."
+            },
+            {
+              "name": "SecuritySubType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the security subtype.",
+              "nullable": true
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record."
+            },
+            {
+              "name": "SecurityIDSource",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the exchange or identifier authority."
+            },
+            {
+              "name": "Symbol",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Verbatim source symbol text for the security."
+            },
+            {
+              "name": "MDLevel",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Market-data level supplied by the source when present.",
+              "nullable": true
+            },
+            {
+              "name": "MDChannel",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Market-data channel identifier supplied by the source when present.",
+              "nullable": true
+            },
+            {
+              "name": "TradingPhaseCode",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the instrument's trading phase.",
+              "nullable": true
+            },
+            {
+              "name": "SwitchStatus",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source switch-status code supplied by the exchange feed.",
+              "nullable": true
+            },
+            {
+              "name": "MDRecordType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the market-data record type.",
+              "nullable": true
+            },
+            {
+              "name": "ReceiveDateTime",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Timestamp at which the market-data message was received."
+            },
+            {
+              "name": "MDValidType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source validity code for the market-data record.",
+              "nullable": true
+            },
+            {
+              "name": "OrderIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence index of the order message."
+            },
+            {
+              "name": "OrderType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Exchange order-type code, such as market, limit, same-side best, or cancellation."
+            },
+            {
+              "name": "OrderPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Price stated on the order."
+            },
+            {
+              "name": "OrderQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity stated on the order."
+            },
+            {
+              "name": "OrderBSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Code identifying whether the order is on the buy or sell side.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Buy order."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell order."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ExpirationType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the order-expiration rule."
+            },
+            {
+              "name": "ExpirationDays",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of days in the order-expiration period."
+            },
+            {
+              "name": "Contactor",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Contact person text carried by the source order record.",
+              "nullable": true
+            },
+            {
+              "name": "ContactInfo",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Contact information carried by the source order record.",
+              "nullable": true
+            },
+            {
+              "name": "ConfirmID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Confirmation identifier carried by the source order record.",
+              "nullable": true
+            },
+            {
+              "name": "ArrivalDateTime",
+              "type": "INT",
+              "role": "measure",
+              "description": "Timestamp at which the exchange message arrived at the source system."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            },
+            {
+              "name": "OrderNO",
+              "type": "INT",
+              "role": "technical",
+              "description": "Original order number assigned by the exchange."
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ticks",
+          "description": "Shenzhen Stock Exchange Level-2 market snapshots with ten bid and ten ask levels.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "MDDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange date on which the market-data record was generated."
+            },
+            {
+              "name": "MDTime",
+              "type": "TIME",
+              "role": "dimension",
+              "description": "Exchange intraday time at which the market-data record was generated."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record."
+            },
+            {
+              "name": "PreClosePx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Previous trading day's closing price."
+            },
+            {
+              "name": "TotalVolumeTrade",
+              "type": "INT",
+              "role": "measure",
+              "description": "Cumulative traded quantity for the trading day through the snapshot."
+            },
+            {
+              "name": "TotalValueTrade",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Cumulative traded monetary value for the trading day through the snapshot."
+            },
+            {
+              "name": "LastPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Most recent traded price at the snapshot time."
+            },
+            {
+              "name": "OpenPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Opening price for the trading day."
+            },
+            {
+              "name": "HighPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Highest traded price since the open."
+            },
+            {
+              "name": "LowPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Lowest traded price since the open."
+            },
+            {
+              "name": "DiffPx1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Difference between the latest price and the previous closing price."
+            },
+            {
+              "name": "TotalBidQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total outstanding bid quantity."
+            },
+            {
+              "name": "TotalOfferQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total outstanding offer quantity."
+            },
+            {
+              "name": "WeightedAvgBidPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Quantity-weighted average bid price."
+            },
+            {
+              "name": "WeightedAvgOfferPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Quantity-weighted average offer price."
+            },
+            {
+              "name": "BuyPrice1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 1, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 2, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 3, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 4, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 5, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 6, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 7, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 8, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 9, where level 1 is best."
+            },
+            {
+              "name": "BuyPrice10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Buy price at snapshot level 10, where level 1 is best."
+            },
+            {
+              "name": "BuyOrderQty1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 1."
+            },
+            {
+              "name": "BuyOrderQty2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 2."
+            },
+            {
+              "name": "BuyOrderQty3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 3."
+            },
+            {
+              "name": "BuyOrderQty4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 4."
+            },
+            {
+              "name": "BuyOrderQty5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 5."
+            },
+            {
+              "name": "BuyOrderQty6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 6."
+            },
+            {
+              "name": "BuyOrderQty7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 7."
+            },
+            {
+              "name": "BuyOrderQty8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 8."
+            },
+            {
+              "name": "BuyOrderQty9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 9."
+            },
+            {
+              "name": "BuyOrderQty10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding buy order quantity at snapshot level 10."
+            },
+            {
+              "name": "SellPrice1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 1, where level 1 is best."
+            },
+            {
+              "name": "SellPrice2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 2, where level 1 is best."
+            },
+            {
+              "name": "SellPrice3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 3, where level 1 is best."
+            },
+            {
+              "name": "SellPrice4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 4, where level 1 is best."
+            },
+            {
+              "name": "SellPrice5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 5, where level 1 is best."
+            },
+            {
+              "name": "SellPrice6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 6, where level 1 is best."
+            },
+            {
+              "name": "SellPrice7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 7, where level 1 is best."
+            },
+            {
+              "name": "SellPrice8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 8, where level 1 is best."
+            },
+            {
+              "name": "SellPrice9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 9, where level 1 is best."
+            },
+            {
+              "name": "SellPrice10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sell price at snapshot level 10, where level 1 is best."
+            },
+            {
+              "name": "SellOrderQty1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 1."
+            },
+            {
+              "name": "SellOrderQty2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 2."
+            },
+            {
+              "name": "SellOrderQty3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 3."
+            },
+            {
+              "name": "SellOrderQty4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 4."
+            },
+            {
+              "name": "SellOrderQty5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 5."
+            },
+            {
+              "name": "SellOrderQty6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 6."
+            },
+            {
+              "name": "SellOrderQty7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 7."
+            },
+            {
+              "name": "SellOrderQty8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 8."
+            },
+            {
+              "name": "SellOrderQty9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 9."
+            },
+            {
+              "name": "SellOrderQty10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding sell order quantity at snapshot level 10."
+            },
+            {
+              "name": "BuyNumOrders1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 1."
+            },
+            {
+              "name": "BuyNumOrders2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 2."
+            },
+            {
+              "name": "BuyNumOrders3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 3."
+            },
+            {
+              "name": "BuyNumOrders4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 4."
+            },
+            {
+              "name": "BuyNumOrders5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 5."
+            },
+            {
+              "name": "BuyNumOrders6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 6."
+            },
+            {
+              "name": "BuyNumOrders7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 7."
+            },
+            {
+              "name": "BuyNumOrders8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 8."
+            },
+            {
+              "name": "BuyNumOrders9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 9."
+            },
+            {
+              "name": "BuyNumOrders10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of buy orders at snapshot level 10."
+            },
+            {
+              "name": "SellNumOrders1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 1."
+            },
+            {
+              "name": "SellNumOrders2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 2."
+            },
+            {
+              "name": "SellNumOrders3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 3."
+            },
+            {
+              "name": "SellNumOrders4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 4."
+            },
+            {
+              "name": "SellNumOrders5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 5."
+            },
+            {
+              "name": "SellNumOrders6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 6."
+            },
+            {
+              "name": "SellNumOrders7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 7."
+            },
+            {
+              "name": "SellNumOrders8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 8."
+            },
+            {
+              "name": "SellNumOrders9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 9."
+            },
+            {
+              "name": "SellNumOrders10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of sell orders at snapshot level 10."
+            },
+            {
+              "name": "TradingPhaseCode",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the instrument's trading phase."
+            },
+            {
+              "name": "MaxPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Upper price limit supplied for the instrument."
+            },
+            {
+              "name": "MinPx",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Lower price limit supplied for the instrument."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "transactions",
+          "description": "Shenzhen Stock Exchange transaction messages, one row per trade or cancellation event.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp used to order this physical record; the loader combines the source trading date and intraday clock where necessary."
+            },
+            {
+              "name": "MDRecordID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Identifier of the market-data record.",
+              "nullable": true
+            },
+            {
+              "name": "MDReportID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Identifier of the market-data report.",
+              "nullable": true
+            },
+            {
+              "name": "MDDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange date on which the market-data record was generated."
+            },
+            {
+              "name": "MDTime",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange intraday time at which the market-data record was generated.",
+              "nullable": true
+            },
+            {
+              "name": "MDStreamID",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Market-data stream/category identifier.",
+              "nullable": true
+            },
+            {
+              "name": "SecurityType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the broad security type."
+            },
+            {
+              "name": "SecuritySubType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the security subtype.",
+              "nullable": true
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier for the instrument represented by the record."
+            },
+            {
+              "name": "SecurityIDSource",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source code identifying the exchange or identifier authority."
+            },
+            {
+              "name": "Symbol",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Verbatim source symbol text for the security."
+            },
+            {
+              "name": "MDLevel",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Market-data level supplied by the source when present.",
+              "nullable": true
+            },
+            {
+              "name": "MDChannel",
+              "type": "SYMBOL",
+              "role": "technical",
+              "description": "Market-data channel identifier supplied by the source when present.",
+              "nullable": true
+            },
+            {
+              "name": "TradingPhaseCode",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the instrument's trading phase.",
+              "nullable": true
+            },
+            {
+              "name": "SwitchStatus",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source switch-status code supplied by the exchange feed.",
+              "nullable": true
+            },
+            {
+              "name": "MDRecordType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source code identifying the market-data record type.",
+              "nullable": true
+            },
+            {
+              "name": "TradeIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence index of the transaction message."
+            },
+            {
+              "name": "TradeBuyNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the buy order participating in the transaction."
+            },
+            {
+              "name": "TradeSellNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the sell order participating in the transaction."
+            },
+            {
+              "name": "TradeType",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Exchange transaction-type code: trade or cancellation where supported."
+            },
+            {
+              "name": "TradeBSFlag",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Code indicating the buy/sell direction or aggressor side of the transaction.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "No aggressor side is assigned."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Buy-side transaction."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Sell-side transaction."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "TradePrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Execution price of the transaction."
+            },
+            {
+              "name": "TradeQty",
+              "type": "INT",
+              "role": "measure",
+              "description": "Executed quantity of the transaction."
+            },
+            {
+              "name": "TradeMoney",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of the transaction."
+            },
+            {
+              "name": "ReceiveDateTime",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Timestamp at which the market-data message was received."
+            },
+            {
+              "name": "NumTrades",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of trades represented by the record or interval."
+            },
+            {
+              "name": "MDValidType",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Source validity code for the market-data record.",
+              "nullable": true
+            },
+            {
+              "name": "ArrivalDateTime",
+              "type": "INT",
+              "role": "measure",
+              "description": "Timestamp at which the exchange message arrived at the source system."
+            },
+            {
+              "name": "ChannelNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange market-data channel number."
+            },
+            {
+              "name": "ApplSeqNum",
+              "type": "INT",
+              "role": "technical",
+              "description": "Application sequence number of the exchange message."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "ApplSeqNum"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": null,
+      "uri": "https://github.com/dolphindb/Tutorials_CN/tree/master/script/orderBookSnapshotEngine",
+      "version": null,
+      "license": "Upstream repository terms; retain source attribution"
+    }
+  ],
+  "runner": {
+    "type": "dolphindb_rest",
+    "config": {
+      "base_url": "http://127.0.0.1:25848",
+      "database": "dolphin_orderbook",
+      "tables": [
+        "sh_order_trans",
+        "sh_orders",
+        "sh_transactions",
+        "engine_output_10s",
+        "order_trans",
+        "orders",
+        "ticks",
+        "transactions"
+      ],
+      "result_limit": 10000,
+      "username_secret": "username",
+      "password_secret": "password",
+      "secrets": {
+        "username": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "username"
+        },
+        "password": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "password"
+        }
+      }
+    }
+  }
+}

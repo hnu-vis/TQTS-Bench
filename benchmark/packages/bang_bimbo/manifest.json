@@ -1,0 +1,253 @@
+{
+  "package": {
+    "id": "bang_bimbo",
+    "domain": "Food",
+    "schema_model": "relational_table",
+    "query_language": "BangDB SQL-like",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "BangDB Grupo Bimbo weekly inventory demand",
+      "description": "A native BangDB WIDE_TABLE containing the fixed five-million-row train_set2 source: weekly Grupo Bimbo product sales, following-week returns, and adjusted demand.",
+      "engine": {
+        "name": "bangdb",
+        "version": "2.0"
+      },
+      "query_language": "BangDB SQL-like: BangDB's read-only SQL-like syntax over JSON documents in a WIDE_TABLE. Query the physical table bakery_demand; comparison predicates may reference the declared document fields, and count(*) returns the number of matching documents. BangDB's HTTP parser is case-sensitive for SQL keywords, so write keywords and functions in lowercase, for example: select count(*) from bakery_demand where field = value and other_field > value.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "bakery_demand",
+          "description": "BangDB WIDE_TABLE with one JSON document for each row of the fixed train_set2.csv input; the document records one product's sales and following-week returns for a source week, depot, channel, route, client, and product.",
+          "kind": "wide_table",
+          "columns": [
+            {
+              "name": "_pk",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "Unique BangDB document key generated as the zero-padded two-digit source week, a vertical bar, and the one-based seven-digit source-row number.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^0[3-9]\\|[0-9]{7}$",
+                "description": "A key such as 03|0000001; its prefix is semana and its suffix is source_row zero-padded to seven digits."
+              }
+            },
+            {
+              "name": "source_row",
+              "type": "LONG",
+              "role": "technical",
+              "description": "One-based row number of the record in the fixed train_set2.csv input; the loader also uses it in _pk.",
+              "nullable": false
+            },
+            {
+              "name": "semana",
+              "type": "LONG",
+              "role": "time",
+              "description": "Source field Semana: ordinal source week number, where each numbered week runs from Thursday through Wednesday; the source does not provide calendar dates for these numbers.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 3,
+                    "description": "Source week 3, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Source week 4, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Source week 5, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Source week 6, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 7,
+                    "description": "Source week 7, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 8,
+                    "description": "Source week 8, representing a Thursday-through-Wednesday weekly interval."
+                  },
+                  {
+                    "value": 9,
+                    "description": "Source week 9, representing a Thursday-through-Wednesday weekly interval."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "agencia_id",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Source field Agencia_ID: identifier of the sales depot from which products are delivered.",
+              "nullable": false
+            },
+            {
+              "name": "canal_id",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Source field Canal_ID: identifier of the sales channel for the transaction; the source publishes codes but no channel-name mapping.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Opaque source identifier for sales channel 1; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Opaque source identifier for sales channel 2; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Opaque source identifier for sales channel 4; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Opaque source identifier for sales channel 5; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Opaque source identifier for sales channel 6; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 7,
+                    "description": "Opaque source identifier for sales channel 7; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 8,
+                    "description": "Opaque source identifier for sales channel 8; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 9,
+                    "description": "Opaque source identifier for sales channel 9; no channel name is published with the fixed input."
+                  },
+                  {
+                    "value": 11,
+                    "description": "Opaque source identifier for sales channel 11; no channel name is published with the fixed input."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ruta_sak",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Source field Ruta_SAK: identifier of the delivery route; the source states that a sales depot may have several routes.",
+              "nullable": false
+            },
+            {
+              "name": "cliente_id",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Source field Cliente_ID: identifier of the client or store receiving the product delivery.",
+              "nullable": false
+            },
+            {
+              "name": "producto_id",
+              "type": "LONG",
+              "role": "dimension",
+              "description": "Source field Producto_ID: identifier of the bakery product in the transaction.",
+              "nullable": false
+            },
+            {
+              "name": "venta_uni_hoy",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field Venta_uni_hoy: number of product units sold during semana.",
+              "unit": "units",
+              "nullable": false,
+              "value_semantics": "A nonnegative integer count for the current source week; zero means the record reports no sold units."
+            },
+            {
+              "name": "venta_hoy",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Venta_hoy: monetary value of product sales during semana.",
+              "unit": "pesos",
+              "nullable": false,
+              "value_semantics": "A nonnegative current-week sales amount denominated in pesos; zero means the record reports no sales value."
+            },
+            {
+              "name": "dev_uni_proxima",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field Dev_uni_proxima: number of product units returned in the week following semana.",
+              "unit": "units",
+              "nullable": false,
+              "value_semantics": "A nonnegative integer count of following-week returns; zero means no returned units are recorded for the transaction."
+            },
+            {
+              "name": "dev_proxima",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Dev_proxima: monetary value of product returns in the week following semana.",
+              "unit": "pesos",
+              "nullable": false,
+              "value_semantics": "A nonnegative following-week return amount denominated in pesos; zero means no return value is recorded for the transaction."
+            },
+            {
+              "name": "demanda_uni_equil",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field Demanda_uni_equil: nonnegative adjusted product demand for semana, the prediction target in the source dataset.",
+              "unit": "units",
+              "nullable": false,
+              "value_semantics": "For every record in the fixed input, adjusted demand equals max(venta_uni_hoy - dev_uni_proxima, 0); zero is retained when following-week returned units meet or exceed current-week sold units."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "_pk"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Grupo Bimbo Inventory Demand competition data",
+      "uri": "https://www.kaggle.com/c/grupo-bimbo-inventory-demand/data",
+      "version": null,
+      "license": "Kaggle competition and upstream data terms; no separate redistribution license is supplied with the fixed input."
+    },
+    {
+      "name": "Inventory_Demand_Analysis_with_R fixed data mirror",
+      "uri": "https://github.com/diegodlima/Inventory_Demand_Analysis_with_R",
+      "version": "commit 6efc8215215c670dd959bebb32c6af2754791854; train_set2.zip SHA-256 bac2d80f7285b77a57120f5e9118b8cac9614720175472df9b5f1fec8b594f44",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "bangdb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:29210",
+      "database": "bang_bimbo",
+      "tables": [
+        "bakery_demand"
+      ]
+    }
+  }
+}

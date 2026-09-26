@@ -1,0 +1,2327 @@
+{
+  "database_id": "quest_okx_equities",
+  "qa": [
+    {
+      "id": "quest_okx_equities-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For each equity in the replay, what was the midpoint of its observed price range, and how many trades were recorded?",
+      "gold_query": "SELECT symbol, (min(price) + max(price))/2 mid, count() count FROM nasdaq_trades",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "symbol"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "mid": "mid",
+              "count": "count"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was NVIDIA's time-weighted average trade price on March 27, 2025?",
+      "gold_query": "SELECT twap(price, timestamp) FROM nasdaq_trades WHERE symbol = 'NVDA' AND timestamp IN '2025-03-27'",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For each equity in the replay, what was its average trade price, and how many trades were recorded?",
+      "gold_query": "SELECT symbol, avg(price), count() FROM nasdaq_trades",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "symbol"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "avg(price)": "avg(price)",
+              "count()": "count()"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the final trade recorded from March 24 through March 26, 2025?",
+      "gold_query": "SELECT * FROM nasdaq_trades WHERE timestamp IN '2025-03-24;3d' LIMIT -1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For NVIDIA on March 27, 2025, how did the hourly time-weighted average price differ from the volume-weighted average price?",
+      "gold_query": "SELECT timestamp, symbol, twap(price, timestamp) AS twap, sum(price * amount) / sum(amount) AS vwap, twap(price, timestamp) - sum(price * amount) / sum(amount) AS twap_vwap_diff FROM nasdaq_trades WHERE symbol = 'NVDA' AND timestamp IN '2025-03-27' SAMPLE BY 1h",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How did the price of each QuantaSing trade on March 27, 2025 change from the trade immediately before it?",
+      "gold_query": "SELECT timestamp, price, lag(price) OVER w AS prev_price, price - lag(price) OVER w AS price_change FROM nasdaq_trades WHERE timestamp IN '2025-03-27' AND symbol = 'QSG' WINDOW w AS (ORDER BY timestamp)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "What were the 15-minute OHLC prices and traded share volume for each equity on March 27, 2025?",
+      "gold_query": "SELECT timestamp, symbol, first(price) AS open, last(price) AS close, min(price), max(price), sum(amount) AS volume FROM nasdaq_trades WHERE timestamp > dateadd('d', -1, cast('2025-03-28T00:00:00Z' AS timestamp)) SAMPLE BY 15m",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "timestamp",
+              "symbol"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "open": "open",
+              "close": "close",
+              "min(price)": "min(price)",
+              "max(price)": "max(price)",
+              "volume": "volume"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were the three most recent trades between 11 p.m. and midnight on March 27, 2025 for companies whose ticker starts with M?",
+      "gold_query": "SELECT * FROM nasdaq_trades WHERE timestamp IN '2025-03-27T23:00:00.000000Z;1h' AND symbol ~ '^M' LIMIT -3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were NVIDIA's 100 most recent trades in the replay, listed newest first?",
+      "gold_query": "SELECT * FROM nasdaq_trades WHERE symbol = 'NVDA' ORDER BY timestamp DESC LIMIT 100",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "timestamp",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was the hourly time-weighted average trade price for NVIDIA and Tesla on March 27, 2025?",
+      "gold_query": "SELECT timestamp, symbol, twap(price, timestamp) FROM nasdaq_trades WHERE symbol IN ('NVDA', 'TSLA') AND timestamp IN '2025-03-27' SAMPLE BY 1h",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "What were the one-minute OHLC prices and traded share volume for each equity between 1 and 2 p.m. on March 27, 2025?",
+      "gold_query": "SELECT timestamp, symbol, first(price) AS open, max(price) AS high, min(price) AS low, last(price) AS close, sum(amount) AS total_volume FROM nasdaq_trades WHERE timestamp IN '2025-03-27T13' SAMPLE BY 1m",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "timestamp",
+              "symbol"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "open": "open",
+              "high": "high",
+              "low": "low",
+              "close": "close",
+              "total_volume": "total_volume"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For the first 20 QuantaSing trades on March 27, 2025, when did each trade and the previous trade that day occur, and how many milliseconds separated them?",
+      "gold_query": "SELECT timestamp, lag(timestamp) OVER (ORDER BY timestamp) AS prev_timestamp, datediff('T', lag(timestamp) OVER (ORDER BY timestamp), timestamp) AS elapsed_millis FROM nasdaq_trades WHERE symbol = 'QSG' AND timestamp IN '2025-03-27' LIMIT 20",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For the first 20 QuantaSing trades on March 27, 2025, when did each occur and how many microseconds had elapsed since the preceding trade that day?",
+      "gold_query": "SELECT timestamp, timestamp - lag(timestamp) OVER (ORDER BY timestamp) AS elapsed_micros FROM nasdaq_trades WHERE symbol = 'QSG' AND timestamp IN '2025-03-27' LIMIT 20",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among the 1,000 most recent trades, which pairs less than 10 seconds apart had the same ticker, side, price, and share amount?",
+      "gold_query": "WITH t AS ( SELECT * FROM nasdaq_trades LIMIT -1000 ) SELECT t.symbol,t.side,t.price,t.amount,t.timestamp,t2.timestamp AS next_timestamp FROM t CROSS JOIN t AS t2 WHERE t.timestamp < t2.timestamp AND datediff('s', t.timestamp, t2.timestamp) < 10 AND t.symbol = t2.symbol AND t.side = t2.side AND t.price = t2.price AND t.amount = t2.amount",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-015",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "human",
+      "question": "What was the market-breadth TICK at the end of March 27, 2025, and how many equities contributed as upticks or downticks?",
+      "gold_query": "WITH with_previous AS ( SELECT timestamp, symbol, price, LAG(price) OVER (PARTITION BY symbol ORDER BY timestamp) AS prev_price FROM nasdaq_trades WHERE timestamp IN '2025-03-27' ), classified AS ( SELECT symbol, CASE WHEN price > prev_price THEN 1 ELSE 0 END AS is_uptick, CASE WHEN price < prev_price THEN 1 ELSE 0 END AS is_downtick FROM with_previous WHERE prev_price IS NOT NULL LATEST ON timestamp PARTITION BY symbol ) SELECT SUM(is_uptick) AS uptick_symbols, SUM(is_downtick) AS downtick_symbols, SUM(is_uptick) - SUM(is_downtick) AS tick FROM classified",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "uptick_symbols": "uptick_symbols",
+              "downtick_symbols": "downtick_symbols",
+              "tick": "tick"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each QuantaSing trade on March 27, 2025, what was its execution price and the prices of the two trades immediately before it?",
+      "gold_query": "SELECT timestamp, price, nth_value(price, 1) OVER (ORDER BY timestamp ROWS BETWEEN 1 PRECEDING AND 1 PRECEDING) AS previous_price, nth_value(price, 1) OVER (ORDER BY timestamp ROWS BETWEEN 2 PRECEDING AND 2 PRECEDING) AS two_trades_ago FROM nasdaq_trades WHERE timestamp IN '2025-03-27' AND symbol = 'QSG'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was NVIDIA's execution-price range and trade count in each one-second interval during the five seconds beginning at 1:30:00 p.m. on March 27, 2025?",
+      "gold_query": "SELECT timestamp, min(price) AS low_price, max(price) AS high_price, count() AS trade_count FROM nasdaq_trades WHERE symbol = 'NVDA' AND timestamp IN '2025-03-27T13:30:00.000000Z;5s' SAMPLE BY 1s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "low_price": "low_price",
+              "high_price": "high_price",
+              "trade_count": "trade_count"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_okx_equities-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "How did NVIDIA's volume-weighted average price and traded share volume develop in 15-minute intervals across the replay?",
+      "gold_query": "SELECT timestamp, vwap(price, amount) AS vwap_price, SUM(amount) AS volume FROM nasdaq_trades WHERE symbol = 'NVDA' SAMPLE BY 15m ALIGN TO CALENDAR",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "vwap_price": "vwap_price",
+              "volume": "volume"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "author": "hybrid",
+      "question": "Across the full replay, compare buy- and sell-classified share volume for every ticker; report both volumes, their signed imbalance, and the buy-to-sell ratio.",
+      "gold_query": "SELECT symbol, sum(CASE WHEN side='buy' THEN amount ELSE 0 END) AS buy_volume, sum(CASE WHEN side='sell' THEN amount ELSE 0 END) AS sell_volume, sum(CASE WHEN side='buy' THEN amount WHEN side='sell' THEN -amount ELSE 0 END) AS signed_volume_imbalance, sum(CASE WHEN side='buy' THEN amount ELSE 0 END) / sum(CASE WHEN side='sell' THEN amount ELSE 0 END) AS buy_to_sell_ratio FROM nasdaq_trades GROUP BY symbol ORDER BY symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "symbol"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "buy_volume": "buy_volume",
+              "sell_volume": "sell_volume",
+              "signed_volume_imbalance": "signed_volume_imbalance",
+              "buy_to_sell_ratio": "buy_to_sell_ratio"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      },
+      "id": "quest_okx_equities-qa-019",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "For each equity, what percentage of its total traded dollar value came from buy-classified trades and what percentage came from sell-classified trades?",
+      "gold_query": "select symbol,100.0*sum(case when side='buy' then price*amount else 0 end)/sum(price*amount) as buy_value_percent,\n100.0*sum(case when side='sell' then price*amount else 0 end)/sum(price*amount) as sell_value_percent\nfrom nasdaq_trades group by symbol order by symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": [
+            {
+              "type": "tabular",
+              "row_keys": [
+                "symbol"
+              ],
+              "field_columns": [
+                "metric"
+              ],
+              "value_columns": {
+                "value": "{field}"
+              },
+              "fields": {
+                "buy_value_percent": "buy_value_percent",
+                "sell_value_percent": "sell_value_percent"
+              },
+              "missing_fields": "reject",
+              "unknown_fields": "preserve"
+            },
+            {
+              "type": "tabular",
+              "row_keys": [
+                "symbol"
+              ],
+              "field_columns": [
+                "side"
+              ],
+              "value_columns": {
+                "value_percent": "{field}"
+              },
+              "fields": {
+                "buy": "buy_value_percent",
+                "sell": "sell_value_percent"
+              },
+              "missing_fields": "reject",
+              "unknown_fields": "preserve"
+            }
+          ],
+          "pivot": true
+        }
+      },
+      "id": "quest_okx_equities-qa-020",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "How do the tickers rank by their largest increase in execution price between consecutive trades?",
+      "gold_query": "WITH m AS (SELECT symbol,timestamp,price-price_lag AS price_change FROM (SELECT symbol,timestamp,price,lag(price) OVER (PARTITION BY symbol ORDER BY timestamp) AS price_lag FROM nasdaq_trades)),\ne AS (SELECT symbol,max(price_change) AS largest_increase FROM m GROUP BY symbol)\nSELECT symbol,largest_increase FROM e ORDER BY largest_increase DESC,symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_increase",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-021",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "When did the highest-priced trade in the replay occur?",
+      "gold_query": "SELECT trade_time FROM (select timestamp as trade_time,symbol,price from nasdaq_trades order by price desc,timestamp asc,symbol asc limit 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-022",
+      "intents": [
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 24, 2025, how did NVIDIA's hourly closing trade price change from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT timestamp,last(price) AS closing_price FROM nasdaq_trades WHERE symbol='NVDA' AND timestamp>='2025-03-24T08:00:00Z' AND timestamp<'2025-03-25T00:00:00Z' SAMPLE BY 1h ALIGN TO CALENDAR)\nSELECT timestamp,closing_price-clag AS hourly_change FROM (SELECT timestamp,closing_price,lag(closing_price) OVER (ORDER BY timestamp) AS clag FROM h) ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-023",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 25, 2025, how did Tesla's last recorded trade size in each 30-minute window change from the preceding window?",
+      "gold_query": "WITH h AS (SELECT timestamp,last(amount) AS closing_size FROM nasdaq_trades WHERE symbol='TSLA' AND timestamp>='2025-03-25T00:00:00Z' AND timestamp<'2025-03-26T00:00:00Z' SAMPLE BY 30m ALIGN TO CALENDAR)\nSELECT timestamp,closing_size-lag(closing_size) OVER (ORDER BY timestamp) AS window_change FROM h ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-024",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "How did total traded share volume change from one replay day to the next?",
+      "gold_query": "WITH d AS (SELECT timestamp,sum(amount) AS share_volume FROM nasdaq_trades SAMPLE BY 1d ALIGN TO CALENDAR), targeted_result AS (SELECT timestamp,share_volume,share_volume-lag(share_volume) OVER (ORDER BY timestamp) AS daily_change FROM d ORDER BY timestamp) SELECT timestamp, daily_change FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-025",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "For each equity and hour, what was the average trade size relative to the all-equity hourly average?",
+      "gold_query": "with a as (select timestamp,avg(amount) as market_average from nasdaq_trades sample by 1h),\ns as (select timestamp,symbol,avg(amount) as equity_average from nasdaq_trades sample by 1h)\nselect s.timestamp as period_start,s.symbol,s.equity_average/a.market_average as relative_average_size\nfrom s join a on s.timestamp=a.timestamp order by s.timestamp,s.symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-026",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "How did each equity contribute to total traded share volume in every 30-minute period?",
+      "gold_query": "with a as (select timestamp,sum(amount) as all_shares from nasdaq_trades sample by 30m),\ns as (select timestamp,symbol,sum(amount) as equity_shares from nasdaq_trades sample by 30m)\nselect s.timestamp as period_start,s.symbol,100.0*s.equity_shares/a.all_shares as contribution_percent\nfrom s join a on s.timestamp=a.timestamp order by s.timestamp,s.symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-027",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "For NVIDIA on March 26, how much did the buy-versus-sell average trade-size gap change between 13:00–15:59 and 17:00–19:59?",
+      "gold_query": "select (avg(case when timestamp >= '2025-03-26T17:00:00Z' and side = 'buy' then amount end) - avg(case when timestamp >= '2025-03-26T17:00:00Z' and side = 'sell' then amount end)) - (avg(case when timestamp < '2025-03-26T16:00:00Z' and side = 'buy' then amount end) - avg(case when timestamp < '2025-03-26T16:00:00Z' and side = 'sell' then amount end)) gap_change from nasdaq_trades where symbol = 'NVDA' and timestamp >= '2025-03-26T13:00:00Z' and timestamp < '2025-03-26T20:00:00Z'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-028",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "During March 26, 2025, what was the correlation between consecutive-trade changes in Apple's price and trade size?",
+      "gold_query": "WITH m AS (SELECT timestamp,price-lag(price) OVER (ORDER BY timestamp) AS price_change,amount-lag(amount) OVER (ORDER BY timestamp) AS size_change\nFROM nasdaq_trades WHERE symbol='AAPL' AND timestamp>='2025-03-26T00:00:00Z' AND timestamp<'2025-03-27T00:00:00Z')\nSELECT corr(price_change,size_change) AS change_correlation FROM m WHERE price_change IS NOT NULL AND size_change IS NOT NULL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-029",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which hours on March 26, 2025 marked a reversal in the direction of Tesla's last recorded price from one hour to the next?",
+      "gold_query": "WITH hourly AS (SELECT timestamp, last(price) AS last_price FROM nasdaq_trades WHERE symbol = 'TSLA' AND timestamp >= '2025-03-26' AND timestamp < '2025-03-27' SAMPLE BY 1h ALIGN TO CALENDAR), moves AS (SELECT timestamp, last_price - lag(last_price) OVER (ORDER BY timestamp) AS price_move FROM hourly), turns AS (SELECT timestamp, price_move, lag(price_move) OVER (ORDER BY timestamp) AS prior_move FROM moves) SELECT timestamp FROM turns WHERE price_move * prior_move < 0 ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-030",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "When did Tesla have its largest percentage price move between consecutive trades on March 24, 2025?",
+      "gold_query": "WITH m AS (SELECT timestamp,100.0*(price-lag(price) OVER (ORDER BY timestamp))/lag(price) OVER (ORDER BY timestamp) AS pct_move FROM nasdaq_trades\nWHERE symbol='TSLA' AND timestamp>='2025-03-24T08:00:00Z' AND timestamp<'2025-03-25T00:00:00Z'), targeted_result AS (SELECT timestamp,pct_move FROM m WHERE pct_move IS NOT NULL ORDER BY abs(pct_move) DESC LIMIT 1) SELECT timestamp FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-031",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 26, 2025, which source side had the larger increase from its first to last recorded trade size?",
+      "gold_query": "SELECT side FROM (SELECT side,last(amount)-first(amount) AS endpoint_change FROM nasdaq_trades WHERE timestamp>='2025-03-26T00:00:00Z' AND timestamp<'2025-03-27T00:00:00Z'\nGROUP BY side ORDER BY endpoint_change DESC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-032",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which side of Tesla trades had the larger absolute first-to-last price change on March 27, 2025?",
+      "gold_query": "WITH changes AS (SELECT side, last(price) - first(price) AS price_change FROM nasdaq_trades WHERE symbol = 'TSLA' AND timestamp >= '2025-03-27' AND timestamp < '2025-03-28' GROUP BY side), targeted_result AS (SELECT side, price_change FROM changes ORDER BY abs(price_change) DESC LIMIT 1) SELECT side FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-033",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "From one replay hour to the next, how much did Apple's average trade-price premium or discount relative to Microsoft's change, measured as a percentage of Microsoft's average trade price?",
+      "gold_query": "with b as (select timestamp,\navg(case when symbol='AAPL' then price end) as apple_price,avg(case when symbol='MSFT' then price end) as microsoft_price\nfrom nasdaq_trades where symbol in ('AAPL','MSFT') sample by 1h),g as\n(select timestamp,100.0*(apple_price-microsoft_price)/microsoft_price as price_gap_percent from b\nwhere apple_price is not null and microsoft_price is not null),\nd as (select dateadd('h',1,timestamp) as t,price_gap_percent from g)\nselect aa.timestamp as period_start,aa.price_gap_percent-bb.price_gap_percent as gap_change\nfrom g aa join d bb on aa.timestamp=bb.t order by aa.timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-034",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "For each ticker, how did the hourly correlation between execution price and trade size change from the preceding hour?",
+      "gold_query": "WITH hourly AS (SELECT timestamp,symbol,corr(price,amount) AS price_size_correlation FROM nasdaq_trades SAMPLE BY 1h ALIGN TO CALENDAR)\nSELECT c.timestamp,c.symbol,c.price_size_correlation-p.price_size_correlation AS correlation_change\nFROM hourly c JOIN hourly p ON c.symbol = p.symbol AND c.timestamp = dateadd('h',1,p.timestamp)\nWHERE c.price_size_correlation IS NOT NULL AND p.price_size_correlation IS NOT NULL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-035",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "How do the tickers rank by their average hourly buy share of total traded shares?",
+      "gold_query": "WITH hourly AS (SELECT timestamp, symbol, 100.0 * sum(CASE WHEN side = 'buy' THEN amount ELSE 0 END) / nullif(sum(amount), 0) AS buy_volume_share_pct FROM nasdaq_trades SAMPLE BY 1h ALIGN TO CALENDAR) SELECT symbol, avg(buy_volume_share_pct) AS mean_hourly_buy_share FROM hourly GROUP BY symbol ORDER BY mean_hourly_buy_share DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_hourly_buy_share",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-036",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "difficulty": "easy"
+    },
+    {
+      "author": "hybrid",
+      "question": "At the end of which replay hour did NVIDIA's hourly closing price rise the most from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT timestamp,last(price) AS closing_price FROM nasdaq_trades WHERE symbol='NVDA' SAMPLE BY 1h ALIGN TO CALENDAR),m AS (\nSELECT timestamp,closing_price-lag(closing_price) OVER (ORDER BY timestamp) AS hourly_change FROM h), targeted_result AS (SELECT timestamp,hourly_change FROM m WHERE hourly_change IS NOT NULL ORDER BY hourly_change DESC LIMIT 1) SELECT timestamp FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-037",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which replay hour had QSG's largest increase from the preceding hour in the time span between its first and last trades within the hour?",
+      "gold_query": "WITH h AS (SELECT timestamp,max(timestamp)-min(timestamp) AS active_span FROM nasdaq_trades WHERE symbol='QSG' SAMPLE BY 1h ALIGN TO CALENDAR),m AS (\nSELECT timestamp,active_span-lag(active_span) OVER (ORDER BY timestamp) AS span_change FROM h), targeted_result AS (SELECT timestamp,span_change FROM m WHERE span_change IS NOT NULL ORDER BY span_change DESC LIMIT 1) SELECT timestamp FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-038",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "During March 25, when did Amazon’s 15-minute average execution price cross upward through $205?",
+      "gold_query": "with b as (select timestamp,avg(price) as average_price from nasdaq_trades\nwhere timestamp>='2025-03-25' and timestamp<'2025-03-26' and symbol='AMZN' sample by 15m),\nd as (select dateadd('m',15,timestamp) as t,average_price from b), targeted_result AS (select aa.timestamp as period_start,aa.average_price from b aa join d bb on aa.timestamp=bb.t\nwhere aa.average_price>=205 and bb.average_price<205 order by aa.timestamp) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-039",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "For Apple and Amazon on March 25, 2025, what was each ticker's hourly trade count and share of their combined hourly activity, together with how the trade data is timestamped and time-partitioned?",
+      "gold_query": "WITH hourly AS ( SELECT date_trunc('hour',timestamp) AS hour_start,symbol,count() AS event_count FROM nasdaq_trades WHERE timestamp>='2025-03-25T00:00:00Z' AND timestamp<'2025-03-26T00:00:00Z' AND symbol IN ('AAPL','AMZN') GROUP BY date_trunc('hour',timestamp),symbol ), shares AS ( SELECT hour_start,symbol,event_count,sum(event_count) OVER (PARTITION BY hour_start) AS combined_events FROM hourly ) SELECT s.hour_start,s.symbol,s.event_count,100.0*s.event_count/s.combined_events AS event_share_percent, t.designatedTimestamp,t.partitionBy FROM shares s CROSS JOIN tables() t WHERE t.table_name='nasdaq_trades' ORDER BY s.hour_start,s.symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "hour_start",
+              "symbol",
+              "designatedtimestamp",
+              "partitionby"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "event_count": "event_count",
+              "event_share_percent": "event_share_percent"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      },
+      "id": "quest_okx_equities-qa-040",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Rank all tickers on March 27 by their intraday price range, and include first and last trade times plus the first-to-last price move.",
+      "gold_query": "SELECT symbol, first_trade_time, last_trade_time, signed_move, dense_rank() OVER (ORDER BY price_range DESC) AS range_rank FROM (SELECT symbol,min(timestamp) AS first_trade_time,max(timestamp) AS last_trade_time, first(price) AS first_price,last(price) AS last_price,last(price)-first(price) AS signed_move, max(price)-min(price) AS price_range FROM nasdaq_trades WHERE timestamp>='2025-03-27T00:00:00Z' AND timestamp<'2025-03-28T00:00:00Z' GROUP BY symbol ORDER BY price_range DESC) AS answer ORDER BY range_rank",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "range_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-041",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which equity had the largest percentage growth in average trade size from March 24 to March 27?",
+      "gold_query": "SELECT symbol FROM (select symbol,avg(case when timestamp in '2025-03-24' then amount end) as average_24,\navg(case when timestamp in '2025-03-27' then amount end) as average_27,\n100.0*(avg(case when timestamp in '2025-03-27' then amount end)-avg(case when timestamp in '2025-03-24' then amount end))/\navg(case when timestamp in '2025-03-24' then amount end) as growth_percent\nfrom nasdaq_trades where timestamp in '2025-03-24' or timestamp in '2025-03-27'\ngroup by symbol order by growth_percent desc,symbol asc limit 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-042",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "What was the first replay hour on March 24, 2025, in which both NVIDIA and Tesla had recorded trades?",
+      "gold_query": "WITH h AS (SELECT date_trunc('hour',timestamp) AS replay_hour,count_distinct(symbol) AS represented_tickers FROM nasdaq_trades\nWHERE symbol IN ('NVDA','TSLA') AND timestamp>='2025-03-24T08:00:00Z' AND timestamp<'2025-03-25T00:00:00Z'\nGROUP BY date_trunc('hour',timestamp)) SELECT replay_hour FROM h WHERE represented_tickers=2 ORDER BY replay_hour LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-043",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "What was the last replay hour on March 27, 2025, when QSG had buy-classified trades but no sell-classified trades?",
+      "gold_query": "WITH h AS (SELECT date_trunc('hour',timestamp) AS replay_hour,count(CASE WHEN side='buy' THEN 1 END) AS buy_trades,count(CASE WHEN side='sell' THEN 1 END) AS sell_trades FROM nasdaq_trades\nWHERE symbol='QSG' AND timestamp>='2025-03-27T00:00:00Z' AND timestamp<'2025-03-28T00:00:00Z'\nGROUP BY date_trunc('hour',timestamp)) SELECT replay_hour FROM h WHERE buy_trades>0 AND sell_trades=0 ORDER BY replay_hour DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-044",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 25, 2025, when was Microsoft's hourly closing price first above Apple's?",
+      "gold_query": "WITH h AS (SELECT symbol,date_trunc('hour',timestamp) AS replay_hour,last(price) AS closing_price FROM nasdaq_trades\nWHERE symbol IN ('MSFT','AAPL') AND timestamp>='2025-03-25T00:00:00Z' AND timestamp<'2025-03-26T00:00:00Z'\nGROUP BY symbol,date_trunc('hour',timestamp)),p AS (\nSELECT replay_hour,max(CASE WHEN symbol='MSFT' THEN closing_price END) AS microsoft_close,max(CASE WHEN symbol='AAPL' THEN closing_price END) AS apple_close FROM h GROUP BY replay_hour)\nSELECT replay_hour FROM p WHERE microsoft_close>apple_close ORDER BY replay_hour LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-045",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which hourly period had the largest absolute change in average execution price from the preceding hour?",
+      "gold_query": "with b as (select timestamp,avg(price) as average_price from nasdaq_trades sample by 1h),\nd as (select dateadd('h',1,timestamp) as t,average_price from b), targeted_result AS (select aa.timestamp as period_start,abs(aa.average_price-bb.average_price) as absolute_change\nfrom b aa join d bb on aa.timestamp=bb.t order by absolute_change desc,aa.timestamp asc limit 1) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-046",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 27, which hour and equity had the largest absolute hour-to-hour change in the percentage of traded volume classified as buy?",
+      "gold_query": "WITH b AS (\n SELECT timestamp, symbol, 100.0 * sum(CASE WHEN side='buy' THEN amount ELSE 0 END) / sum(amount) AS buy_percent\n FROM nasdaq_trades WHERE timestamp>='2025-03-27' AND timestamp<'2025-03-28' SAMPLE BY 1h\n), d AS (SELECT dateadd('h',1,timestamp) AS t, symbol, buy_percent FROM b),\ncandidates AS (\n SELECT aa.timestamp AS period_start, aa.symbol, abs(aa.buy_percent-bb.buy_percent) AS percentage_point_change\n FROM b aa JOIN d bb ON aa.timestamp = bb.t AND aa.symbol = bb.symbol\n), ranked AS (SELECT period_start, symbol, dense_rank() OVER (ORDER BY percentage_point_change DESC) AS rnk FROM candidates)\nSELECT period_start, symbol FROM ranked WHERE rnk=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-047",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "How do the tickers rank by the change in daily execution-price range from March 24 to March 25, 2025?",
+      "gold_query": "WITH d AS (SELECT symbol,date_trunc('day',timestamp) AS replay_day,max(price)-min(price) AS price_range FROM nasdaq_trades\nWHERE timestamp>='2025-03-24T08:00:00Z' AND timestamp<'2025-03-26T00:00:00Z' GROUP BY symbol,date_trunc('day',timestamp)),p AS (\nSELECT symbol,max(CASE WHEN replay_day='2025-03-24T00:00:00Z' THEN price_range END) AS first_range,\nmax(CASE WHEN replay_day='2025-03-25T00:00:00Z' THEN price_range END) AS second_range FROM d GROUP BY symbol)\nSELECT symbol,second_range-first_range AS range_change FROM p WHERE first_range IS NOT NULL AND second_range IS NOT NULL ORDER BY range_change DESC,symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "range_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-048",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which equity had the largest drop from March 25 to March 27 in the percentage of trades priced above its immediately preceding trade?",
+      "gold_query": "WITH trades AS (\n SELECT symbol,timestamp,price,lag(price) OVER (PARTITION BY symbol ORDER BY timestamp) AS prior_price FROM nasdaq_trades\n), shares AS (\n SELECT symbol,\n 100.0*count(CASE WHEN timestamp IN '2025-03-25' AND price>prior_price THEN 1 END)/count(CASE WHEN timestamp IN '2025-03-25' AND prior_price IS NOT NULL THEN 1 END)\n -100.0*count(CASE WHEN timestamp IN '2025-03-27' AND price>prior_price THEN 1 END)/count(CASE WHEN timestamp IN '2025-03-27' AND prior_price IS NOT NULL THEN 1 END) AS drop_percent\n FROM trades WHERE timestamp IN '2025-03-25' OR timestamp IN '2025-03-27' GROUP BY symbol\n), ranked AS (SELECT symbol,dense_rank() OVER (ORDER BY drop_percent DESC) AS rnk FROM shares)\nSELECT symbol FROM ranked WHERE rnk=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-049",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "During March 24, which hours saw the normalized price gap between Apple and Microsoft widen from the preceding hour?",
+      "gold_query": "with b as (select timestamp,avg(case when symbol='AAPL' then price end) as apple_price,\navg(case when symbol='MSFT' then price end) as microsoft_price from nasdaq_trades\nwhere timestamp>='2025-03-24' and timestamp<'2025-03-25' and symbol in ('AAPL','MSFT') sample by 1h),\ng as (select timestamp,abs(apple_price-microsoft_price)/microsoft_price as normalized_gap from b),\nd as (select dateadd('h',1,timestamp) as t,normalized_gap from g), targeted_result AS (select aa.timestamp as period_start,aa.normalized_gap-bb.normalized_gap as widening\nfrom g aa join d bb on aa.timestamp=bb.t where aa.normalized_gap>bb.normalized_gap order by aa.timestamp) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-050",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "At which hours on March 25, 2025, did the buy-minus-sell share-volume gap switch sign from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT date_trunc('hour',timestamp) AS replay_hour,\nsum(CASE WHEN side='buy' THEN amount END)-sum(CASE WHEN side='sell' THEN amount END) AS side_volume_gap\nFROM nasdaq_trades WHERE timestamp>='2025-03-25T00:00:00Z' AND timestamp<'2025-03-26T00:00:00Z' GROUP BY date_trunc('hour',timestamp)),m AS (\nSELECT replay_hour,side_volume_gap,lag(side_volume_gap) OVER (ORDER BY replay_hour) AS prior_gap FROM h), targeted_result AS (SELECT replay_hour,side_volume_gap,prior_gap FROM m WHERE side_volume_gap*prior_gap<0 ORDER BY replay_hour) SELECT replay_hour FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-051",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 27, which hour and equity among Apple, Amazon, Alphabet, Meta and Microsoft had the smallest percentage gap between buy- and sell-classified share volume?",
+      "gold_query": "SELECT period_start, symbol FROM (select timestamp as period_start,symbol,100.0*abs(sum(case when side='buy' then amount else -amount end))/sum(amount) as imbalance_percent\nfrom nasdaq_trades where timestamp>='2025-03-27' and timestamp<'2025-03-28'\nand symbol in ('AAPL','AMZN','GOOG','META','MSFT') sample by 1h\norder by imbalance_percent asc,timestamp asc,symbol asc limit 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-052",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 27, 2025, what share of hourly trade rows came from each ticker in hours that covered every ticker registered in the table's catalog?",
+      "gold_query": "WITH meta AS (SELECT cast(symbolTableSize AS LONG) AS catalog_tickers FROM table_columns('nasdaq_trades') WHERE \"column\" = 'symbol'), by_ticker AS (SELECT timestamp, symbol, count() AS trades FROM nasdaq_trades WHERE timestamp >= '2025-03-27' AND timestamp < '2025-03-28' SAMPLE BY 1h ALIGN TO CALENDAR), totals AS (SELECT timestamp, sum(trades) AS all_trades, count_distinct(symbol) AS observed_tickers FROM by_ticker GROUP BY timestamp) SELECT b.timestamp, b.symbol, 100.0 * b.trades / nullif(t.all_trades, 0) AS trade_share_pct FROM by_ticker b JOIN totals t ON b.timestamp = t.timestamp CROSS JOIN meta m WHERE t.observed_tickers = m.catalog_tickers ORDER BY b.timestamp, b.symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-053",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which hourly windows on March 24, 2025 had NVIDIA account for more than twice the equal-share benchmark implied by the number of tickers registered in the table?",
+      "gold_query": "WITH meta AS (SELECT cast(symbolTableSize AS LONG) AS catalog_tickers FROM table_columns('nasdaq_trades') WHERE \"column\" = 'symbol'), hourly AS (SELECT timestamp, count() AS all_trades, sum(CASE WHEN symbol = 'NVDA' THEN 1 ELSE 0 END) AS nvidia_trades FROM nasdaq_trades WHERE timestamp >= '2025-03-24' AND timestamp < '2025-03-25' SAMPLE BY 1h ALIGN TO CALENDAR) SELECT h.timestamp FROM hourly h CROSS JOIN meta m WHERE 100.0 * h.nvidia_trades / h.all_trades > 2.0 * 100.0 / m.catalog_tickers ORDER BY h.timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-054",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which hours on March 25, 2025 covered at least half of the table's registered tickers and every registered trade side?",
+      "gold_query": "WITH ticker_meta AS (SELECT cast(symbolTableSize AS LONG) AS catalog_tickers FROM table_columns('nasdaq_trades') WHERE \"column\" = 'symbol'), side_meta AS (SELECT cast(symbolTableSize AS LONG) AS catalog_sides FROM table_columns('nasdaq_trades') WHERE \"column\" = 'side'), hourly AS (SELECT timestamp, count_distinct(symbol) AS observed_tickers, count_distinct(side) AS observed_sides FROM nasdaq_trades WHERE timestamp >= '2025-03-25' AND timestamp < '2025-03-26' SAMPLE BY 1h ALIGN TO CALENDAR) SELECT h.timestamp FROM hourly h CROSS JOIN ticker_meta t CROSS JOIN side_meta s WHERE h.observed_tickers * 2 >= t.catalog_tickers AND h.observed_sides = s.catalog_sides ORDER BY h.timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-055",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "When did Tesla first trade above its highest price from the preceding day?",
+      "gold_query": "with d as (select date_trunc('day',timestamp) as trade_date,max(price) as daily_high from nasdaq_trades\nwhere symbol='TSLA' group by trade_date),p as (select aa.trade_date,bb.daily_high as prior_high\nfrom d aa join d bb on aa.trade_date=dateadd('d',1,bb.trade_date)), targeted_result AS (select n.timestamp as trade_time,n.price,p.prior_high from nasdaq_trades n join p\non date_trunc('day',n.timestamp)=p.trade_date where n.symbol='TSLA' and n.price>p.prior_high\norder by n.timestamp asc limit 1) SELECT trade_time FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-056",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Among Apple, Amazon and Alphabet on March 27, when and for which equity did the signed trade size make its largest reversal across zero between consecutive trades?",
+      "gold_query": "with a as (select timestamp,symbol,case when side='buy' then amount else -amount end as signed_size\nfrom nasdaq_trades where timestamp>='2025-03-27' and timestamp<'2025-03-28' and symbol in ('AAPL','AMZN','GOOG')),\np as (select timestamp,symbol,signed_size,lag(signed_size) over(partition by symbol order by timestamp) as prior_signed_size from a), targeted_result AS (select timestamp as trade_time,symbol,abs(signed_size-prior_signed_size) as reversal_size from p\nwhere signed_size*prior_signed_size<0 order by reversal_size desc,timestamp asc,symbol asc limit 1) SELECT trade_time, symbol FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-057",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "For March 27, rank the tickers by the absolute change from their first trade price to their last, and show when those two trades occurred together with how the trade data is timestamped and time-partitioned.",
+      "gold_query": "WITH measures AS ( SELECT symbol,min(timestamp) AS first_trade_time,max(timestamp) AS last_trade_time, first(price) AS first_price,last(price) AS last_price,last(price)-first(price) AS signed_move FROM nasdaq_trades WHERE timestamp>='2025-03-27T00:00:00Z' AND timestamp<'2025-03-28T00:00:00Z' GROUP BY symbol ) SELECT m.symbol,m.first_trade_time,m.last_trade_time,abs(m.signed_move) AS absolute_move,t.designatedTimestamp,t.partitionBy FROM measures m CROSS JOIN tables() t WHERE t.table_name='nasdaq_trades' ORDER BY absolute_move DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "absolute_move",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-058",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "Using the catalog’s equity-code count, which equity had the largest share-volume change from March 24 to March 27?",
+      "gold_query": "with m as (select symbolTableSize as equity_count from table_columns('nasdaq_trades') where \"column\"='symbol'),\na as (select symbol,sum(case when timestamp in '2025-03-24' then amount else 0 end) as shares_24,\nsum(case when timestamp in '2025-03-27' then amount else 0 end) as shares_27 from nasdaq_trades\nwhere timestamp in '2025-03-24' or timestamp in '2025-03-27' group by symbol), targeted_result AS (select equity_count,a.symbol,a.shares_27-a.shares_24 as volume_change from m cross join a\norder by volume_change desc,a.symbol asc limit 1) SELECT symbol FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-059",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On which replay day did the leading ticker's share of total traded dollar value have the largest absolute change from the preceding day's leading share?",
+      "gold_query": "WITH v AS (SELECT symbol,date_trunc('day',timestamp) AS replay_day,sum(price*amount) AS ticker_value FROM nasdaq_trades GROUP BY symbol,date_trunc('day',timestamp)),s AS (\nSELECT replay_day,max(ticker_value)/sum(ticker_value) AS leader_value_share FROM v GROUP BY replay_day),m AS (\nSELECT replay_day,leader_value_share-lag(leader_value_share) OVER (ORDER BY replay_day) AS share_change FROM s)\n, magnitudes AS (SELECT replay_day,abs(share_change) AS change_size FROM m WHERE share_change IS NOT NULL), ranked AS (SELECT replay_day, dense_rank() OVER (ORDER BY change_size DESC) AS rnk FROM magnitudes) SELECT replay_day FROM ranked WHERE rnk=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-060",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which replay hour had the largest absolute change from the preceding hour in the buy-minus-sell share-weighted price gap?",
+      "gold_query": "WITH h AS (SELECT side,date_trunc('hour',timestamp) AS replay_hour,sum(price*amount)/sum(amount) AS weighted_price FROM nasdaq_trades GROUP BY side,date_trunc('hour',timestamp)),p AS (\nSELECT replay_hour,max(CASE WHEN side='buy' THEN weighted_price END)-max(CASE WHEN side='sell' THEN weighted_price END) AS side_price_gap FROM h GROUP BY replay_hour),m AS (\nSELECT replay_hour,side_price_gap-lag(side_price_gap) OVER (ORDER BY replay_hour) AS gap_change FROM p), targeted_result AS (SELECT replay_hour,gap_change FROM m WHERE gap_change IS NOT NULL ORDER BY abs(gap_change) DESC,replay_hour LIMIT 1) SELECT replay_hour FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-061",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "Which date had the largest change from the preceding day in trade-row count as a percentage of the runtime-reported table total?",
+      "gold_query": "SELECT timestamp FROM (select d.timestamp, 100.0 * d.row_change / m.total_rows row_change_percent from ( select timestamp, daily_rows - lag(daily_rows) over (order by timestamp) row_change from ( select timestamp, count() daily_rows from nasdaq_trades sample by 1d align to calendar ) ) d cross join ( select table_row_count total_rows from tables() where table_name = 'nasdaq_trades' ) m where d.row_change is not null order by abs(d.row_change) desc limit 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-062",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 26, which equity had the largest expansion in hourly price range from one hour to the next?",
+      "gold_query": "with b as (select timestamp,symbol,max(price)-min(price) as price_range from nasdaq_trades\nwhere timestamp>='2025-03-26' and timestamp<'2025-03-27' sample by 1h),\nd as (select dateadd('h',1,timestamp) as t,symbol,price_range from b), targeted_result AS (select aa.timestamp as period_start,aa.symbol,aa.price_range-bb.price_range as range_expansion\nfrom b aa join d bb on aa.timestamp=bb.t and aa.symbol=bb.symbol\norder by range_expansion desc,aa.timestamp asc,aa.symbol asc limit 1) SELECT symbol FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-063",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "difficulty": "medium"
+    },
+    {
+      "author": "hybrid",
+      "question": "During March 24, 2025, which hour had the largest absolute change from the preceding hour in NVIDIA's share of the combined NVIDIA-and-Tesla volume?",
+      "gold_query": "WITH h AS (SELECT date_trunc('hour',timestamp) AS replay_hour,100.0*sum(CASE WHEN symbol='NVDA' THEN amount END)/sum(amount) AS nvidia_volume_share_pct\nFROM nasdaq_trades WHERE symbol IN ('NVDA','TSLA') AND timestamp>='2025-03-24T08:00:00Z' AND timestamp<'2025-03-25T00:00:00Z' GROUP BY date_trunc('hour',timestamp)),m AS (\nSELECT replay_hour,nvidia_volume_share_pct-lag(nvidia_volume_share_pct) OVER (ORDER BY replay_hour) AS share_change FROM h), targeted_result AS (SELECT replay_hour,share_change FROM m WHERE share_change IS NOT NULL ORDER BY abs(share_change) DESC,replay_hour LIMIT 1) SELECT replay_hour FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-064",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "difficulty": "hard"
+    },
+    {
+      "author": "hybrid",
+      "question": "On March 26, 2025, among hours when every registered ticker had every registered trade side, when did the sum of squared ticker shares of trade rows have the largest absolute change from the preceding hour?",
+      "gold_query": "WITH ticker_meta AS (\n SELECT cast(symbolTableSize AS LONG) AS catalog_tickers FROM table_columns('nasdaq_trades') WHERE \"column\"='symbol'\n), side_meta AS (\n SELECT cast(symbolTableSize AS LONG) AS catalog_sides FROM table_columns('nasdaq_trades') WHERE \"column\"='side'\n), by_ticker AS (\n SELECT timestamp,symbol,count() AS trades,count_distinct(side) AS observed_sides\n FROM nasdaq_trades WHERE timestamp>='2025-03-26' AND timestamp<'2025-03-27' SAMPLE BY 1h ALIGN TO CALENDAR\n), hour_stats AS (\n SELECT timestamp,sum(trades) AS all_trades,count() AS observed_tickers,min(observed_sides) AS minimum_sides FROM by_ticker GROUP BY timestamp\n), concentration AS (\n SELECT b.timestamp,sum((1.0*b.trades/h.all_trades)*(1.0*b.trades/h.all_trades)) AS row_concentration\n FROM by_ticker b JOIN hour_stats h ON b.timestamp = h.timestamp GROUP BY b.timestamp\n), changes AS (\n SELECT c.timestamp,c.row_concentration-p.row_concentration AS concentration_change\n FROM concentration c JOIN concentration p ON c.timestamp = dateadd('h',1,p.timestamp)\n JOIN hour_stats h ON c.timestamp = h.timestamp CROSS JOIN ticker_meta t CROSS JOIN side_meta s\n WHERE h.observed_tickers=t.catalog_tickers AND h.minimum_sides=s.catalog_sides\n), magnitudes AS (SELECT timestamp,abs(concentration_change) AS change_size FROM changes),\nranked AS (SELECT timestamp,dense_rank() OVER (ORDER BY change_size DESC) AS rnk FROM magnitudes)\nSELECT timestamp FROM ranked WHERE rnk=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      },
+      "id": "quest_okx_equities-qa-065",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 8,
+      "difficulty": "hard"
+    }
+  ]
+}

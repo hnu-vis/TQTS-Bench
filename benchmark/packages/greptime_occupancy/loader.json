@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "database_id": "greptime_occupancy",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/GreptimeDB/greptime_occupancy",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "files": [
+      {
+        "path": "data/room_occupancy.zip",
+        "role": "build input; complete UCI Room Occupancy Estimation ZIP",
+        "bytes": 114333,
+        "sha256": "a0db79ee96ea297c22458ac77a28fba20d41246e75d24b2655ca3ab624cc08fd"
+      }
+    ]
+  },
+  "transformation": {
+    "mode": "deterministic full-table normalization",
+    "script": "prepare_occupancy.py",
+    "output": "data/room_occupancy.csv",
+    "mapping": "Combine naive Date and Time on a canonical UTC axis; add the reversible single-room tag room_1; map source names to unit-bearing snake_case names; convert only PIR 0/1 to booleans; preserve every row and numeric value.",
+    "persisted_intermediate": true
+  },
+  "target": {
+    "tsdb": "GreptimeDB standalone",
+    "version": "1.1.4",
+    "database": "greptime_occupancy",
+    "tables": ["room_occupancy"],
+    "container": "greptimedb-final"
+  },
+  "steps": [
+    {"type": "local_exec", "command": ["python3", "scripts/check_docker_network_safety.py", "--compose", "runtime/greptimedb/docker-compose.yml", "--protect-ip", "192.168.71.165", "--check-active"]},
+    {"type": "local_exec", "command": ["python3", "benchmark/packages/greptime_occupancy/prepare_occupancy.py", "--source", "${TQTS_DATA_ROOT}/benchmark_staging_data/GreptimeDB/greptime_occupancy/data/room_occupancy.zip", "--output", "benchmark/packages/greptime_occupancy/data/room_occupancy.csv", "--report", "benchmark/packages/greptime_occupancy/data/transform_report.json"]},
+    {"type": "docker_compose_up", "compose": "runtime/greptimedb/docker-compose.yml", "service": "greptimedb-final", "container": "greptimedb-final", "wait_seconds": 3},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_greptimedb.py", "health", "--base-url", "http://127.0.0.1:24300", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_greptimedb.py", "load", "--base-url", "http://127.0.0.1:24300", "--database", "greptime_occupancy", "--csv", "benchmark/packages/greptime_occupancy/data/room_occupancy.csv", "--container-csv", "/greptimedb_data/copy/greptime_occupancy/room_occupancy.csv", "--transform-report", "benchmark/packages/greptime_occupancy/data/transform_report.json", "--report", "benchmark/packages/greptime_occupancy/data/import_report.json", "--timeout", "300"]}
+  ]
+}

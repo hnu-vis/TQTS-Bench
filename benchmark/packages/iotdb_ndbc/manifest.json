@@ -1,0 +1,269 @@
+{
+  "package": {
+    "id": "iotdb_ndbc",
+    "domain": "Environment",
+    "schema_model": "device_tree",
+    "query_language": "IoTDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Apache IoTDB NDBC historical meteorological data",
+      "description": "NOAA National Data Buoy Center quality-controlled historical standard meteorological observations from 20 stations, stored as station-centric IoTDB tree-model devices.",
+      "engine": {
+        "name": "apache_iotdb",
+        "version": "1.3.3"
+      },
+      "query_language": "IoTDB SQL: Apache IoTDB 1.3 tree-model SQL. Use fully qualified paths below `root.iotdb_ndbc`, millisecond Unix timestamps for UTC time filters, and tree-model aggregate names such as `count`, `avg`, and `max_value`; path wildcards may select multiple station devices.",
+      "time": {
+        "current_time": "2024-12-31T23:50:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2018-12-31T23:50:00Z",
+            "end": "2024-12-31T23:50:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "root_path": {
+        "name": "root.iotdb_ndbc",
+        "description": "IoTDB tree-model database containing historical standard meteorological series below one `station_<station_id>` device for each of 20 selected NDBC stations."
+      },
+      "device_templates": [
+        {
+          "name": "iotdb_ndbc_device",
+          "description": "Aligned IoTDB device containing the available 2019-2024 standard meteorological observations for one five-digit NDBC station identifier.",
+          "path_pattern": "root.iotdb_ndbc.station_<station_id>",
+          "path_parameters": [
+            {
+              "name": "station_id",
+              "type": "STRING",
+              "role": "path_parameter",
+              "description": "Five-digit WMO station identifier used by NDBC; an identifier can be reassigned to later deployments within the same one-degree geographic square.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "41001",
+                    "description": "NDBC EAST HATTERAS station, 150 nautical miles east of Cape Hatteras."
+                  },
+                  {
+                    "value": "41002",
+                    "description": "NDBC SOUTH HATTERAS station, 225 nautical miles south of Cape Hatteras."
+                  },
+                  {
+                    "value": "41004",
+                    "description": "NDBC EDISTO station, 41 nautical miles southeast of Charleston, South Carolina."
+                  },
+                  {
+                    "value": "41008",
+                    "description": "NDBC GRAYS REEF station, 40 nautical miles southeast of Savannah, Georgia."
+                  },
+                  {
+                    "value": "41009",
+                    "description": "NDBC CANAVERAL station, 20 nautical miles east of Cape Canaveral, Florida."
+                  },
+                  {
+                    "value": "41010",
+                    "description": "NDBC CANAVERAL EAST station, 120 nautical miles east of Cape Canaveral."
+                  },
+                  {
+                    "value": "42001",
+                    "description": "NDBC MID GULF station, 180 nautical miles south of Southwest Pass, Louisiana."
+                  },
+                  {
+                    "value": "42002",
+                    "description": "NDBC WEST GULF station, 207 nautical miles east of Brownsville, Texas."
+                  },
+                  {
+                    "value": "42019",
+                    "description": "NDBC FREEPORT station, 60 nautical miles south of Freeport, Texas."
+                  },
+                  {
+                    "value": "44013",
+                    "description": "NDBC BOSTON station, 16 nautical miles east of Boston, Massachusetts."
+                  },
+                  {
+                    "value": "44025",
+                    "description": "NDBC LONG ISLAND station, 30 nautical miles south of Islip, New York."
+                  },
+                  {
+                    "value": "44065",
+                    "description": "NDBC New York Harbor Entrance station, 15 nautical miles southeast of Breezy Point, New York."
+                  },
+                  {
+                    "value": "45005",
+                    "description": "NDBC WEST ERIE station, 16 nautical miles northwest of Lorain, Ohio."
+                  },
+                  {
+                    "value": "45007",
+                    "description": "NDBC SOUTH MICHIGAN station, 43 nautical miles east-southeast of Milwaukee, Wisconsin."
+                  },
+                  {
+                    "value": "46013",
+                    "description": "NDBC BODEGA BAY station, 48 nautical miles northwest of San Francisco, California."
+                  },
+                  {
+                    "value": "46026",
+                    "description": "NDBC SAN FRANCISCO station, 18 nautical miles west of San Francisco, California."
+                  },
+                  {
+                    "value": "46042",
+                    "description": "NDBC MONTEREY station, 27 nautical miles west-northwest of Monterey, California."
+                  },
+                  {
+                    "value": "46050",
+                    "description": "NDBC STONEWALL BANK station, 20 nautical miles west of Newport, Oregon."
+                  },
+                  {
+                    "value": "51001",
+                    "description": "NDBC NORTHWESTERN HAWAII ONE station, 188 nautical miles northwest of Kauai Island, Hawaii."
+                  },
+                  {
+                    "value": "51002",
+                    "description": "NDBC SOUTHWEST HAWAII station, 215 nautical miles south-southwest of Hilo, Hawaii."
+                  }
+                ]
+              }
+            }
+          ],
+          "time": {
+            "name": "Time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "UTC observation timestamp assembled from the NDBC year, month, day, hour, and minute columns and stored as an IoTDB millisecond timestamp.",
+            "nullable": false,
+            "unit": "ms since Unix epoch",
+            "value_semantics": "NDBC historical standard meteorological files report observation times in UTC."
+          },
+          "measurements": [
+            {
+              "name": "wdir",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Wind direction: the direction from which the wind comes, measured clockwise from true north over the same averaging period as `wspd`.",
+              "nullable": true,
+              "unit": "degrees true",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL, never as a direction value."
+            },
+            {
+              "name": "wspd",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Wind speed averaged over an eight-minute period for buoys or a two-minute period for land stations.",
+              "nullable": true,
+              "unit": "m/s",
+              "value_semantics": "NDBC missing sentinels 99 or 999 are stored as NULL, never as zero wind."
+            },
+            {
+              "name": "gst",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Peak five- or eight-second wind gust measured within the wind-speed averaging period; the gust duration depends on the station payload.",
+              "nullable": true,
+              "unit": "m/s",
+              "value_semantics": "NDBC missing sentinels 99 or 999 are stored as NULL."
+            },
+            {
+              "name": "wvht",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Significant wave height, calculated as the average height of the highest one-third of waves during the 20-minute wave sampling period.",
+              "nullable": true,
+              "unit": "m",
+              "value_semantics": "For buoys this represents combined seas; NDBC missing sentinels 99 or 999 are stored as NULL."
+            },
+            {
+              "name": "dpd",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Dominant wave period: the wave period having maximum wave energy.",
+              "nullable": true,
+              "unit": "s",
+              "value_semantics": "NDBC missing sentinels 99 or 999 are stored as NULL."
+            },
+            {
+              "name": "apd",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Average period of all waves during the 20-minute wave sampling period.",
+              "nullable": true,
+              "unit": "s",
+              "value_semantics": "NDBC missing sentinels 99 or 999 are stored as NULL."
+            },
+            {
+              "name": "mwd",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Mean wave direction corresponding to the energy at the dominant wave period, measured from true north.",
+              "nullable": true,
+              "unit": "degrees true",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL."
+            },
+            {
+              "name": "pres",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Atmospheric pressure reduced to sea level; historical files formerly labeled this measurement BAR.",
+              "nullable": true,
+              "unit": "hPa",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL."
+            },
+            {
+              "name": "atmp",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Air temperature measured at the station's documented air-sensor height.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL."
+            },
+            {
+              "name": "wtmp",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Sea-surface water temperature; buoy sensor depth is referenced to the hull waterline.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL."
+            },
+            {
+              "name": "dewp",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Dew-point temperature measured at the same height as the air-temperature measurement.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "NDBC missing sentinel 999 is stored as NULL."
+            }
+          ],
+          "alignment": "aligned"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "NOAA NDBC historical standard meteorological data",
+      "uri": "https://www.ndbc.noaa.gov/historical_data.shtml",
+      "version": "2019-2024 selected station-year files",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "iotdb_cli",
+    "config": {
+      "container": "iotdb-local",
+      "root_path": "root.iotdb_ndbc",
+      "host": "127.0.0.1",
+      "port": 6667
+    }
+  }
+}

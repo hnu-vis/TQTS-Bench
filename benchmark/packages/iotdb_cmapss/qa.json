@@ -1,0 +1,2835 @@
+{
+  "database_id": "iotdb_cmapss",
+  "qa": [
+    {
+      "id": "iotdb_cmapss-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For engine 59's FD001 training trajectory, what was the low-pressure-turbine outlet temperature at each cycle, and was each reading above 1,400 °R? Label readings above the threshold \"High Value\" and the rest \"Low Value\".",
+      "gold_query": "SELECT cycle AS operational_cycle, sensor_04 AS lpt_outlet_temperature, CASE WHEN sensor_04 > 1400 THEN 'High Value' ELSE 'Low Value' END AS temperature_band FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "operational_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lpt_outlet_temperature": "lpt_outlet_temperature",
+              "temperature_band": "temperature_band"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was engine 59's high-pressure-compressor outlet static pressure on cycle 100 of its FD001 training trajectory?",
+      "gold_query": "SELECT sensor_11 AS hpc_outlet_static_pressure FROM root.iotdb_cmapss.train.fd001.engine_59 WHERE cycle = 100;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many operational cycles are recorded for engine 59 in the FD001 training set?",
+      "gold_query": "SELECT count(cycle) AS cycle_count FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across engine 59's FD001 training trajectory, did missing readings affect the cycle-to-cycle changes in low-pressure-compressor outlet temperature? Compare each reading with both the previous available reading and the immediately preceding row.",
+      "gold_query": "SELECT cycle AS operational_cycle, sensor_02 AS lpc_outlet_temperature, DIFF(sensor_02) AS previous_available_change, DIFF(sensor_02, 'ignoreNull'='false') AS previous_row_change FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "operational_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lpc_outlet_temperature": "lpc_outlet_temperature",
+              "previous_available_change": "previous_available_change",
+              "previous_row_change": "previous_row_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show the complete measurements for engine 59 in the FD001 training trajectory from cycles 20 through 30, starting with the most recent cycle.",
+      "gold_query": "SELECT * FROM root.iotdb_cmapss.train.fd001.engine_59 WHERE Time >= 20000 AND Time <= 30000 ORDER BY Time DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ],
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "root.iotdb_cmapss.train.fd001.engine_59.cycle",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "root.iotdb_cmapss.train.fd001.engine_59.cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_3": "root.iotdb_cmapss.train.fd001.engine_59.setting_3",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_10": "root.iotdb_cmapss.train.fd001.engine_59.sensor_10",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_11": "root.iotdb_cmapss.train.fd001.engine_59.sensor_11",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_12": "root.iotdb_cmapss.train.fd001.engine_59.sensor_12",
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_1": "root.iotdb_cmapss.train.fd001.engine_59.setting_1",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_13": "root.iotdb_cmapss.train.fd001.engine_59.sensor_13",
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_2": "root.iotdb_cmapss.train.fd001.engine_59.setting_2",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_14": "root.iotdb_cmapss.train.fd001.engine_59.sensor_14",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_15": "root.iotdb_cmapss.train.fd001.engine_59.sensor_15",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_16": "root.iotdb_cmapss.train.fd001.engine_59.sensor_16",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_17": "root.iotdb_cmapss.train.fd001.engine_59.sensor_17",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_18": "root.iotdb_cmapss.train.fd001.engine_59.sensor_18",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_19": "root.iotdb_cmapss.train.fd001.engine_59.sensor_19",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_20": "root.iotdb_cmapss.train.fd001.engine_59.sensor_20",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_21": "root.iotdb_cmapss.train.fd001.engine_59.sensor_21",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_01": "root.iotdb_cmapss.train.fd001.engine_59.sensor_01",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_02": "root.iotdb_cmapss.train.fd001.engine_59.sensor_02",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_03": "root.iotdb_cmapss.train.fd001.engine_59.sensor_03",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_04": "root.iotdb_cmapss.train.fd001.engine_59.sensor_04",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_05": "root.iotdb_cmapss.train.fd001.engine_59.sensor_05",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_06": "root.iotdb_cmapss.train.fd001.engine_59.sensor_06",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_07": "root.iotdb_cmapss.train.fd001.engine_59.sensor_07",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_08": "root.iotdb_cmapss.train.fd001.engine_59.sensor_08",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_09": "root.iotdb_cmapss.train.fd001.engine_59.sensor_09"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When engine 59's low-pressure-compressor outlet temperature exceeded 643 °R in the FD001 training trajectory, what temperature and high-pressure-compressor outlet pressure were recorded at each affected cycle?",
+      "gold_query": "SELECT cycle AS operational_cycle, sensor_02 AS lpc_outlet_temperature, sensor_07 AS hpc_outlet_pressure FROM root.iotdb_cmapss.train.fd001.engine_59 WHERE sensor_02 > 643.0;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "operational_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lpc_outlet_temperature": "lpc_outlet_temperature",
+              "hpc_outlet_pressure": "hpc_outlet_pressure"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When engine 1's third operational setting was 60 in the FD002 training trajectory, what were the low-pressure-turbine outlet temperature and high-pressure-compressor outlet pressure at each cycle?",
+      "gold_query": "SELECT cycle AS operational_cycle, sensor_04 AS lpt_outlet_temperature, sensor_07 AS hpc_outlet_pressure FROM root.iotdb_cmapss.train.fd002.engine_1 WHERE setting_3 = 60.0;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "operational_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lpt_outlet_temperature": "lpt_outlet_temperature",
+              "hpc_outlet_pressure": "hpc_outlet_pressure"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What complete measurements were recorded for engine 59 in the FD001 training trajectory during cycles 26 and 27?",
+      "gold_query": "SELECT * FROM root.iotdb_cmapss.train.fd001.engine_59 WHERE Time >= 26000 AND Time <= 27000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ],
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "root.iotdb_cmapss.train.fd001.engine_59.cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_3": "root.iotdb_cmapss.train.fd001.engine_59.setting_3",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_10": "root.iotdb_cmapss.train.fd001.engine_59.sensor_10",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_11": "root.iotdb_cmapss.train.fd001.engine_59.sensor_11",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_12": "root.iotdb_cmapss.train.fd001.engine_59.sensor_12",
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_1": "root.iotdb_cmapss.train.fd001.engine_59.setting_1",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_13": "root.iotdb_cmapss.train.fd001.engine_59.sensor_13",
+              "root.iotdb_cmapss.train.fd001.engine_59.setting_2": "root.iotdb_cmapss.train.fd001.engine_59.setting_2",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_14": "root.iotdb_cmapss.train.fd001.engine_59.sensor_14",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_15": "root.iotdb_cmapss.train.fd001.engine_59.sensor_15",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_16": "root.iotdb_cmapss.train.fd001.engine_59.sensor_16",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_17": "root.iotdb_cmapss.train.fd001.engine_59.sensor_17",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_18": "root.iotdb_cmapss.train.fd001.engine_59.sensor_18",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_19": "root.iotdb_cmapss.train.fd001.engine_59.sensor_19",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_20": "root.iotdb_cmapss.train.fd001.engine_59.sensor_20",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_21": "root.iotdb_cmapss.train.fd001.engine_59.sensor_21",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_01": "root.iotdb_cmapss.train.fd001.engine_59.sensor_01",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_02": "root.iotdb_cmapss.train.fd001.engine_59.sensor_02",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_03": "root.iotdb_cmapss.train.fd001.engine_59.sensor_03",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_04": "root.iotdb_cmapss.train.fd001.engine_59.sensor_04",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_05": "root.iotdb_cmapss.train.fd001.engine_59.sensor_05",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_06": "root.iotdb_cmapss.train.fd001.engine_59.sensor_06",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_07": "root.iotdb_cmapss.train.fd001.engine_59.sensor_07",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_08": "root.iotdb_cmapss.train.fd001.engine_59.sensor_08",
+              "root.iotdb_cmapss.train.fd001.engine_59.sensor_09": "root.iotdb_cmapss.train.fd001.engine_59.sensor_09"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For engine 59 in the FD001 training trajectory, what was the minimum recorded value for every available measurement?",
+      "gold_query": "SELECT min_value(*) FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.cycle)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.cycle)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_3)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_3)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_1)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_1)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_2)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.setting_2)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each sensor on engine 59's FD001 training trajectory, what were the lowest and highest readings observed?",
+      "gold_query": "SELECT min_value(sensor_*), max_value(sensor_*) FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)",
+              "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)": "min_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_20)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_21)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_10)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_11)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_01)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_12)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_13)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_03)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_14)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_04)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_15)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_05)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_16)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_06)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_17)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_07)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_18)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_08)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_19)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)": "max_value(root.iotdb_cmapss.train.fd001.engine_59.sensor_09)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each cycle of engine 59's FD001 training trajectory, what was the last low-pressure-compressor outlet temperature in the window covering that cycle and the next two available cycles?",
+      "gold_query": "SELECT last_value(sensor_02) AS window_last_lpc_temperature FROM root.iotdb_cmapss.train.fd001.engine_59 GROUP BY ([1000, 232000), 3s, 1s);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were the five highest high-pressure-compressor outlet pressure readings in engine 59's FD001 training trajectory?",
+      "gold_query": "SELECT TOP_K(sensor_07, 'k'='5') AS top_hpc_outlet_pressure FROM root.iotdb_cmapss.train.fd001.engine_59;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Between cycles 100 and 159 of the FD001 training trajectories, how did the ten-cycle average low-pressure-compressor outlet temperature compare between engines 59 and 60? If either engine had an empty interval, carry its previous average forward.",
+      "gold_query": "SELECT avg(sensor_02) FROM root.iotdb_cmapss.train.fd001.engine_59, root.iotdb_cmapss.train.fd001.engine_60 WHERE Time >= 100000 AND Time < 160000 GROUP BY ([100000, 160000), 10s) FILL(PREVIOUS);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "avg(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)": "avg(root.iotdb_cmapss.train.fd001.engine_59.sensor_02)",
+              "avg(root.iotdb_cmapss.train.fd001.engine_60.sensor_02)": "avg(root.iotdb_cmapss.train.fd001.engine_60.sensor_02)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For engine 100's FD004 test trajectory from cycles 50 through 129, what was the average low-pressure-turbine outlet temperature in each ten-cycle interval, carrying the previous interval's average forward if an interval was empty?",
+      "gold_query": "SELECT avg(sensor_04) AS average_lpt_outlet_temperature FROM root.iotdb_cmapss.test.fd004.engine_100 WHERE Time >= 50000 AND Time < 130000 GROUP BY ([50000, 130000), 10s) FILL(PREVIOUS);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How did engine 59's average low-pressure-compressor outlet temperature differ across consecutive regimes separated whenever the reading moved more than 1 °R from the value that began the current regime, and what cycle range did each regime cover?",
+      "gold_query": "SELECT min_value(cycle) AS start_cycle, max_value(cycle) AS end_cycle, avg(sensor_02) AS average_lpc_temperature FROM root.iotdb_cmapss.train.fd001.engine_59 GROUP BY VARIATION(sensor_02, 1.0);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How long did each uninterrupted stretch of identical low-pressure-compressor outlet temperature readings last in engine 59's FD001 training trajectory, and at which cycle did each stretch begin?",
+      "gold_query": "SELECT min_value(cycle) AS start_cycle, count(sensor_02) AS run_length FROM root.iotdb_cmapss.train.fd001.engine_59 GROUP BY VARIATION(sensor_02, 0.0);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "At which cycles did engines 59 and 60 record exactly the same low-pressure-compressor outlet temperature in the FD001 training data, and what was the shared reading?",
+      "gold_query": "SELECT engine_59.cycle AS operational_cycle, engine_59.sensor_02 AS shared_lpc_temperature FROM root.iotdb_cmapss.train.fd001 WHERE engine_59.sensor_02 = engine_60.sensor_02;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For the first ten cycles reported by engine 60 in the FD001 training data, how did its low-pressure-compressor outlet temperature compare with engine 59 at the same cycles?",
+      "gold_query": "SELECT engine_60.cycle AS operational_cycle, engine_59.sensor_02 AS engine_59_lpc_temperature, engine_60.sensor_02 AS engine_60_lpc_temperature FROM root.iotdb_cmapss.train.fd001 WHERE engine_60.sensor_02 IS NOT NULL ORDER BY Time ASC LIMIT 10;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "operational_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "engine_59_lpc_temperature": "engine_59_lpc_temperature",
+              "engine_60_lpc_temperature": "engine_60_lpc_temperature"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "To compare short-term coolant demand across engine 59's FD001 training trajectory, what was the total high-pressure-turbine coolant bleed-flow reading from each cycle through the next four available cycles?",
+      "gold_query": "SELECT sum(sensor_20) AS five_cycle_coolant_flow_total FROM root.iotdb_cmapss.train.fd001.engine_59 GROUP BY ([1000, 232000), 5s, 1s);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many operational cycles are available for engine 100 in the FD004 test set?",
+      "gold_query": "SELECT count(cycle) AS cycle_count FROM root.iotdb_cmapss.test.fd004.engine_100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across operational cycles 1 through 50, how did the low-pressure-compressor outlet temperature change from cycle to cycle for training engines 1 and 2 in FD001?",
+      "gold_query": "SELECT difference(sensor_02) FROM root.iotdb_cmapss.train.fd001.engine_1,root.iotdb_cmapss.train.fd001.engine_2\nWHERE Time >= 1000 AND Time < 51000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For FD003 training engine 1, which stored time-series object represents the high-pressure-compressor exit temperature suitable as an absolute-temperature input to gas-law calculations, and how is that series encoded?",
+      "gold_query": "SHOW TIMESERIES root.iotdb_cmapss.train.fd003.engine_1.sensor_03;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the complete FD001 training run for engine 1, how far did high-pressure-compressor outlet temperature rise from its opening reading to its highest reading?",
+      "gold_query": "SELECT max_value(sensor_03)-first_value(sensor_03) FROM root.iotdb_cmapss.train.fd001.engine_1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which cycle did high-pressure-turbine coolant bleed flow make its steepest point-to-point drop for FD001 training engine 1?",
+      "gold_query": "SELECT difference(sensor_20) FROM root.iotdb_cmapss.train.fd001.engine_1\nWHERE Time >= 1000 AND Time < 193000 ORDER BY difference(sensor_20) LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between cycles 180 and 192 of FD001 training engine 1, how large was each absolute cycle-to-cycle change in high-pressure-compressor outlet temperature, and at which cycles did those changes end?",
+      "gold_query": "SELECT abs(difference(sensor_03)) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time >= 180000 AND time <= 192000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each twenty-cycle segment of FD001 training engine 1, how did low-pressure-compressor outlet temperature move from the segment’s opening reading to its closing reading?",
+      "gold_query": "SELECT first_value(sensor_02),last_value(sensor_02) FROM root.iotdb_cmapss.train.fd001.engine_1\nWHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000),20000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_02)": "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_02)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_02)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_02)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From cycle 1 through cycle 181 of FD001 training engine 1, sample the low-pressure-compressor outlet temperature every 20 cycles and show how much it changed between successive inspection checkpoints.",
+      "gold_query": "SELECT difference(sensor_02) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time IN (1000,21000,41000,61000,81000,101000,121000,141000,161000,181000);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within cycles 200 through 259 of FD003 training engine 1, which two cycles had the largest one-cycle drops in high-pressure-compressor outlet pressure?",
+      "gold_query": "SELECT cycle AS operational_cycle FROM root.iotdb_cmapss.train.fd003.engine_1 WHERE Time>=199000 AND Time<=259000 ORDER BY DIFF(sensor_07) ASC NULLS LAST LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of FD001 training engines 1 and 2 experienced the largest single-cycle rise in physical fan speed during their first 192 cycles?",
+      "gold_query": "SELECT CASE WHEN max_value(DIFF(engine_1.sensor_08))>max_value(DIFF(engine_2.sensor_08)) THEN 'engine_1' WHEN max_value(DIFF(engine_1.sensor_08))<max_value(DIFF(engine_2.sensor_08)) THEN 'engine_2' ELSE 'both' END AS engine FROM root.iotdb_cmapss.train.fd001 WHERE Time>=1000 AND Time<193000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-030",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In each twenty-four-cycle block across the complete shared span of FD001 training engines 1 and 2, what was the average per-cycle change from the opening to the closing value of the signed high-pressure-compressor outlet temperature gap, defined as engine 1's reading minus engine 2's?",
+      "gold_query": "SELECT (last_value(engine_1.sensor_03 - engine_2.sensor_03) - first_value(engine_1.sensor_03 - engine_2.sensor_03)) / 23 AS mean_gap_change_per_cycle FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000), 24s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the full FD001 training trajectory of engine 1, how does the within-block variability of corrected fan speed compare with that of corrected core speed, and how does their relative variability shift across successive 32-cycle blocks?",
+      "gold_query": "SELECT stddev(sensor_13), stddev(sensor_14) FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),32000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "stddev(root.iotdb_cmapss.train.fd001.engine_1.sensor_13)": "stddev(root.iotdb_cmapss.train.fd001.engine_1.sensor_13)",
+              "stddev(root.iotdb_cmapss.train.fd001.engine_1.sensor_14)": "stddev(root.iotdb_cmapss.train.fd001.engine_1.sensor_14)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Over the complete FD001 training run for engine 1, compare the opening-to-closing changes of the high-pressure- and low-pressure-turbine coolant bleed flows within each 24-cycle service block.",
+      "gold_query": "SELECT last_value(sensor_20)-first_value(sensor_20), last_value(sensor_21)-first_value(sensor_21) FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),24000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20) - first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20) - first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21) - first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21) - first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each thirty-two-cycle segment of FD001 training engine 1, when did low-pressure-turbine outlet temperature peak, and by how many degrees Rankine did the peak exceed the segment average?",
+      "gold_query": "SELECT max_by(cycle, sensor_04) AS peak_cycle, max_value(sensor_04) - avg(sensor_04) AS peak_above_mean FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000), 32s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "peak_cycle": "peak_cycle",
+              "peak_above_mean": "peak_above_mean"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In each 32-cycle block of FD001 training engine 1, what operating range did the high-pressure-turbine coolant bleed flow span, and at which cycles were the two ends of that range reached?",
+      "gold_query": "SELECT max_value(sensor_20)-min_value(sensor_20), max_time(sensor_20), min_time(sensor_20) FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),32000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "max_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20) - min_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)": "max_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20) - min_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)",
+              "max_time(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)": "max_time(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)",
+              "min_time(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)": "min_time(root.iotdb_cmapss.train.fd001.engine_1.sensor_20)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full common run of FD001 training engines 1 and 2, which engine had the higher peak high-pressure-compressor outlet temperature in each twenty-four-cycle block, and what was the signed peak difference calculated as engine 1's peak minus engine 2's?",
+      "gold_query": "SELECT CASE WHEN max_value(engine_1.sensor_03) > max_value(engine_2.sensor_03) THEN 'engine_1' WHEN max_value(engine_1.sensor_03) < max_value(engine_2.sensor_03) THEN 'engine_2' ELSE 'tie' END AS higher_peak_engine, max_value(engine_1.sensor_03) - max_value(engine_2.sensor_03) AS peak_t30_gap FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000), 24s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "higher_peak_engine": "higher_peak_engine",
+              "peak_t30_gap": "peak_t30_gap"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which two thirty-cycle engine segments had the highest average physical fan speed across FD001 training engines 1 and 2, and what were their corresponding average core speeds?",
+      "gold_query": "SELECT avg(sensor_08),avg(sensor_09) FROM root.iotdb_cmapss.train.fd001.engine_1,root.iotdb_cmapss.train.fd001.engine_2\nWHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000),30000ms)\nORDER BY avg(sensor_08) DESC LIMIT 2 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "avg(sensor_08)": "avg(sensor_08)",
+              "avg(sensor_09)": "avg(sensor_09)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-037",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which twenty-cycle segment of FD001 training engine 1 ended with the highest low-pressure-turbine coolant bleed flow, and how did that segment change from start to finish?",
+      "gold_query": "SELECT first_value(sensor_21),last_value(sensor_21) FROM root.iotdb_cmapss.train.fd001.engine_1\nWHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000),20000ms)\nORDER BY last_value(sensor_21) DESC LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)": "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_21)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the complete FD003 training run for engine 1, did the N-c core spool's physical speed finish above or below its starting speed, and at which cycle did that trajectory end?",
+      "gold_query": "SELECT CASE WHEN last_value(sensor_09)>first_value(sensor_09) THEN 'above' WHEN last_value(sensor_09)<first_value(sensor_09) THEN 'below' ELSE 'equal' END AS finish_vs_start, last_value(cycle) AS ending_cycle FROM root.iotdb_cmapss.train.fd003.engine_1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From cycle 100 through the end of FD001 training engine 1, what was the percentage change in low-pressure-compressor outlet temperature from the start to the end of each fifteen-cycle block?",
+      "gold_query": "SELECT (last_value(sensor_02) - first_value(sensor_02)) / first_value(sensor_02) * 100 AS t24_block_pct_change FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE Time >= 100000 AND Time < 193000 GROUP BY ([100000,193000), 15s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From cycle 80 through cycle 192 of FD001 training engine 1, how did the mean fuel-flow-to-compressor-static-pressure ratio change from one 16-cycle block to the next, and where did each block begin?",
+      "gold_query": "SELECT avg(sensor_12) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time >= 80000 AND time <= 192000 GROUP BY ([80000,193000),16000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From cycles 230 through 259 of FD003 training engine 1, which three cycles had the largest one-cycle increases in low-pressure-turbine outlet temperature, expressed as percentages of the current reading?",
+      "gold_query": "SELECT TOP_K(DIFF(sensor_04) / sensor_04 * 100, 'k'='3') FROM root.iotdb_cmapss.train.fd003.engine_1 WHERE Time >= 230000 AND Time <= 259000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across cycles 1 through 96 of FD001 training engine 1, compare whether physical fan speed and physical core speed finish each 16-cycle block above or below their respective opening readings.",
+      "gold_query": "SELECT first_value(sensor_08), last_value(sensor_08), first_value(sensor_09), last_value(sensor_09) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time >= 1000 AND time <= 96000 GROUP BY ([1000,97000),16000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)": "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)",
+              "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)": "first_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across 23-cycle blocks from cycle 100 through cycle 192 of FD001 training engine 1, compare how the block-closing physical fan and core speeds move from one block to the next, identifying which spool posts the larger closing-to-closing rise at each step.",
+      "gold_query": "SELECT last_value(sensor_08), last_value(sensor_09) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time >= 100000 AND time <= 192000 GROUP BY ([100000,193000),23000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)",
+              "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)": "last_value(root.iotdb_cmapss.train.fd001.engine_1.sensor_09)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In every thirty-two-cycle block of FD001 training engine 1’s complete run, when did high-pressure-compressor outlet temperature peak, and by what percentage did that peak exceed the block’s opening reading?",
+      "gold_query": "SELECT min_value(cycle) AS block_start_cycle,max_by(cycle,sensor_03) AS peak_cycle, (max_value(sensor_03) - first_value(sensor_03)) / first_value(sensor_03) * 100 AS peak_rise_pct FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000), 32s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          },
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_start_cycle"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "peak_cycle": "peak_cycle",
+              "peak_rise_pct": "peak_rise_pct"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within each 24-cycle block of the full FD001 training trajectory for engine 1, which pressure station shows the larger absolute opening-to-closing shift: the fan inlet or the high-pressure-compressor outlet?",
+      "gold_query": "SELECT min_value(cycle) AS block_start_cycle,CASE WHEN abs(last_value(sensor_05)-first_value(sensor_05))>abs(last_value(sensor_11)-first_value(sensor_11)) THEN 'fan inlet' WHEN abs(last_value(sensor_05)-first_value(sensor_05))<abs(last_value(sensor_11)-first_value(sensor_11)) THEN 'high-pressure-compressor outlet' ELSE 'tie' END AS larger_shift_station FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),24s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          },
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across 32-cycle blocks of the complete FD001 training run for engine 1, is mean physical fan speed above or below its corrected counterpart, and how does that ordering change from block to block?",
+      "gold_query": "SELECT avg(sensor_08), avg(sensor_13) FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),32000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "avg(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)": "avg(root.iotdb_cmapss.train.fd001.engine_1.sensor_08)",
+              "avg(root.iotdb_cmapss.train.fd001.engine_1.sensor_13)": "avg(root.iotdb_cmapss.train.fd001.engine_1.sensor_13)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During cycles 1 through 160 of FD001 training engines 1 and 2, by what percentage did the signed high-pressure-compressor outlet temperature gap (engine 1’s reading minus engine 2’s) change from the first to the last cycle of each twenty-cycle block?",
+      "gold_query": "SELECT (last_value(engine_1.sensor_03 - engine_2.sensor_03) - first_value(engine_1.sensor_03 - engine_2.sensor_03)) / first_value(engine_1.sensor_03 - engine_2.sensor_03) * 100 AS t30_gap_pct_change FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 1000 AND Time < 161000 GROUP BY ([1000,161000), 20s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For every forty-cycle block during cycles 1 through 160 of FD001 training engines 1 and 2, when did each engine reach its highest high-pressure-compressor outlet temperature, and what was the signed difference calculated as engine 1's peak minus engine 2's?",
+      "gold_query": "SELECT max_by(engine_1.cycle, engine_1.sensor_03) AS engine_1_peak_cycle, max_by(engine_2.cycle, engine_2.sensor_03) AS engine_2_peak_cycle, max_value(engine_1.sensor_03) - max_value(engine_2.sensor_03) AS peak_gap FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 1000 AND Time < 161000 GROUP BY ([1000,161000), 40s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "engine_1_peak_cycle": "engine_1_peak_cycle",
+              "engine_2_peak_cycle": "engine_2_peak_cycle",
+              "peak_gap": "peak_gap"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each 25-cycle block from cycle 50 through cycle 149 of FD003 training engine 1, what was the absolute difference between the minimum high-pressure- and low-pressure-turbine coolant bleed-flow readings, and at which cycle did each minimum occur?",
+      "gold_query": "SELECT abs(min_value(sensor_20)-min_value(sensor_21)), min_time(sensor_20), min_time(sensor_21) FROM root.iotdb_cmapss.train.fd003.engine_1 WHERE time >= 50000 AND time <= 149000 GROUP BY ([50000,150000),25000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "abs(min_value(root.iotdb_cmapss.train.fd003.engine_1.sensor_20) - min_value(root.iotdb_cmapss.train.fd003.engine_1.sensor_21))": "abs(min_value(root.iotdb_cmapss.train.fd003.engine_1.sensor_20) - min_value(root.iotdb_cmapss.train.fd003.engine_1.sensor_21))",
+              "min_time(root.iotdb_cmapss.train.fd003.engine_1.sensor_20)": "min_time(root.iotdb_cmapss.train.fd003.engine_1.sensor_20)",
+              "min_time(root.iotdb_cmapss.train.fd003.engine_1.sensor_21)": "min_time(root.iotdb_cmapss.train.fd003.engine_1.sensor_21)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across cycles 30 through 149 of FD001 training engine 2, which of the fan-inlet and high-pressure-compressor outlet pressure stations spans the wider range in each 30-cycle block, and when are their block extremes reached?",
+      "gold_query": "SELECT max_value(sensor_05)-min_value(sensor_05), max_time(sensor_05), min_time(sensor_05), max_value(sensor_11)-min_value(sensor_11), max_time(sensor_11), min_time(sensor_11) FROM root.iotdb_cmapss.train.fd001.engine_2 WHERE time >= 30000 AND time <= 149000 GROUP BY ([30000,150000),30000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "max_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_05) - min_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)": "max_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_05) - min_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)",
+              "max_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)": "max_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)",
+              "min_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)": "min_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_05)",
+              "max_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_11) - min_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)": "max_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_11) - min_value(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)",
+              "max_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)": "max_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)",
+              "min_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)": "min_time(root.iotdb_cmapss.train.fd001.engine_2.sensor_11)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each FD003 test engine currently present in the data, what was its peak physical fan speed in each of the four ten-cycle blocks covering cycles 1 through 40?",
+      "gold_query": "SELECT max_value(sensor_08) FROM root.iotdb_cmapss.test.fd003.* WHERE time >= 1000 AND time <= 40000 GROUP BY ([1000,41000),10000ms) ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-052",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each FD001 test engine currently present in the data, what was its mean high-pressure-compressor outlet pressure in each 15-cycle block from cycle 1 through cycle 60?",
+      "gold_query": "SELECT avg(sensor_07) FROM root.iotdb_cmapss.test.fd001.* WHERE time >= 1000 AND time <= 60000 GROUP BY ([1000,61000),15000ms) ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-053",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From cycle 40 through cycle 100, how many bypass-ratio readings were available, and what was their mean, for each FD004 training engine in each consecutive 20-cycle interval?",
+      "gold_query": "SELECT count(sensor_15), avg(sensor_15) FROM root.iotdb_cmapss.train.fd004.* WHERE time >= 40000 AND time <= 100000 GROUP BY ([40000,101000),20000ms) ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "count(sensor_15)": "count(sensor_15)",
+              "avg(sensor_15)": "avg(sensor_15)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Define the relative high-pressure-compressor outlet-temperature gap at each cycle as 100 times the difference between engine 1's reading and engine 2's, divided by their mean. During cycles 180 through 192, at which two cycles did this relative gap increase the most from the preceding cycle, and by how many percentage points?",
+      "gold_query": "SELECT engine_1.cycle AS operational_cycle, DIFF((engine_1.sensor_03 - engine_2.sensor_03) / ((engine_1.sensor_03 + engine_2.sensor_03) / 2) * 100) AS gap_increase_percentage_points FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 179000 AND Time <= 192000 ORDER BY DIFF((engine_1.sensor_03 - engine_2.sensor_03) / ((engine_1.sensor_03 + engine_2.sensor_03) / 2) * 100) DESC NULLS LAST LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Define the relative high-pressure-compressor outlet-pressure gap at each cycle as 100 times the difference between the training reading and the test reading, divided by their mean. Between cycles 200 and 233, at which two cycles did this relative gap decrease the most from the preceding cycle, and by how many percentage points?",
+      "gold_query": "SELECT train.fd003.engine_1.cycle AS operational_cycle, -DIFF((train.fd003.engine_1.sensor_07 - test.fd003.engine_1.sensor_07) / ((train.fd003.engine_1.sensor_07 + test.fd003.engine_1.sensor_07) / 2) * 100) AS gap_decrease_percentage_points FROM root.iotdb_cmapss WHERE Time >= 199000 AND Time <= 233000 ORDER BY DIFF((train.fd003.engine_1.sensor_07 - test.fd003.engine_1.sensor_07) / ((train.fd003.engine_1.sensor_07 + test.fd003.engine_1.sensor_07) / 2) * 100) ASC NULLS LAST LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each registered FD004 training engine with readings from cycles 40 through 100, what was the absolute difference between its opening and closing low-pressure-compressor outlet temperatures over that interval?",
+      "gold_query": "SELECT abs(last_value(sensor_02)-first_value(sensor_02)) FROM root.iotdb_cmapss.train.fd004.* WHERE time >= 40000 AND time <= 100000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the registered FD002 test engines observed from cycles 50 through 100, which engine reached the highest fuel-flow-to-compressor-static-pressure ratio, and when did each engine's interval peak occur?",
+      "gold_query": "SELECT max_value(sensor_12), max_time(sensor_12) FROM root.iotdb_cmapss.test.fd002.* WHERE time >= 50000 AND time <= 100000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "max_value(sensor_12)": "max_value(sensor_12)",
+              "max_time(sensor_12)": "max_time(sensor_12)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between cycles 100 and 149 of FD003 training engines 1 and 2, which had the higher mean high-pressure-compressor outlet temperature in Fahrenheit, and at which cycle did each reach its maximum?",
+      "gold_query": "SELECT CASE WHEN avg(engine_1.sensor_03)-459.67>avg(engine_2.sensor_03)-459.67 THEN 'engine_1' WHEN avg(engine_1.sensor_03)-459.67<avg(engine_2.sensor_03)-459.67 THEN 'engine_2' ELSE 'tie' END AS higher_mean_engine, max_by(engine_1.cycle,engine_1.sensor_03) AS engine_1_peak_cycle, max_by(engine_2.cycle,engine_2.sensor_03) AS engine_2_peak_cycle FROM root.iotdb_cmapss.train.fd003 WHERE Time >= 100000 AND Time <= 149000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "higher_mean_engine": "higher_mean_engine",
+              "engine_1_peak_cycle": "engine_1_peak_cycle",
+              "engine_2_peak_cycle": "engine_2_peak_cycle"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each thirty-two-cycle block across the complete common run of FD001 training engines 1 and 2, when was the signed high-pressure-compressor outlet temperature gap, defined as engine 1's reading minus engine 2's, greatest, and by how many degrees Rankine did that maximum exceed the block's opening gap?",
+      "gold_query": "SELECT max_by(engine_1.cycle, engine_1.sensor_03 - engine_2.sensor_03) AS greatest_gap_cycle, max_value(engine_1.sensor_03 - engine_2.sensor_03) - first_value(engine_1.sensor_03 - engine_2.sensor_03) AS gap_rise FROM root.iotdb_cmapss.train.fd001 WHERE Time >= 1000 AND Time < 193000 GROUP BY ([1000,193000), 32s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "greatest_gap_cycle": "greatest_gap_cycle",
+              "gap_rise": "gap_rise"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each forty-seven-cycle block over the complete common span of the FD003 training and test trajectories for engine 1, when was the signed high-pressure-compressor outlet pressure gap, defined as the training reading minus the test reading, smallest, and by how many psia was it below the block's opening gap?",
+      "gold_query": "SELECT min_by(train.fd003.engine_1.cycle, train.fd003.engine_1.sensor_07 - test.fd003.engine_1.sensor_07) AS smallest_gap_cycle, first_value(train.fd003.engine_1.sensor_07 - test.fd003.engine_1.sensor_07) - min_value(train.fd003.engine_1.sensor_07 - test.fd003.engine_1.sensor_07) AS gap_retreat FROM root.iotdb_cmapss WHERE Time >= 1000 AND Time < 234000 GROUP BY ([1000,234000), 47s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "smallest_gap_cycle": "smallest_gap_cycle",
+              "gap_retreat": "gap_retreat"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "In each twenty-four-cycle block across the full FD001 training run of engine 1, which temperature fell farther from its block peak to the block close—the low-pressure- or high-pressure-compressor outlet—and when was each peak reached?",
+      "gold_query": "SELECT CASE WHEN max_value(sensor_02) - last_value(sensor_02) > max_value(sensor_03) - last_value(sensor_03) THEN 'low-pressure-compressor outlet' WHEN max_value(sensor_02) - last_value(sensor_02) < max_value(sensor_03) - last_value(sensor_03) THEN 'high-pressure-compressor outlet' ELSE 'tie' END AS farther_fall_temperature, max_by(cycle, sensor_02) AS lpc_peak_cycle, max_by(cycle, sensor_03) AS hpc_peak_cycle FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),24s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "farther_fall_temperature": "farther_fall_temperature",
+              "lpc_peak_cycle": "lpc_peak_cycle",
+              "hpc_peak_cycle": "hpc_peak_cycle"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "In each 24-cycle block of FD001 training engine 1, what was the ratio of the closing to the opening absolute-temperature reading for the high-pressure-compressor outlet and for the low-pressure-turbine outlet, and which ratio was larger?",
+      "gold_query": "SELECT last_value(sensor_03) / first_value(sensor_03) AS hpc_closing_opening_ratio, last_value(sensor_04) / first_value(sensor_04) AS lpt_closing_opening_ratio, CASE WHEN last_value(sensor_03) / first_value(sensor_03) > last_value(sensor_04) / first_value(sensor_04) THEN 'high-pressure-compressor outlet' WHEN last_value(sensor_03) / first_value(sensor_03) < last_value(sensor_04) / first_value(sensor_04) THEN 'low-pressure-turbine outlet' ELSE 'tie' END AS larger_ratio_temperature FROM root.iotdb_cmapss.train.fd001.engine_1 GROUP BY ([1000,193000),24s)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "hpc_closing_opening_ratio": "hpc_closing_opening_ratio",
+              "lpt_closing_opening_ratio": "lpt_closing_opening_ratio",
+              "larger_ratio_temperature": "larger_ratio_temperature"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_cmapss-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between cycles 60 and 180 of FD001 training engine 1, how many cycles in each 20-cycle block simultaneously had low-pressure-compressor outlet temperature above 642.5 degrees Rankine and high-pressure-compressor outlet pressure below 553.5 psia, which block had the most, and how did the overlap count change over time?",
+      "gold_query": "SELECT count(sensor_02) FROM root.iotdb_cmapss.train.fd001.engine_1 WHERE time >= 60000 AND time <= 180000 AND sensor_02 > 642.5 AND sensor_07 < 553.5 GROUP BY ([60000,181000),20000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

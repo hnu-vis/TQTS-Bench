@@ -1,0 +1,571 @@
+{
+  "package": {
+    "id": "griddb_ocean",
+    "domain": "Science",
+    "schema_model": "relational_table",
+    "query_language": "GridDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "GridDB CalCOFI ocean observations",
+      "description": "California Cooperative Oceanic Fisheries Investigations (CalCOFI) cast metadata and bottle-level oceanographic observations stored in two related GridDB collections. The physical data include cast location and classification plus depth-specific temperature, salinity, oxygen, nutrient, chlorophyll, dissolved inorganic carbon, alkalinity, and pH measurements.",
+      "engine": {
+        "name": "griddb",
+        "version": "5.6.0"
+      },
+      "query_language": "GridDB SQL: Query the physical collections griddb_ocean_casts and griddb_ocean_bottles through GridDB JDBC SQL. Use ordinary SQL filtering, grouping, aggregation, ordering, null predicates, and equality JOINs; relate bottle rows to their parent cast with b.cst_cnt = c.cst_cnt.",
+      "time": {
+        "current_time": "2016-11-21T08:02:43Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "1949-02-28T22:42:00Z",
+            "end": "2016-11-21T08:02:42Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "griddb_ocean_casts",
+          "description": "Each row in this GridDB collection represents one CalCOFI oceanographic cast and preserves the cast identifier, UTC sampling date and time, cruise, station, position, vessel, cast category, and bottom-depth metadata.",
+          "kind": "collection",
+          "columns": [
+            {
+              "name": "cst_cnt",
+              "type": "LONG",
+              "role": "primary_key",
+              "description": "GridDB row key copied from CalCOFI Cst_Cnt, the consecutive identifier assigned across all casts; bottle rows reference the same value to identify their parent cast.",
+              "nullable": false
+            },
+            {
+              "name": "cast_epoch_ms",
+              "type": "LONG",
+              "role": "time",
+              "description": "Cast date and source UTC time represented as signed milliseconds since the Unix epoch. When source_time is absent, the loader substitutes 00:00:00 UTC for this derived value and marks source_time_missing true, so those rows identify the cast date but not an observed time of day.",
+              "nullable": true,
+              "unit": "milliseconds since Unix epoch",
+              "value_semantics": "For source_time_missing=false, this is the UTC time at which the CTD reached terminal depth. For source_time_missing=true, midnight UTC is an explicit loader imputation rather than an observed time."
+            },
+            {
+              "name": "date_text",
+              "type": "STRING",
+              "role": "time",
+              "description": "Original CalCOFI cast calendar date copied from Date in MM/DD/YYYY format.",
+              "nullable": true
+            },
+            {
+              "name": "source_time",
+              "type": "STRING",
+              "role": "time",
+              "description": "Original CalCOFI Time text in HH:MM:SS form, defined by the source dictionary as the UTC time when the CTD reached terminal depth; null when the source did not report a time.",
+              "nullable": true
+            },
+            {
+              "name": "source_time_missing",
+              "type": "BOOL",
+              "role": "dimension",
+              "description": "Loader flag that distinguishes casts with an observed source Time value from casts whose cast_epoch_ms time of day was imputed as midnight.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The source supplied a UTC Time value, which was used in cast_epoch_ms."
+                  },
+                  {
+                    "value": true,
+                    "description": "The source Time value was absent, so the loader used 00:00:00 UTC in cast_epoch_ms."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "source_timezone",
+              "type": "STRING",
+              "role": "metadata",
+              "description": "Original legacy CalCOFI TimeZone text retained without reinterpretation. The official field dictionary separately defines source_time as UTC, and the loader does not apply source_timezone when deriving cast_epoch_ms.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": null,
+                    "description": "No TimeZone text was recorded in the source row."
+                  },
+                  {
+                    "value": "+08",
+                    "description": "The source row contains the literal legacy TimeZone code +08; no more specific interpretation is declared by the retained source metadata."
+                  },
+                  {
+                    "value": "+8",
+                    "description": "The source row contains the literal legacy TimeZone code +8; no more specific interpretation is declared by the retained source metadata."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "cast_year",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Four-digit calendar year copied from the CalCOFI Year field for the cast date.",
+              "nullable": true
+            },
+            {
+              "name": "cast_month",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Calendar month number copied from the CalCOFI Month field for the cast date.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  { "value": 1, "description": "January." },
+                  { "value": 2, "description": "February." },
+                  { "value": 3, "description": "March." },
+                  { "value": 4, "description": "April." },
+                  { "value": 5, "description": "May." },
+                  { "value": 6, "description": "June." },
+                  { "value": 7, "description": "July." },
+                  { "value": 8, "description": "August." },
+                  { "value": 9, "description": "September." },
+                  { "value": 10, "description": "October." },
+                  { "value": 11, "description": "November." },
+                  { "value": 12, "description": "December." }
+                ]
+              }
+            },
+            {
+              "name": "cruise_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI cruise identifier from Cruise_ID, structured by the source as year, month, day, the letter C, and ship code.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}-C-.+$",
+                "description": "Source-declared cruise identifier structure: [Year]-[Month]-[Day]-C-[Ship Code]."
+              }
+            },
+            {
+              "name": "cruise",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI cruise name copied from Cruise, structured by the source as the four-digit year followed by the two-digit month.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6}$",
+                "description": "Source-declared cruise name structure: [Year][Month]."
+              }
+            },
+            {
+              "name": "station_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI station identifier copied from Sta_ID, identifying the sampling line and station occupied by the cast.",
+              "nullable": true
+            },
+            {
+              "name": "station_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI designation of the type of station occupied by the cast.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  { "value": "ST", "description": "Standard CalCOFI station." },
+                  { "value": "SCO", "description": "SCCOOS nearshore or 20-meter station." },
+                  { "value": "NRO", "description": "Not Regularly Occupied Original station." },
+                  { "value": "OCO", "description": "Occasionally CalCOFI Occupied station." },
+                  { "value": "IMX", "description": "IMECOCAL Occupied station." },
+                  { "value": "NST", "description": "Non-Standard station." },
+                  { "value": "MBR", "description": "MBARI Occupied station." }
+                ]
+              }
+            },
+            {
+              "name": "quarter",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Calendar quarter of the cast copied from the CalCOFI Quarter field.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  { "value": 1, "description": "First calendar quarter, January through March." },
+                  { "value": 2, "description": "Second calendar quarter, April through June." },
+                  { "value": 3, "description": "Third calendar quarter, July through September." },
+                  { "value": 4, "description": "Fourth calendar quarter, October through December." }
+                ]
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Observed cast latitude copied from CalCOFI Lat_Dec in decimal degrees north.",
+              "nullable": true,
+              "unit": "decimal degrees north",
+              "value_semantics": "Geographic latitude of the cast location."
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Observed cast longitude copied from CalCOFI Lon_Dec in signed decimal degrees east.",
+              "nullable": true,
+              "unit": "decimal degrees east",
+              "value_semantics": "Geographic longitude of the cast location; western longitudes are represented by negative values."
+            },
+            {
+              "name": "bottom_depth_m",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bottom depth at the cast location copied from the CalCOFI Bottom_D field.",
+              "nullable": true,
+              "unit": "m",
+              "value_semantics": "Depth from the sea surface to the bottom at the cast location."
+            },
+            {
+              "name": "ship_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the ship that conducted the cast, copied from CalCOFI Ship_Name.",
+              "nullable": true
+            },
+            {
+              "name": "ship_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "National Oceanographic Data Center ship code copied from the CalCOFI Ship_Code field.",
+              "nullable": true
+            },
+            {
+              "name": "data_type",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI category of the cast or data record.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  { "value": "PR", "description": "Productivity cast." },
+                  { "value": "HY", "description": "Hydrographic cast." },
+                  { "value": "10", "description": "Ten-meter cast." },
+                  { "value": "CT", "description": "Compressed CTD cast with low-resolution data." },
+                  { "value": "MX", "description": "Mixed CTD and bottle data." }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": ["cst_cnt"]
+            },
+            {
+              "kind": "index",
+              "columns": ["cast_epoch_ms"]
+            },
+            {
+              "kind": "index",
+              "columns": ["cast_year"]
+            },
+            {
+              "kind": "index",
+              "columns": ["station_id"]
+            },
+            {
+              "kind": "index",
+              "columns": ["cruise"]
+            }
+          ],
+          "time_index": {
+            "column": "cast_epoch_ms"
+          }
+        },
+        {
+          "name": "griddb_ocean_bottles",
+          "description": "Each row in this GridDB collection represents one CalCOFI bottle sampled at a particular depth during a cast. Rows retain the cast and bottle identifiers and the physical, oxygen, nutrient, chlorophyll, carbon, alkalinity, and pH observations selected from the source bottle table.",
+          "kind": "collection",
+          "columns": [
+            {
+              "name": "bottle_key",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "GridDB row key formed as cst_cnt, a vertical bar, and btl_cnt. The composite text preserves every source bottle because Depth_ID is not unique in the fixed archive.",
+              "nullable": false
+            },
+            {
+              "name": "cst_cnt",
+              "type": "LONG",
+              "role": "foreign_key",
+              "description": "CalCOFI cast identifier copied from Cst_Cnt; equality with griddb_ocean_casts.cst_cnt associates the bottle observation with its parent cast.",
+              "nullable": true
+            },
+            {
+              "name": "btl_cnt",
+              "type": "LONG",
+              "role": "technical",
+              "description": "Consecutive identifier assigned by CalCOFI across all sampled bottles, copied from Btl_Cnt and used with cst_cnt to form bottle_key.",
+              "nullable": true
+            },
+            {
+              "name": "cast_epoch_ms",
+              "type": "LONG",
+              "role": "time",
+              "description": "Parent cast's cast_epoch_ms copied onto the bottle row for time filtering. It is the cast date and source UTC time in milliseconds since the Unix epoch, except that missing source times are represented as midnight UTC.",
+              "nullable": true,
+              "unit": "milliseconds since Unix epoch",
+              "value_semantics": "Denormalized from griddb_ocean_casts; consult the parent cast's source_time_missing flag to distinguish observed source times from midnight imputations."
+            },
+            {
+              "name": "station_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "CalCOFI sampling line and station identifier copied from the bottle table's Sta_ID field.",
+              "nullable": true
+            },
+            {
+              "name": "depth_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Original CalCOFI Depth_ID, a structured record identifier beginning with the cast identifier and incorporating depth, bottle, and record-indicator components; it is not unique in the fixed archive.",
+              "nullable": true
+            },
+            {
+              "name": "depth_m",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sampling depth of the bottle copied from CalCOFI Depthm.",
+              "nullable": true,
+              "unit": "m",
+              "value_semantics": "Depth below the sea surface at which the bottle observation was collected."
+            },
+            {
+              "name": "temp_c",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Water temperature at the bottle sampling depth copied from CalCOFI T_degC.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "Measured water temperature in degrees Celsius."
+            },
+            {
+              "name": "salinity",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bottle salinity copied from the CalCOFI Salnty field on the source-declared PSS-78 practical salinity scale.",
+              "nullable": true,
+              "unit": "PSS-78",
+              "value_semantics": "Practical salinity reported using the 1978 Practical Salinity Scale."
+            },
+            {
+              "name": "oxygen_ml_l",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Dissolved oxygen concentration copied from CalCOFI O2ml_L.",
+              "nullable": true,
+              "unit": "mL/L",
+              "value_semantics": "Milliliters of dissolved oxygen per liter of seawater."
+            },
+            {
+              "name": "sigma_theta",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Potential-density sigma-theta value copied from CalCOFI STheta.",
+              "nullable": true,
+              "unit": "kg/m³",
+              "value_semantics": "Source-defined potential-density sigma theta for the bottle sample."
+            },
+            {
+              "name": "oxygen_saturation",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Dissolved-oxygen saturation copied from CalCOFI O2Sat.",
+              "nullable": true,
+              "unit": "%",
+              "value_semantics": "Oxygen concentration expressed as percent saturation."
+            },
+            {
+              "name": "oxygen_umol_kg",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Dissolved oxygen concentration copied from CalCOFI Oxy_µmol/Kg.",
+              "nullable": true,
+              "unit": "µmol/kg",
+              "value_semantics": "Micromoles of dissolved oxygen per kilogram of seawater."
+            },
+            {
+              "name": "chlorophyll_a",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Chlorophyll-a concentration copied from CalCOFI ChlorA and measured fluorometrically.",
+              "nullable": true,
+              "unit": "µg/L",
+              "value_semantics": "Micrograms of chlorophyll-a per liter of seawater."
+            },
+            {
+              "name": "phosphate_um",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Phosphate concentration copied from CalCOFI PO4uM.",
+              "nullable": true,
+              "unit": "µmol/L",
+              "value_semantics": "Micromoles of phosphate per liter of seawater."
+            },
+            {
+              "name": "silicate_um",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Silicate concentration copied from CalCOFI SiO3uM.",
+              "nullable": true,
+              "unit": "µmol/L",
+              "value_semantics": "Micromoles of silicate per liter of seawater."
+            },
+            {
+              "name": "nitrite_um",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Nitrite concentration copied from CalCOFI NO2uM.",
+              "nullable": true,
+              "unit": "µmol/L",
+              "value_semantics": "Micromoles of nitrite per liter of seawater."
+            },
+            {
+              "name": "nitrate_um",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Nitrate concentration copied from CalCOFI NO3uM.",
+              "nullable": true,
+              "unit": "µmol/L",
+              "value_semantics": "Micromoles of nitrate per liter of seawater."
+            },
+            {
+              "name": "ammonium_um",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ammonia concentration copied from the CalCOFI NH3uM field and retained under the physical column name ammonium_um.",
+              "nullable": true,
+              "unit": "µmol/L",
+              "value_semantics": "Micromoles of source-designated NH3, described as ammonia by the CalCOFI field dictionary, per liter of seawater."
+            },
+            {
+              "name": "dic1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Dissolved inorganic carbon concentration copied from the CalCOFI DIC1 field.",
+              "nullable": true,
+              "unit": "µmol/kg solution",
+              "value_semantics": "Micromoles of dissolved inorganic carbon per kilogram of solution."
+            },
+            {
+              "name": "total_alkalinity",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Total alkalinity copied from the CalCOFI TA1 field.",
+              "nullable": true,
+              "unit": "µmol/kg solution",
+              "value_semantics": "Micromoles of total alkalinity per kilogram of solution."
+            },
+            {
+              "name": "ph",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bottle pH copied from the CalCOFI pH1 field.",
+              "nullable": true,
+              "unit": "pH scale",
+              "value_semantics": "Source-reported pH value on the pH scale."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": ["bottle_key"]
+            },
+            {
+              "kind": "index",
+              "columns": ["cst_cnt"]
+            },
+            {
+              "kind": "index",
+              "columns": ["cast_epoch_ms"]
+            },
+            {
+              "kind": "index",
+              "columns": ["station_id"]
+            },
+            {
+              "kind": "index",
+              "columns": ["depth_m"]
+            }
+          ],
+          "time_index": {
+            "column": "cast_epoch_ms"
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "griddb_ocean_bottles_cst_cnt_griddb_ocean_casts",
+          "kind": "logical_join",
+          "from": {
+            "object": "griddb_ocean_bottles",
+            "fields": ["cst_cnt"]
+          },
+          "to": {
+            "object": "griddb_ocean_casts",
+            "fields": ["cst_cnt"]
+          },
+          "cardinality": "many_to_one",
+          "description": "CalCOFI defines Cst_Cnt as the identifier that unifies bottle observations with their parent cast. The GridDB collections do not declare a physical foreign-key constraint, so join griddb_ocean_bottles.cst_cnt to griddb_ocean_casts.cst_cnt by equality."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "CalCOFI fixed CSV archive",
+      "uri": "https://www.kaggle.com/datasets/sohier/calcofi",
+      "version": "dataset version 2; last updated 2017-08-23; fixed archive SHA-256 5de8300c8541a83c8c4920da084c0c98a3619f842f18a271bb76dfa8054aeaa8",
+      "license": null
+    },
+    {
+      "name": "Official CalCOFI Bottle Database and field descriptions",
+      "uri": "https://calcofi.org/data/oceanographic-data/bottle-database/",
+      "version": null,
+      "license": null
+    },
+    {
+      "name": "Official GridDB article using the CalCOFI dataset",
+      "uri": "https://www.griddb.net/en/blog/create-a-machine-learning-model-using-griddb/",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "griddb_jdbc_sql",
+    "config": {
+      "container": "griddb-final",
+      "database": "public",
+      "tables": [
+        "griddb_ocean_casts",
+        "griddb_ocean_bottles"
+      ]
+    }
+  }
+}

@@ -1,0 +1,2031 @@
+{
+  "package": {
+    "id": "prometheus_compute_cluster",
+    "domain": "Cloud Services",
+    "schema_model": "metric_label",
+    "query_language": "PromQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Prometheus compute-cluster metrics",
+      "description": "A deterministic selection of CPU, disk, memory, and Slurm telemetry from 332 JLab batch-cluster compute nodes during May 19-23, 2023; the selected physical schema contains 23 native Prometheus metrics.",
+      "engine": {
+        "name": "prometheus",
+        "version": "2.54.1"
+      },
+      "query_language": "PromQL: Prometheus Query Language. Use metric selectors with physical label matchers, range vectors such as [1h], range functions such as avg_over_time(), arithmetic between matching vectors, and ranking operators such as topk(); instant queries execute at the fixed benchmark current_time.",
+      "time": {
+        "current_time": "2023-05-23T19:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2023-05-19T04:00:00.099Z",
+            "end": "2023-05-23T18:59:59.941Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "metrics": [
+        {
+          "name": "node_cpu_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds each logical CPU on a compute node spent in the labelled Linux CPU mode. The selected benchmark input covers the first two continuous hours of the global interval.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "cpu",
+              "type": "STRING",
+              "role": "label",
+              "description": "Zero-based logical CPU index on the node; the complete selected source domain is 0 through 255, although individual nodes expose only their installed CPUs.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$",
+                "description": "Decimal logical CPU index in the source-verified inclusive range 0 through 255."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mode",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux /proc/stat CPU accounting mode for the cumulative time sample.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "idle",
+                    "description": "CPU had no runnable task and executed the idle task."
+                  },
+                  {
+                    "value": "iowait",
+                    "description": "Time attributed to waiting for I/O completion; Linux warns this per-CPU figure is not fully reliable."
+                  },
+                  {
+                    "value": "irq",
+                    "description": "CPU serviced hardware interrupts."
+                  },
+                  {
+                    "value": "nice",
+                    "description": "CPU executed niced processes in user mode."
+                  },
+                  {
+                    "value": "softirq",
+                    "description": "CPU serviced software interrupts."
+                  },
+                  {
+                    "value": "steal",
+                    "description": "CPU experienced involuntary wait while a hypervisor served another virtual CPU."
+                  },
+                  {
+                    "value": "system",
+                    "description": "CPU executed processes in kernel mode."
+                  },
+                  {
+                    "value": "user",
+                    "description": "CPU executed normal processes in user mode."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A per-logical-CPU counter derived from /proc/stat; use rate() or increase() for interval consumption. A host restart or CPU hotplug can reset a series, and Linux documents iowait as an imperfect counter that can sometimes decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_io_now",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of I/O operations currently in progress on the labelled block device.",
+          "unit": "operations",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous non-negative queue-depth gauge that may increase or decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_io_time_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds during which the labelled block device had I/O operations in progress.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative device busy-time counter; use rate() or increase() for an interval and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_io_time_weighted_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative queue-depth-weighted seconds spent doing I/O on the labelled block device.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative weighted-I/O-time counter that grows faster when multiple operations are in progress; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_read_bytes_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of bytes successfully read from the labelled block device.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative byte counter; use rate() or increase() for interval read volume and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_read_time_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds spent completing reads from the labelled block device.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative read-service-time counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_reads_completed_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of read operations completed successfully on the labelled block device.",
+          "unit": "operations",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative completed-read counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_reads_merged_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of read operations merged before dispatch to the labelled block device.",
+          "unit": "operations",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative merged-read counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_write_time_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds spent completing writes to the labelled block device.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative write-service-time counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_writes_completed_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of write operations completed successfully on the labelled block device.",
+          "unit": "operations",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative completed-write counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_writes_merged_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of write operations merged before dispatch to the labelled block device.",
+          "unit": "operations",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative merged-write counter; use rate() or increase() and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_disk_written_bytes_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of bytes written successfully to the labelled block device.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux block-device identifier to which the disk statistic applies; all 11 selected-source values are listed.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "md126",
+                    "description": "Whole Linux MD software-RAID block device md126."
+                  },
+                  {
+                    "value": "md126p1",
+                    "description": "Partition 1 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p2",
+                    "description": "Partition 2 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p3",
+                    "description": "Partition 3 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p4",
+                    "description": "Partition 4 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md126p5",
+                    "description": "Partition 5 of Linux MD software-RAID device md126."
+                  },
+                  {
+                    "value": "md127",
+                    "description": "Whole Linux MD software-RAID block device md127."
+                  },
+                  {
+                    "value": "sda",
+                    "description": "Linux block device named sda."
+                  },
+                  {
+                    "value": "sdb",
+                    "description": "Linux block device named sdb."
+                  },
+                  {
+                    "value": "sdc",
+                    "description": "Linux block device named sdc."
+                  },
+                  {
+                    "value": "sr0",
+                    "description": "Linux optical-disc block device named sr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative byte counter; use rate() or increase() for interval write volume and account for counter resets.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_Active_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Bytes of recently used memory that the Linux kernel normally does not reclaim unless necessary.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous per-node gauge derived from the Active field of /proc/meminfo; it may increase or decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_Cached_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Bytes used for the Linux file page cache plus tmpfs and shared memory, excluding SwapCached.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous per-node gauge derived from the Cached field of /proc/meminfo; it may increase or decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_MemAvailable_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Linux estimate of bytes available for starting new applications without swapping, accounting for reclaimable caches and zone watermarks.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous per-node gauge derived from MemAvailable in /proc/meminfo; it may increase or decrease and is the numerator for available-memory percentage.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_MemFree_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Bytes of completely unused physical RAM reported by Linux.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous per-node gauge derived from MemFree in /proc/meminfo; it may increase or decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_MemTotal_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Total usable physical RAM in bytes, excluding reserved memory and kernel code.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A per-node gauge derived from MemTotal in /proc/meminfo; it is normally stable and is the denominator for memory percentages.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_SwapFree_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Bytes of configured swap space currently unused.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "An instantaneous per-node gauge derived from SwapFree in /proc/meminfo; it may increase or decrease.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "node_memory_SwapTotal_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Total configured swap-space capacity in bytes.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus node_exporter scrape endpoint; the hostname identifies a JLab compute node and port 9100 is the node_exporter endpoint. The selected source contains 332 such entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+:9100$",
+                "description": "JLab farm-node hostname followed by the node_exporter port 9100."
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter scrape job for host CPU, disk, and memory metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A per-node gauge derived from SwapTotal in /proc/meminfo; it is normally stable unless swap configuration changes.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "slurm_node_cpu_alloc",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of CPU units allocated to jobs on the labelled Slurm compute node in its observed node state.",
+          "unit": "CPU units",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint of the Slurm exporter that reported node scheduling state.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "enpslurm21:9341",
+                    "description": "The sole Slurm exporter endpoint in the selected source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "slurm",
+                    "description": "Slurm exporter scrape job."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm compute-node name without the node_exporter port suffix; the selected source contains 329 node entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+$",
+                "description": "JLab Slurm compute-node identifier beginning with farm and followed by decimal digits."
+              }
+            },
+            {
+              "name": "status",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm node state observed for this node-level CPU count; an asterisk suffix means the node was not responding.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "allocated",
+                    "description": "The node is allocated to one or more jobs."
+                  },
+                  {
+                    "value": "allocated*",
+                    "description": "The node is allocated to one or more jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "completing",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup."
+                  },
+                  {
+                    "value": "completing*",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "down",
+                    "description": "The node is unavailable for use."
+                  },
+                  {
+                    "value": "down*",
+                    "description": "The node is unavailable for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "drained",
+                    "description": "The node has been drained and is unavailable for new jobs."
+                  },
+                  {
+                    "value": "drained*",
+                    "description": "The node has been drained and is unavailable for new jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "draining",
+                    "description": "The node is being drained while existing work finishes."
+                  },
+                  {
+                    "value": "draining*",
+                    "description": "The node is being drained while existing work finishes; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "idle",
+                    "description": "The node is not allocated to a job and is available for use."
+                  },
+                  {
+                    "value": "idle*",
+                    "description": "The node is not allocated to a job and is available for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "maint",
+                    "description": "The node is in a reservation marked for maintenance."
+                  },
+                  {
+                    "value": "mixed",
+                    "description": "Some CPUs on the node are allocated while others are idle."
+                  },
+                  {
+                    "value": "mixed*",
+                    "description": "Some CPUs on the node are allocated while others are idle; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "reserved",
+                    "description": "The node is in an advanced reservation and is not generally available."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A non-negative integer gauge; together with idle and other CPU counts it partitions the total CPU count reported by Slurm.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "slurm_node_cpu_idle",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of CPU units idle and available on the labelled Slurm compute node in its observed node state.",
+          "unit": "CPU units",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint of the Slurm exporter that reported node scheduling state.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "enpslurm21:9341",
+                    "description": "The sole Slurm exporter endpoint in the selected source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "slurm",
+                    "description": "Slurm exporter scrape job."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm compute-node name without the node_exporter port suffix; the selected source contains 329 node entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+$",
+                "description": "JLab Slurm compute-node identifier beginning with farm and followed by decimal digits."
+              }
+            },
+            {
+              "name": "status",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm node state observed for this node-level CPU count; an asterisk suffix means the node was not responding.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "allocated",
+                    "description": "The node is allocated to one or more jobs."
+                  },
+                  {
+                    "value": "allocated*",
+                    "description": "The node is allocated to one or more jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "completing",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup."
+                  },
+                  {
+                    "value": "completing*",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "down",
+                    "description": "The node is unavailable for use."
+                  },
+                  {
+                    "value": "down*",
+                    "description": "The node is unavailable for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "drained",
+                    "description": "The node has been drained and is unavailable for new jobs."
+                  },
+                  {
+                    "value": "drained*",
+                    "description": "The node has been drained and is unavailable for new jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "draining",
+                    "description": "The node is being drained while existing work finishes."
+                  },
+                  {
+                    "value": "draining*",
+                    "description": "The node is being drained while existing work finishes; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "idle",
+                    "description": "The node is not allocated to a job and is available for use."
+                  },
+                  {
+                    "value": "idle*",
+                    "description": "The node is not allocated to a job and is available for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "maint",
+                    "description": "The node is in a reservation marked for maintenance."
+                  },
+                  {
+                    "value": "mixed",
+                    "description": "Some CPUs on the node are allocated while others are idle."
+                  },
+                  {
+                    "value": "mixed*",
+                    "description": "Some CPUs on the node are allocated while others are idle; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "reserved",
+                    "description": "The node is in an advanced reservation and is not generally available."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A non-negative integer gauge; together with allocated and other CPU counts it partitions the total CPU count reported by Slurm.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "slurm_node_cpu_other",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of CPU units in neither allocated nor idle state on the labelled Slurm compute node.",
+          "unit": "CPU units",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint of the Slurm exporter that reported node scheduling state.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "enpslurm21:9341",
+                    "description": "The sole Slurm exporter endpoint in the selected source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "slurm",
+                    "description": "Slurm exporter scrape job."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm compute-node name without the node_exporter port suffix; the selected source contains 329 node entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+$",
+                "description": "JLab Slurm compute-node identifier beginning with farm and followed by decimal digits."
+              }
+            },
+            {
+              "name": "status",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm node state observed for this node-level CPU count; an asterisk suffix means the node was not responding.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "allocated",
+                    "description": "The node is allocated to one or more jobs."
+                  },
+                  {
+                    "value": "allocated*",
+                    "description": "The node is allocated to one or more jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "completing",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup."
+                  },
+                  {
+                    "value": "completing*",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "down",
+                    "description": "The node is unavailable for use."
+                  },
+                  {
+                    "value": "down*",
+                    "description": "The node is unavailable for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "drained",
+                    "description": "The node has been drained and is unavailable for new jobs."
+                  },
+                  {
+                    "value": "drained*",
+                    "description": "The node has been drained and is unavailable for new jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "draining",
+                    "description": "The node is being drained while existing work finishes."
+                  },
+                  {
+                    "value": "draining*",
+                    "description": "The node is being drained while existing work finishes; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "idle",
+                    "description": "The node is not allocated to a job and is available for use."
+                  },
+                  {
+                    "value": "idle*",
+                    "description": "The node is not allocated to a job and is available for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "maint",
+                    "description": "The node is in a reservation marked for maintenance."
+                  },
+                  {
+                    "value": "mixed",
+                    "description": "Some CPUs on the node are allocated while others are idle."
+                  },
+                  {
+                    "value": "mixed*",
+                    "description": "Some CPUs on the node are allocated while others are idle; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "reserved",
+                    "description": "The node is in an advanced reservation and is not generally available."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A non-negative integer gauge; together with allocated and idle CPU counts it partitions the total CPU count reported by Slurm.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        },
+        {
+          "name": "slurm_node_cpu_total",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Total number of CPU units configured on the labelled Slurm compute node in its observed node state.",
+          "unit": "CPU units",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint of the Slurm exporter that reported node scheduling state.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "enpslurm21:9341",
+                    "description": "The sole Slurm exporter endpoint in the selected source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family that produced the metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "slurm",
+                    "description": "Slurm exporter scrape job."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm compute-node name without the node_exporter port suffix; the selected source contains 329 node entities.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^farm[0-9]+$",
+                "description": "JLab Slurm compute-node identifier beginning with farm and followed by decimal digits."
+              }
+            },
+            {
+              "name": "status",
+              "type": "STRING",
+              "role": "label",
+              "description": "Slurm node state observed for this node-level CPU count; an asterisk suffix means the node was not responding.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "allocated",
+                    "description": "The node is allocated to one or more jobs."
+                  },
+                  {
+                    "value": "allocated*",
+                    "description": "The node is allocated to one or more jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "completing",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup."
+                  },
+                  {
+                    "value": "completing*",
+                    "description": "Jobs are completing and Slurm is finishing node cleanup; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "down",
+                    "description": "The node is unavailable for use."
+                  },
+                  {
+                    "value": "down*",
+                    "description": "The node is unavailable for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "drained",
+                    "description": "The node has been drained and is unavailable for new jobs."
+                  },
+                  {
+                    "value": "drained*",
+                    "description": "The node has been drained and is unavailable for new jobs; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "draining",
+                    "description": "The node is being drained while existing work finishes."
+                  },
+                  {
+                    "value": "draining*",
+                    "description": "The node is being drained while existing work finishes; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "idle",
+                    "description": "The node is not allocated to a job and is available for use."
+                  },
+                  {
+                    "value": "idle*",
+                    "description": "The node is not allocated to a job and is available for use; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "maint",
+                    "description": "The node is in a reservation marked for maintenance."
+                  },
+                  {
+                    "value": "mixed",
+                    "description": "Some CPUs on the node are allocated while others are idle."
+                  },
+                  {
+                    "value": "mixed*",
+                    "description": "Some CPUs on the node are allocated while others are idle; the asterisk records that the node was not responding."
+                  },
+                  {
+                    "value": "reserved",
+                    "description": "The node is in an advanced reservation and is not generally available."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A non-negative integer gauge equal to the allocated, idle, and other CPU counts combined for the node.",
+          "shared_label_refs": [
+            "dataset"
+          ]
+        }
+      ],
+      "shared_labels": [
+        {
+          "name": "dataset",
+          "type": "STRING",
+          "role": "label",
+          "description": "Constant provenance label added by the loader to every series in this package.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "prom_compute_cluster",
+                "description": "Identifies all series imported from the deterministic compute-cluster selection."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Dataset for Investigating Anomalies in Compute Clusters",
+      "uri": "https://zenodo.org/records/10058230",
+      "version": "1.0.0",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "prometheus_http",
+    "config": {
+      "base_url": "http://127.0.0.1:29101",
+      "endpoint": "/api/v1/query",
+      "time": 1684868400,
+      "query_timeout": "170s"
+    }
+  }
+}

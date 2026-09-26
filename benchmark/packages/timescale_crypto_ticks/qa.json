@@ -1,0 +1,2576 @@
+{
+  "database_id": "timescale_crypto_ticks",
+  "qa": [
+    {
+      "id": "timescale_crypto_ticks-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What is the current on-disk size of the cryptocurrency tick hypertable in a human-readable format?",
+      "gold_query": "SELECT pg_size_pretty(hypertable_size('crypto_ticks'));",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-002",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "After 12:05:33 p.m. on January 22, 2026, through 12:05:33 p.m. on January 29, 2026, how many price events were recorded for each crypto asset during each six-hour calendar period in which that asset had activity, with periods beginning at midnight, 6:00 a.m., noon, or 6:00 p.m.? Start with the most recent period.",
+      "gold_query": "SELECT time_bucket('6 hours', time) AS period, symbol, COUNT(*) AS tick_count FROM crypto_ticks WHERE time > TIMESTAMPTZ '2026-01-29T12:05:33Z' - INTERVAL '7 days' GROUP BY period, symbol ORDER BY period DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "period",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "At the start of Bitcoin's recorded price series, how much did the quoted price change between the first two observations?",
+      "gold_query": "SELECT toolkit_experimental.idelta_left(toolkit_experimental.gauge_agg(time, price)) AS initial_price_change_usd FROM crypto_ticks WHERE symbol = 'BTC/USD';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was Solana's linear time-weighted average quoted price on January 28, 2026?",
+      "gold_query": "SELECT average(time_weight('Linear', time, price)) AS twap_usd FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What were Ethereum's highest, average, and lowest quoted prices on January 28, 2026?",
+      "gold_query": "SELECT max(price) AS maximum_price_usd, avg(price) AS average_price_usd, min(price) AS minimum_price_usd FROM crypto_ticks WHERE symbol = 'ETH/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "maximum_price_usd": "maximum_price_usd",
+              "average_price_usd": "average_price_usd",
+              "minimum_price_usd": "minimum_price_usd"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "On January 28, 2026, how many distinct quoted prices were recorded for Bitcoin, Ethereum, Solana, Dogecoin, and Dai?",
+      "gold_query": "SELECT symbol, COUNT(DISTINCT price) AS distinct_price_count FROM crypto_ticks WHERE time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z' AND symbol IN ('BTC/USD', 'ETH/USD', 'SOL/USD', 'DOGE/USD', 'DAI/USD') GROUP BY symbol LIMIT 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "When was Bitcoin's final quoted-price observation in this snapshot?",
+      "gold_query": "SELECT last_time(time_weight('Linear', time, price)) AS series_end FROM crypto_ticks WHERE symbol = 'BTC/USD';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How much did each of Dai, Dogecoin, Solana, and Wrapped Bitcoin change in quoted price from its first to its last observation on January 28, 2026?",
+      "gold_query": "SELECT symbol, toolkit_experimental.delta(toolkit_experimental.gauge_agg(time, price)) AS net_price_change_usd FROM crypto_ticks WHERE time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z' AND symbol IN ('DAI/USD', 'DOGE/USD', 'SOL/USD', 'WBTC/USD') GROUP BY symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was Solana's linear time-weighted average quoted price on January 28 and January 29, 2026? List the days chronologically.",
+      "gold_query": "SELECT time_bucket('1 day', time) AS day, average(time_weight('Linear', time, price)) AS time_weighted_average_price_usd FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-30T00:00:00Z' GROUP BY day ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "day",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For Solana on January 28, 2026, what did the hourly OHLC and average-price picture look like, together with the latest reported cumulative daily volume in each hour? Show the most recent hours first.",
+      "gold_query": "SELECT time_bucket('1 hour', time) AS hour_bucket, symbol, FIRST(price, time) AS open_price_usd, MAX(price) AS high_price_usd, MIN(price) AS low_price_usd, LAST(price, time) AS close_price_usd, AVG(price) AS average_price_usd, LAST(day_volume, time) AS latest_cumulative_day_volume FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z' GROUP BY hour_bucket, symbol ORDER BY hour_bucket DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "hour_bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_bucket",
+              "symbol"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "open_price_usd": "open_price_usd",
+              "high_price_usd": "high_price_usd",
+              "low_price_usd": "low_price_usd",
+              "close_price_usd": "close_price_usd",
+              "average_price_usd": "average_price_usd",
+              "latest_cumulative_day_volume": "latest_cumulative_day_volume"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For Solana's first 100 price observations on January 29, 2026, how did each quote compare with the average and range of the latest ten observations up to that point? Show them chronologically.",
+      "gold_query": "SELECT time, symbol, price, avg(price) OVER w AS rolling_average_price, min(price) OVER w AS rolling_minimum_price, max(price) OVER w AS rolling_maximum_price FROM crypto_ticks WHERE time >= '2026-01-29T00:00:00Z' AND time < '2026-01-30T00:00:00Z' AND symbol = 'SOL/USD' WINDOW w AS (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) ORDER BY time LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "symbol"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "price": "price",
+              "rolling_average_price": "rolling_average_price",
+              "rolling_minimum_price": "rolling_minimum_price",
+              "rolling_maximum_price": "rolling_maximum_price"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For Solana's first 100 price observations on January 29, 2026, how did its running average from the start of the day compare with the average of the latest ten observations at each point? Show them chronologically.",
+      "gold_query": "SELECT time, symbol, price, avg(price) OVER w1 AS cumulative_average_price, avg(price) OVER w2 AS moving_average_10 FROM crypto_ticks WHERE time >= '2026-01-29T00:00:00Z' AND time < '2026-01-30T00:00:00Z' AND symbol = 'SOL/USD' WINDOW w1 AS (ORDER BY time), w2 AS (w1 ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) ORDER BY time LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "symbol"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "price": "price",
+              "cumulative_average_price": "cumulative_average_price",
+              "moving_average_10": "moving_average_10"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For Solana's first 100 price observations on January 29, 2026, how did the ten-observation and fifty-observation moving averages compare at each point? Show them chronologically.",
+      "gold_query": "SELECT time, symbol, price, avg(price) OVER short_window AS moving_average_10, avg(price) OVER long_window AS moving_average_50 FROM crypto_ticks WHERE time >= '2026-01-29T00:00:00Z' AND time < '2026-01-30T00:00:00Z' AND symbol = 'SOL/USD' WINDOW short_window AS (ORDER BY time ROWS BETWEEN 9 PRECEDING AND CURRENT ROW), long_window AS (ORDER BY time ROWS BETWEEN 49 PRECEDING AND CURRENT ROW) ORDER BY time LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "symbol"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "price": "price",
+              "moving_average_10": "moving_average_10",
+              "moving_average_50": "moving_average_50"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For Solana on January 28, 2026, what was its price change in each 15-minute period when missing boundary quotes were estimated from neighboring periods? List the periods chronologically.",
+      "gold_query": "WITH buckets AS (SELECT time_bucket('15 min',time) AS bucket,toolkit_experimental.gauge_agg(time,price) AS summary FROM crypto_ticks WHERE symbol='SOL/USD' AND time>='2026-01-27 23:45' AND time<'2026-01-29 00:15' GROUP BY 1), interpolated AS (SELECT bucket,toolkit_experimental.interpolated_delta(summary,bucket,'15 min',lag(summary) OVER(ORDER BY bucket),lead(summary) OVER(ORDER BY bucket)) AS interpolated_price_change_usd FROM buckets) SELECT * FROM interpolated WHERE bucket>='2026-01-28' AND bucket<'2026-01-29' ORDER BY bucket",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each recorded day, when were Bitcoin's first and last quoted-price observations? List the days chronologically.",
+      "gold_query": "WITH daily_summaries AS (SELECT time_bucket('1 day'::interval, time) AS day, time_weight('Linear', time, price) AS price_summary FROM crypto_ticks WHERE symbol = 'BTC/USD' GROUP BY time_bucket('1 day'::interval, time)) SELECT day, first_time(price_summary) AS first_observation_time, last_time(price_summary) AS last_observation_time FROM daily_summaries ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "day",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_observation_time": "first_observation_time",
+              "last_observation_time": "last_observation_time"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "Within each 15-minute period on January 28, 2026, how much time elapsed between Solana's first and last price observations? List the periods chronologically.",
+      "gold_query": "SELECT bucket, toolkit_experimental.time_delta(summary) AS observation_span_seconds FROM (SELECT symbol, time_bucket('15 min'::interval, time) AS bucket, toolkit_experimental.gauge_agg(time, price) AS summary FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z' GROUP BY symbol, time_bucket('15 min'::interval, time)) AS t ORDER BY bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On January 28 and January 29, 2026, how much did Solana's quoted price change from its first to its last observation each day, and what was its average change per second over that observed span? List the days chronologically.",
+      "gold_query": "WITH daily_gauges AS (SELECT date_trunc('day', time) AS day, toolkit_experimental.gauge_agg(time, price) AS price_summary FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-30T00:00:00Z' GROUP BY day) SELECT day, toolkit_experimental.delta(price_summary) AS daily_price_change_usd, toolkit_experimental.rate(price_summary) AS average_price_change_per_second FROM daily_gauges ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "day",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_price_change_usd": "daily_price_change_usd",
+              "average_price_change_per_second": "average_price_change_per_second"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each 15-minute period on January 28, 2026, what was the slope of Solana's fitted linear price trend? List the periods chronologically.",
+      "gold_query": "SELECT symbol, bucket, toolkit_experimental.slope(summary) AS fitted_price_slope_per_second FROM (SELECT symbol, time_bucket('15 min'::interval, time) AS bucket, toolkit_experimental.gauge_agg(time, price) AS summary FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= '2026-01-28T00:00:00Z' AND time < '2026-01-29T00:00:00Z' GROUP BY symbol, time_bucket('15 min'::interval, time)) AS t ORDER BY bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "After the first two Wrapped Bitcoin ticks in the snapshot, how long was each wait from the preceding tick, and how much longer or shorter was it than the previous inter-tick wait? List the observations chronologically.",
+      "gold_query": "WITH g AS (SELECT time,extract(epoch FROM time-lag(time) OVER (ORDER BY time)) AS gap_seconds FROM crypto_ticks WHERE symbol='WBTC/USD'),c AS (SELECT time,gap_seconds, gap_seconds-lag(gap_seconds) OVER (ORDER BY time) AS gap_change FROM g) SELECT time,gap_seconds,gap_change FROM c WHERE gap_change IS NOT NULL ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Over the complete Bitcoin record, when did the final price differ from the first, and what were the two endpoints?",
+      "gold_query": "SELECT first(time,time) AS first_tick_time,last(time,time) AS last_tick_time, round(first(price,time)::numeric,2) AS first_price,round(last(price,time)::numeric,2) AS last_price, round((last(price,time)-first(price,time))::numeric,2) AS net_change FROM crypto_ticks WHERE symbol='BTC/USD'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first ten minutes after 9:00 a.m. on January 14, when did each Bitcoin observation after the first occur, and how much did its quoted price rise or fall from the preceding observation? List them chronologically, treating lower-priced observations as earlier when their recorded times coincide, and retaining repeated observations.",
+      "gold_query": "WITH q AS (\n  SELECT time, price,\n         lag(price) OVER (ORDER BY time, price) AS previous_price\n  FROM crypto_ticks\n  WHERE symbol = 'BTC/USD'\n    AND time >= TIMESTAMPTZ '2026-01-14 09:00:00+00'\n    AND time <  TIMESTAMPTZ '2026-01-14 09:10:00+00'\n)\nSELECT time, price - previous_price AS price_move\nFROM q\nWHERE previous_price IS NOT NULL\nORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During January 19, when did Ethereum’s quoted price change by more than five dollars from its preceding observation that day, and what were the new price and signed change? List them chronologically, treating lower-priced observations as earlier when their recorded times coincide, and retaining repeated observations.",
+      "gold_query": "WITH changed AS (SELECT time, price, price - LAG(price) OVER (ORDER BY time, price) AS price_change FROM crypto_ticks WHERE symbol = 'ETH/USD' AND time >= TIMESTAMPTZ '2026-01-19 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-20 00:00:00+00') SELECT time, price, price_change FROM changed WHERE ABS(price_change) > 5 ORDER BY time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between noon and 12:30 on January 14, when did Bitcoin and Ethereum both publish a quote at exactly the same moment?",
+      "gold_query": "SELECT DISTINCT b.time\nFROM crypto_ticks b\nJOIN crypto_ticks e\n  ON e.time = b.time AND e.symbol = 'ETH/USD'\nWHERE b.symbol = 'BTC/USD'\n  AND b.time >= TIMESTAMPTZ '2026-01-14 12:00:00+00'\n  AND b.time <  TIMESTAMPTZ '2026-01-14 12:30:00+00'\nORDER BY b.time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During January 22, at which exactly matched observation times was Tether priced below USD Coin, and what were their quoted prices at those times?",
+      "gold_query": "SELECT DISTINCT tether.time, tether.price AS tether_price, usd_coin.price AS usd_coin_price FROM crypto_ticks tether JOIN crypto_ticks usd_coin ON usd_coin.time = tether.time AND usd_coin.symbol = 'USDC/USD' WHERE tether.symbol = 'USDT/USD' AND tether.time >= TIMESTAMPTZ '2026-01-22 00:00:00+00' AND tether.time < TIMESTAMPTZ '2026-01-23 00:00:00+00' AND tether.price < usd_coin.price ORDER BY tether.time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each asset and calendar day, what were its mean price for that day and its mean price over the complete snapshot, and what was the daily mean divided by the snapshot-wide mean?",
+      "gold_query": "WITH daily AS (SELECT symbol, time_bucket('1 day', time) AS day_start, AVG(price) AS daily_average_price FROM crypto_ticks GROUP BY symbol, day_start), baselines AS (SELECT symbol, AVG(price) AS snapshot_average_price FROM crypto_ticks GROUP BY symbol) SELECT daily.symbol, daily.day_start, daily.daily_average_price, baselines.snapshot_average_price, daily.daily_average_price / NULLIF(baselines.snapshot_average_price,0) AS relative_to_snapshot_mean FROM daily JOIN baselines USING (symbol) ORDER BY daily.symbol, daily.day_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "symbol",
+              "day_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_average_price": "daily_average_price",
+              "snapshot_average_price": "snapshot_average_price",
+              "relative_to_snapshot_mean": "relative_to_snapshot_mean"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which exactly matched quote time were Bitcoin and Wrapped Bitcoin closest in quoted dollar price?",
+      "gold_query": "WITH p AS (SELECT b.time,ABS(b.price-w.price) gap FROM crypto_ticks b JOIN crypto_ticks w ON w.time=b.time AND w.symbol='WBTC/USD' WHERE b.symbol='BTC/USD'),r AS (SELECT *,DENSE_RANK() OVER(ORDER BY gap) position FROM p) SELECT DISTINCT time FROM r WHERE position=1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For Ethereum observations in the five minutes after 11:00 on January 16, when did each observation occur and how far was its price from the opening quote in that period?",
+      "gold_query": "WITH q AS (\n  SELECT time, price,\n         first_value(price) OVER (ORDER BY time) AS opening_price\n  FROM crypto_ticks\n  WHERE symbol = 'ETH/USD'\n    AND time >= TIMESTAMPTZ '2026-01-16 11:00:00+00'\n    AND time <  TIMESTAMPTZ '2026-01-16 11:05:00+00'\n)\nSELECT time, price - opening_price AS move_from_open\nFROM q\nORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 20, when did Bitcoin cross from at or below that day's average price to above it?",
+      "gold_query": "WITH day_stats AS (SELECT AVG(price) AS day_average FROM crypto_ticks WHERE symbol = 'BTC/USD' AND time >= TIMESTAMPTZ '2026-01-20 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-21 00:00:00+00'), ordered AS (SELECT time, price, LAG(price) OVER (ORDER BY time) AS previous_price FROM crypto_ticks WHERE symbol = 'BTC/USD' AND time >= TIMESTAMPTZ '2026-01-20 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-21 00:00:00+00') SELECT ordered.time, ordered.price, day_stats.day_average FROM ordered CROSS JOIN day_stats WHERE ordered.previous_price <= day_stats.day_average AND ordered.price > day_stats.day_average ORDER BY ordered.time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-029",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On January 20, how did Bitcoin and Ethereum prices change from their first to final ticks, in percentage terms?",
+      "gold_query": "SELECT symbol,100*(last(price,time)/first(price,time)-1) AS endpoint_return FROM crypto_ticks WHERE symbol IN ('BTC/USD','ETH/USD') AND time>='2026-01-20' AND time<'2026-01-21' GROUP BY symbol ORDER BY symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "symbol": {
+              "ADA": "ADA/USD",
+              "Cardano USD": "ADA/USD",
+              "Cardano": "ADA/USD",
+              "ATOM": "ATOM/USD",
+              "Cosmos USD": "ATOM/USD",
+              "Cosmos": "ATOM/USD",
+              "AVAX": "AVAX/USD",
+              "Avalanche USD": "AVAX/USD",
+              "Avalanche": "AVAX/USD",
+              "BNB": "BNB/USD",
+              "Binance Coin USD": "BNB/USD",
+              "Binance Coin": "BNB/USD",
+              "BTC": "BTC/USD",
+              "Bitcoin USD": "BTC/USD",
+              "Bitcoin": "BTC/USD",
+              "BUSD": "BUSD/USD",
+              "Binance USD USD": "BUSD/USD",
+              "Binance USD": "BUSD/USD",
+              "CRO": "CRO/USD",
+              "Crypto.com Coin USD": "CRO/USD",
+              "Crypto.com Coin": "CRO/USD",
+              "DAI": "DAI/USD",
+              "Dai USD": "DAI/USD",
+              "Dai": "DAI/USD",
+              "DOGE": "DOGE/USD",
+              "Dogecoin USD": "DOGE/USD",
+              "Dogecoin": "DOGE/USD",
+              "DOT": "DOT/USD",
+              "Polkadot USD": "DOT/USD",
+              "Polkadot": "DOT/USD",
+              "ETH": "ETH/USD",
+              "Ethereum USD": "ETH/USD",
+              "Ethereum": "ETH/USD",
+              "HEX": "HEX/USD",
+              "HEX USD": "HEX/USD",
+              "LINK": "LINK/USD",
+              "Chainlink USD": "LINK/USD",
+              "Chainlink": "LINK/USD",
+              "LTC": "LTC/USD",
+              "Litecoin USD": "LTC/USD",
+              "Litecoin": "LTC/USD",
+              "LUNA1": "LUNA1/USD",
+              "Terra USD": "LUNA1/USD",
+              "Terra": "LUNA1/USD",
+              "MATIC": "MATIC/USD",
+              "Polygon USD": "MATIC/USD",
+              "Polygon": "MATIC/USD",
+              "NEAR": "NEAR/USD",
+              "NEAR Protocol USD": "NEAR/USD",
+              "NEAR Protocol": "NEAR/USD",
+              "SHIB": "SHIB/USD",
+              "SHIBA INU USD": "SHIB/USD",
+              "SHIBA INU": "SHIB/USD",
+              "SOL": "SOL/USD",
+              "Solana USD": "SOL/USD",
+              "Solana": "SOL/USD",
+              "UNI1": "UNI1/USD",
+              "Uniswap USD": "UNI1/USD",
+              "Uniswap": "UNI1/USD",
+              "USDC": "USDC/USD",
+              "USD Coin USD": "USDC/USD",
+              "USD Coin": "USDC/USD",
+              "USDT": "USDT/USD",
+              "Tether USD": "USDT/USD",
+              "Tether": "USDT/USD",
+              "UST": "UST/USD",
+              "TerraUSD USD": "UST/USD",
+              "TerraUSD": "UST/USD",
+              "WBTC": "WBTC/USD",
+              "Wrapped Bitcoin USD": "WBTC/USD",
+              "Wrapped Bitcoin": "WBTC/USD",
+              "XRP": "XRP/USD",
+              "XRP USD": "XRP/USD"
+            }
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "symbol"
+            ],
+            "value_columns": {
+              "endpoint_return": "{field}"
+            },
+            "fields": {
+              "BTC/USD": "bitcoin",
+              "ETH/USD": "ethereum"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each half-hour interval on January 23, when did it begin and end, what were Solana's opening and closing quoted prices, and did it finish higher, lower, or unchanged? List the intervals chronologically.",
+      "gold_query": "SELECT time_bucket('30 minutes', time) AS interval_start, time_bucket('30 minutes', time) + INTERVAL '30 minutes' AS interval_end, first(price,time) AS opening_price, last(price,time) AS closing_price, CASE WHEN last(price,time) > first(price,time) THEN 'finished higher' WHEN last(price,time) < first(price,time) THEN 'finished lower' ELSE 'unchanged' END AS direction FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= TIMESTAMPTZ '2026-01-23 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-24 00:00:00+00' GROUP BY interval_start ORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "interval_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "direction": {
+              "higher": "finished higher",
+              "lower": "finished lower"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "interval_start",
+              "interval_end",
+              "direction"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "opening_price": "opening_price",
+              "closing_price": "closing_price"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 24, when did Cardano experience its largest price drop between consecutive observations that day, and what were the new price and signed change? Treat lower-priced observations as earlier when their recorded times coincide, retain repeated observations, and include all ties for the largest drop.",
+      "gold_query": "WITH changed AS (SELECT time, price, price - LAG(price) OVER (ORDER BY time, price) AS price_change FROM crypto_ticks WHERE symbol = 'ADA/USD' AND time >= TIMESTAMPTZ '2026-01-24 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-25 00:00:00+00'), ranked AS (SELECT *, DENSE_RANK() OVER (ORDER BY price_change) AS drop_rank FROM changed WHERE price_change IS NOT NULL) SELECT time, price, price_change FROM ranked WHERE drop_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each asset on each day after its first represented day, what was its day-over-day return based on daily mean prices, and how far above or below the cross-asset average return for that day was it?",
+      "gold_query": "WITH daily AS (SELECT symbol, time_bucket('1 day', time) AS day_start, AVG(price) AS average_price FROM crypto_ticks GROUP BY symbol, day_start), changed AS (SELECT *, average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY day_start),0) - 1 AS daily_return FROM daily), compared AS (SELECT *, AVG(daily_return) OVER (PARTITION BY day_start) AS cross_asset_average_return FROM changed WHERE daily_return IS NOT NULL) SELECT symbol, day_start, daily_return, daily_return - cross_asset_average_return AS return_deviation FROM compared ORDER BY day_start, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "symbol",
+              "day_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_return": "daily_return",
+              "return_deviation": "return_deviation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each asset on each day after its first day with activity, how many price events did it record, what share of that day's events did those represent, and how much did that share change from the previous day on which the asset had activity?",
+      "gold_query": "WITH daily_counts AS (SELECT symbol, time_bucket('1 day', time) AS day_start, COUNT(*) AS tick_count FROM crypto_ticks GROUP BY symbol, day_start), shares AS (SELECT *, tick_count::numeric / SUM(tick_count) OVER (PARTITION BY day_start) AS daily_tick_share FROM daily_counts), changed AS (SELECT *, daily_tick_share - LAG(daily_tick_share) OVER (PARTITION BY symbol ORDER BY day_start) AS share_change FROM shares) SELECT symbol, day_start, tick_count, daily_tick_share, share_change FROM changed WHERE share_change IS NOT NULL ORDER BY day_start, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "symbol",
+              "day_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "tick_count": "tick_count",
+              "daily_tick_share": "daily_tick_share",
+              "share_change": "share_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each asset and six-hour interval after its first interval with activity, what was its quoted-price range, how much did that range change from its preceding active interval, and what was the ratio of its range to the cross-asset average range in the current interval?",
+      "gold_query": "WITH intervals AS (SELECT symbol, time_bucket('6 hours', time) AS interval_start, MAX(price) - MIN(price) AS price_range FROM crypto_ticks GROUP BY symbol, interval_start), changed AS (SELECT *, price_range - LAG(price_range) OVER (PARTITION BY symbol ORDER BY interval_start) AS range_change FROM intervals), compared AS (SELECT *, AVG(price_range) OVER (PARTITION BY interval_start) AS cross_asset_average_range FROM changed) SELECT symbol, interval_start, price_range, range_change, price_range / NULLIF(cross_asset_average_range,0) AS relative_range FROM compared WHERE range_change IS NOT NULL ORDER BY interval_start, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "symbol",
+              "interval_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "price_range": "price_range",
+              "range_change": "range_change",
+              "relative_range": "relative_range"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each half-hour interval on January 20 after the first, what were Bitcoin's and Ethereum's returns from their respective preceding half-hour mean prices, and what was the Bitcoin return minus the Ethereum return? List the intervals chronologically.",
+      "gold_query": "WITH means AS (SELECT symbol, time_bucket('30 minutes', time) AS interval_start, AVG(price) AS average_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','ETH/USD') AND time >= TIMESTAMPTZ '2026-01-20 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-21 00:00:00+00' GROUP BY symbol, interval_start), returns AS (SELECT *, average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY interval_start),0) - 1 AS interval_return FROM means), paired AS (SELECT b.interval_start, b.interval_return AS bitcoin_return, e.interval_return AS ethereum_return FROM returns b JOIN returns e USING (interval_start) WHERE b.symbol = 'BTC/USD' AND e.symbol = 'ETH/USD') SELECT interval_start, bitcoin_return, ethereum_return, bitcoin_return - ethereum_return AS return_gap FROM paired WHERE bitcoin_return IS NOT NULL AND ethereum_return IS NOT NULL ORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "interval_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "interval_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "bitcoin_return": "bitcoin_return",
+              "ethereum_return": "ethereum_return",
+              "return_gap": "return_gap"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What database data type does the catalog report for quoted prices, and for each hour on January 21, what were Bitcoin's and Ethereum's average prices and the ratio of Bitcoin's average to Ethereum's?",
+      "gold_query": "WITH catalog AS (SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'crypto_ticks' AND column_name = 'price'), hourly AS (SELECT symbol, time_bucket('1 hour', time) AS hour_start, AVG(price) AS average_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','ETH/USD') AND time >= TIMESTAMPTZ '2026-01-21 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-22 00:00:00+00' GROUP BY symbol, hour_start), paired AS (SELECT b.hour_start, b.average_price AS bitcoin_average, e.average_price AS ethereum_average FROM hourly b JOIN hourly e USING (hour_start) WHERE b.symbol = 'BTC/USD' AND e.symbol = 'ETH/USD') SELECT catalog.data_type, paired.hour_start, paired.bitcoin_average, paired.ethereum_average, paired.bitcoin_average / NULLIF(paired.ethereum_average,0) AS price_ratio FROM catalog CROSS JOIN paired ORDER BY paired.hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "data_type",
+              "hour_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "bitcoin_average": "bitcoin_average",
+              "ethereum_average": "ethereum_average",
+              "price_ratio": "price_ratio"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each ten-minute interval on January 14, which of Bitcoin or Wrapped Bitcoin posted the first quote, and when?",
+      "gold_query": "WITH first_quotes AS (\n  SELECT time_bucket(INTERVAL '10 minutes', time) AS interval_start,\n         symbol, min(time) AS first_quote_time\n  FROM crypto_ticks\n  WHERE symbol IN ('BTC/USD', 'WBTC/USD')\n    AND time >= TIMESTAMPTZ '2026-01-14 00:00:00+00'\n    AND time <  TIMESTAMPTZ '2026-01-15 00:00:00+00'\n  GROUP BY interval_start, symbol\n), ranked AS (\n  SELECT *, dense_rank() OVER (\n           PARTITION BY interval_start\n           ORDER BY first_quote_time) AS position\n  FROM first_quotes\n)\nSELECT interval_start, symbol, first_quote_time\nFROM ranked\nWHERE position = 1\nORDER BY interval_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "symbol": {
+              "ADA": "ADA/USD",
+              "Cardano USD": "ADA/USD",
+              "Cardano": "ADA/USD",
+              "ATOM": "ATOM/USD",
+              "Cosmos USD": "ATOM/USD",
+              "Cosmos": "ATOM/USD",
+              "AVAX": "AVAX/USD",
+              "Avalanche USD": "AVAX/USD",
+              "Avalanche": "AVAX/USD",
+              "BNB": "BNB/USD",
+              "Binance Coin USD": "BNB/USD",
+              "Binance Coin": "BNB/USD",
+              "BTC": "BTC/USD",
+              "Bitcoin USD": "BTC/USD",
+              "Bitcoin": "BTC/USD",
+              "BUSD": "BUSD/USD",
+              "Binance USD USD": "BUSD/USD",
+              "Binance USD": "BUSD/USD",
+              "CRO": "CRO/USD",
+              "Crypto.com Coin USD": "CRO/USD",
+              "Crypto.com Coin": "CRO/USD",
+              "DAI": "DAI/USD",
+              "Dai USD": "DAI/USD",
+              "Dai": "DAI/USD",
+              "DOGE": "DOGE/USD",
+              "Dogecoin USD": "DOGE/USD",
+              "Dogecoin": "DOGE/USD",
+              "DOT": "DOT/USD",
+              "Polkadot USD": "DOT/USD",
+              "Polkadot": "DOT/USD",
+              "ETH": "ETH/USD",
+              "Ethereum USD": "ETH/USD",
+              "Ethereum": "ETH/USD",
+              "HEX": "HEX/USD",
+              "HEX USD": "HEX/USD",
+              "LINK": "LINK/USD",
+              "Chainlink USD": "LINK/USD",
+              "Chainlink": "LINK/USD",
+              "LTC": "LTC/USD",
+              "Litecoin USD": "LTC/USD",
+              "Litecoin": "LTC/USD",
+              "LUNA1": "LUNA1/USD",
+              "Terra USD": "LUNA1/USD",
+              "Terra": "LUNA1/USD",
+              "MATIC": "MATIC/USD",
+              "Polygon USD": "MATIC/USD",
+              "Polygon": "MATIC/USD",
+              "NEAR": "NEAR/USD",
+              "NEAR Protocol USD": "NEAR/USD",
+              "NEAR Protocol": "NEAR/USD",
+              "SHIB": "SHIB/USD",
+              "SHIBA INU USD": "SHIB/USD",
+              "SHIBA INU": "SHIB/USD",
+              "SOL": "SOL/USD",
+              "Solana USD": "SOL/USD",
+              "Solana": "SOL/USD",
+              "UNI1": "UNI1/USD",
+              "Uniswap USD": "UNI1/USD",
+              "Uniswap": "UNI1/USD",
+              "USDC": "USDC/USD",
+              "USD Coin USD": "USDC/USD",
+              "USD Coin": "USDC/USD",
+              "USDT": "USDT/USD",
+              "Tether USD": "USDT/USD",
+              "Tether": "USDT/USD",
+              "UST": "UST/USD",
+              "TerraUSD USD": "UST/USD",
+              "TerraUSD": "UST/USD",
+              "WBTC": "WBTC/USD",
+              "Wrapped Bitcoin USD": "WBTC/USD",
+              "Wrapped Bitcoin": "WBTC/USD",
+              "XRP": "XRP/USD",
+              "XRP USD": "XRP/USD"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between January 15 and January 25, what were the last two calendar days on which both Dai and Solana supplied cumulative daily-volume readings?",
+      "gold_query": "WITH dai_days AS (SELECT DISTINCT time_bucket('1 day', time) AS day_start FROM crypto_ticks WHERE symbol = 'DAI/USD' AND time >= TIMESTAMPTZ '2026-01-15 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-26 00:00:00+00' AND day_volume IS NOT NULL), solana_days AS (SELECT DISTINCT time_bucket('1 day', time) AS day_start FROM crypto_ticks WHERE symbol = 'SOL/USD' AND time >= TIMESTAMPTZ '2026-01-15 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-26 00:00:00+00' AND day_volume IS NOT NULL) SELECT dai_days.day_start FROM dai_days JOIN solana_days USING (day_start) ORDER BY day_start DESC LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the assets rank, from largest to smallest, by their greatest absolute day-over-day return based on daily mean prices across the snapshot?",
+      "gold_query": "WITH daily AS (SELECT symbol, time_bucket('1 day', time) AS day_start, AVG(price) AS average_price FROM crypto_ticks GROUP BY symbol, day_start), changed AS (SELECT *, average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY day_start),0) - 1 AS daily_return FROM daily), extremes AS (SELECT symbol, MAX(ABS(daily_return)) AS largest_absolute_return FROM changed GROUP BY symbol) SELECT symbol, largest_absolute_return, DENSE_RANK() OVER (ORDER BY largest_absolute_return DESC) AS return_rank FROM extremes ORDER BY return_rank, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_absolute_return",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the assets rank by the change in their share of daily event activity from their first represented day to their last?",
+      "gold_query": "WITH daily_counts AS (SELECT symbol, time_bucket('1 day', time) AS day_start, COUNT(*) AS tick_count FROM crypto_ticks GROUP BY symbol, day_start), shares AS (SELECT *, tick_count::numeric / SUM(tick_count) OVER (PARTITION BY day_start) AS activity_share, ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY day_start) AS first_position, ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY day_start DESC) AS last_position FROM daily_counts), endpoints AS (SELECT symbol, MAX(activity_share) FILTER (WHERE first_position = 1) AS first_share, MAX(activity_share) FILTER (WHERE last_position = 1) AS last_share FROM shares GROUP BY symbol), changed AS (SELECT *, last_share - first_share AS share_change FROM endpoints) SELECT symbol, first_share, last_share, share_change, DENSE_RANK() OVER (ORDER BY share_change DESC) AS gain_rank FROM changed ORDER BY gain_rank, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "gain_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each hour on January 28 after the first, by how much did the Bitcoin-minus-Wrapped-Bitcoin difference between their hourly mean prices change from the preceding hour? List the hours chronologically.",
+      "gold_query": "WITH b AS (SELECT time_bucket(INTERVAL '1 hour', time) AS period_start, symbol, avg(price) AS mean_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','WBTC/USD') AND time >= TIMESTAMPTZ '2026-01-28 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-29 00:00:00+00' GROUP BY time_bucket(INTERVAL '1 hour', time), symbol), g AS (SELECT btc.period_start, btc.mean_price - wbtc.mean_price AS price_gap FROM b btc JOIN b wbtc ON wbtc.period_start = btc.period_start WHERE btc.symbol = 'BTC/USD' AND wbtc.symbol = 'WBTC/USD'), d AS (SELECT period_start, price_gap - lag(price_gap) OVER (ORDER BY period_start) AS gap_change FROM g) SELECT period_start, gap_change FROM d WHERE gap_change IS NOT NULL ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "period_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 20, at which 15-minute boundaries did Bitcoin and Ethereum's mean prices move in opposite directions?",
+      "gold_query": "WITH means AS (SELECT symbol, time_bucket('15 minutes', time) AS interval_start, AVG(price) AS average_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','ETH/USD') AND time >= TIMESTAMPTZ '2026-01-20 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-21 00:00:00+00' GROUP BY symbol, interval_start), changed AS (SELECT *, average_price - LAG(average_price) OVER (PARTITION BY symbol ORDER BY interval_start) AS price_change FROM means), paired AS (SELECT b.interval_start, b.price_change AS bitcoin_change, e.price_change AS ethereum_change FROM changed b JOIN changed e USING (interval_start) WHERE b.symbol = 'BTC/USD' AND e.symbol = 'ETH/USD') SELECT interval_start, bitcoin_change, ethereum_change FROM paired WHERE bitcoin_change * ethereum_change < 0 ORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From January 18 through January 22, when did the hourly gap between Dai and Tether's average distances from one dollar widen from the preceding hour?",
+      "gold_query": "WITH hourly AS (SELECT symbol, time_bucket('1 hour', time) AS hour_start, AVG(ABS(price - 1)) AS average_distance FROM crypto_ticks WHERE symbol IN ('DAI/USD','USDT/USD') AND time >= TIMESTAMPTZ '2026-01-18 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-23 00:00:00+00' GROUP BY symbol, hour_start), paired AS (SELECT d.hour_start, d.average_distance AS dai_distance, t.average_distance AS tether_distance, ABS(d.average_distance - t.average_distance) AS distance_gap FROM hourly d JOIN hourly t USING (hour_start) WHERE d.symbol = 'DAI/USD' AND t.symbol = 'USDT/USD'), changed AS (SELECT *, distance_gap - LAG(distance_gap) OVER (ORDER BY hour_start) AS gap_change FROM paired) SELECT hour_start FROM changed WHERE gap_change > 0 ORDER BY hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 6:00 and 7:00 a.m. on January 17, which six Bitcoin or Wrapped Bitcoin one-minute intervals had the highest average quoted prices? For each, give the asset, interval start, quote count, average price, lowest price, and highest price, with the highest averages first.",
+      "gold_query": "WITH b AS (SELECT time_bucket('1 minute',time) window_start,symbol,COUNT(*) tick_count,AVG(price) mean_price,MIN(price) low_price,MAX(price) high_price,FIRST(price,time) opening_price,LAST(price,time) closing_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','WBTC/USD') AND time >= '2026-01-17T06:00:00Z' AND time < '2026-01-17T07:00:00Z' GROUP BY window_start,symbol) SELECT window_start,symbol,tick_count,mean_price,low_price,high_price FROM b ORDER BY mean_price DESC NULLS LAST LIMIT 6;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_price",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start",
+              "symbol"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "tick_count": "tick_count",
+              "mean_price": "mean_price",
+              "low_price": "low_price",
+              "high_price": "high_price"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 28, which three-hour interval had the largest difference between the average prices of USD Coin and Tether?",
+      "gold_query": "WITH b AS (SELECT time_bucket(INTERVAL '3 hours',time) AS period_start,symbol,avg(price) AS mean_price FROM crypto_ticks WHERE symbol IN ('USDC/USD','USDT/USD') AND time>=TIMESTAMPTZ '2026-01-28 00:00:00+00' AND time<TIMESTAMPTZ '2026-01-29 00:00:00+00' GROUP BY time_bucket(INTERVAL '3 hours',time),symbol) SELECT u.period_start,u.mean_price-t.mean_price AS stablecoin_gap FROM b u JOIN b t ON t.period_start=u.period_start WHERE u.symbol='USDC/USD' AND t.symbol='USDT/USD' ORDER BY abs(u.mean_price-t.mean_price) DESC,u.period_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 00:00–01:00 UTC on 13 January, compare 15-minute summaries for SOL/USD and AVAX/USD; return UTC window start, physical chunk relation, symbol, display name, count, and mean USD price.",
+      "gold_query": "SELECT time_bucket('15 minutes',t.time) window_start,t.tableoid::regclass physical_chunk,t.symbol,a.name,COUNT(*) tick_count,AVG(t.price) mean_price FROM crypto_ticks t JOIN crypto_assets a USING(symbol) WHERE t.symbol IN ('SOL/USD','AVAX/USD') AND t.time >= '2026-01-13T00:00:00Z' AND t.time < '2026-01-13T01:00:00Z' GROUP BY window_start,physical_chunk,t.symbol,a.name ORDER BY window_start,t.symbol,physical_chunk;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start",
+              "physical_chunk",
+              "symbol",
+              "name"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "tick_count": "tick_count",
+              "mean_price": "mean_price"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 25, which hours had source volume values for both cataloged Ethereum and Solana, and how many were reported?",
+      "gold_query": "SELECT time_bucket('1 hour',t.time) AS h, count(t.day_volume) FILTER (WHERE a.symbol='ETH/USD') AS ethereum_volume_values, count(t.day_volume) FILTER (WHERE a.symbol='SOL/USD') AS solana_volume_values FROM crypto_ticks t JOIN crypto_assets a USING(symbol) WHERE t.time>='2026-01-25' AND t.time<'2026-01-26' AND a.symbol IN ('ETH/USD','SOL/USD') GROUP BY h HAVING count(t.day_volume) FILTER (WHERE a.symbol='ETH/USD')>0 AND count(t.day_volume) FILTER (WHERE a.symbol='SOL/USD')>0 ORDER BY h",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "h"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "ethereum_volume_values": "ethereum_volume_values",
+              "solana_volume_values": "solana_volume_values"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 24, when did the simultaneous Dai-versus-USD-Coin price gap change the most from the prior matched quote?",
+      "gold_query": "WITH p AS (SELECT d.time,d.price-u.price AS gap FROM crypto_ticks d JOIN crypto_ticks u ON u.time=d.time WHERE d.symbol='DAI/USD' AND u.symbol='USDC/USD' AND d.time>='2026-01-24' AND d.time<'2026-01-25'),c AS (SELECT time,gap-lag(gap) OVER (ORDER BY time) AS ch FROM p) SELECT time FROM c WHERE ch IS NOT NULL ORDER BY abs(ch) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 20, when did Dai and USD Coin have the greatest difference in their one-tick price changes?",
+      "gold_query": "WITH p AS (SELECT d.time,d.price AS dp,u.price AS up FROM crypto_ticks d JOIN crypto_ticks u ON u.time=d.time WHERE d.symbol='DAI/USD' AND u.symbol='USDC/USD' AND d.time>='2026-01-20' AND d.time<'2026-01-21'),c AS (SELECT time,(dp-lag(dp) OVER (ORDER BY time))-(up-lag(up) OVER (ORDER BY time)) AS change_gap FROM p) SELECT time FROM c WHERE change_gap IS NOT NULL ORDER BY abs(change_gap) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among catalog assets trading on January 20, which had the largest first-to-last percentage decline?",
+      "gold_query": "SELECT a.name FROM crypto_assets a JOIN crypto_ticks t USING(symbol) WHERE t.time>='2026-01-20' AND t.time<'2026-01-21' GROUP BY a.symbol,a.name HAVING last(t.price,t.time)<first(t.price,t.time) ORDER BY 100*(last(t.price,t.time)/first(t.price,t.time)-1) FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Compare catalog and tick coverage for USDT/USD and USDC/USD, ranking entries in asc coverage-duration order and returning display name, tick count, first and last event times, and coverage seconds.",
+      "gold_query": "SELECT a.symbol,a.name,COUNT(t.*) tick_count,MIN(t.time) first_tick,MAX(t.time) last_tick,EXTRACT(EPOCH FROM MAX(t.time)-MIN(t.time)) coverage_seconds FROM crypto_assets a LEFT JOIN crypto_ticks t USING(symbol) WHERE a.symbol IN ('USDT/USD','USDC/USD') GROUP BY a.symbol,a.name ORDER BY coverage_seconds ASC NULLS LAST LIMIT 6;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "coverage_seconds",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "symbol",
+              "name"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "tick_count": "tick_count",
+              "first_tick": "first_tick",
+              "last_tick": "last_tick",
+              "coverage_seconds": "coverage_seconds"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the morning of January 29, which of Dai, Tether, and USD Coin had its latest dollar-peg deviation largest in absolute basis points, and when was that quote observed?",
+      "gold_query": "WITH latest AS (SELECT symbol, time, price, ROW_NUMBER() OVER (PARTITION BY symbol ORDER BY time DESC) AS recency FROM crypto_ticks WHERE symbol IN ('DAI/USD','USDT/USD','USDC/USD') AND time >= TIMESTAMPTZ '2026-01-29 00:00:00+00' AND time < TIMESTAMPTZ '2026-01-29 12:00:00+00'), deviations AS (SELECT symbol, time, price, 10000.0 * (price - 1) AS peg_deviation_basis_points FROM latest WHERE recency = 1), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(peg_deviation_basis_points) DESC, symbol) AS deviation_rank FROM deviations) SELECT symbol, time, price, peg_deviation_basis_points FROM ranked WHERE deviation_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On which calendar day did the cross-asset dispersion of daily mean-price returns increase the most from the preceding day?",
+      "gold_query": "WITH daily AS (SELECT symbol, time_bucket('1 day', time) AS day_start, AVG(price) AS average_price FROM crypto_ticks GROUP BY symbol, day_start), returns AS (SELECT *, average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY day_start),0) - 1 AS daily_return FROM daily), dispersions AS (SELECT day_start, STDDEV_SAMP(daily_return) AS return_dispersion FROM returns WHERE daily_return IS NOT NULL GROUP BY day_start), changed AS (SELECT *, return_dispersion - LAG(return_dispersion) OVER (ORDER BY day_start) AS dispersion_change FROM dispersions), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY dispersion_change DESC, day_start) AS increase_rank FROM changed WHERE dispersion_change IS NOT NULL) SELECT day_start, return_dispersion, dispersion_change FROM ranked WHERE increase_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For the cryptocurrency tick hypertable, what catalog metadata identifies its schema, name, time-partitioning column, and number of chunks, and on which calendar day or days was the absolute day-over-day change in the number of assets with tick activity largest? For each tied day, give the active-asset count and its signed change from the preceding day.",
+      "gold_query": "WITH storage AS (SELECT hypertable_schema, hypertable_name, primary_dimension, num_chunks FROM timescaledb_information.hypertables WHERE hypertable_schema = 'public' AND hypertable_name = 'crypto_ticks'), daily AS (SELECT time_bucket('1 day', time) AS day_start, COUNT(DISTINCT symbol) AS active_assets FROM crypto_ticks GROUP BY day_start), changed AS (SELECT *, active_assets - LAG(active_assets) OVER (ORDER BY day_start) AS asset_count_change FROM daily), ranked AS (SELECT *, DENSE_RANK() OVER (ORDER BY ABS(asset_count_change) DESC) AS change_rank FROM changed WHERE asset_count_change IS NOT NULL) SELECT storage.hypertable_schema, storage.hypertable_name, storage.primary_dimension, storage.num_chunks, ranked.day_start, ranked.active_assets, ranked.asset_count_change FROM storage CROSS JOIN ranked WHERE ranked.change_rank = 1 ORDER BY ranked.day_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hypertable_schema",
+              "hypertable_name",
+              "primary_dimension",
+              "num_chunks",
+              "day_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "active_assets": "active_assets",
+              "asset_count_change": "asset_count_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which day had the largest day-over-day change in Tether’s closing-price distance from one dollar, and what was the signed change in basis points? Use the lowest price when several observations share the day’s latest recorded time, and include all tied days.",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',time) AS day_start,10000*abs((array_agg(price ORDER BY time DESC,price ASC))[1]-1) AS depeg_bps FROM crypto_ticks WHERE symbol='USDT/USD' GROUP BY 1), c AS (SELECT day_start,depeg_bps-lag(depeg_bps) OVER(ORDER BY day_start) AS ch FROM d) SELECT day_start,ch AS depeg_change_bps FROM c WHERE ch IS NOT NULL ORDER BY abs(ch) DESC FETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the assets rank by the volatility of their hourly continuously compounded returns over the snapshot?",
+      "gold_query": "WITH hourly AS (SELECT symbol, time_bucket('1 hour', time) AS hour_start, AVG(price) AS average_price FROM crypto_ticks GROUP BY symbol, hour_start), returns AS (SELECT symbol, hour_start, LN(average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY hour_start),0)) AS log_return FROM hourly), volatility AS (SELECT symbol, STDDEV_SAMP(log_return) AS hourly_log_return_volatility FROM returns WHERE log_return IS NOT NULL GROUP BY symbol) SELECT symbol, hourly_log_return_volatility, DENSE_RANK() OVER (ORDER BY hourly_log_return_volatility DESC) AS volatility_rank FROM volatility ORDER BY volatility_rank, symbol;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "volatility_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On January 27, which three-hour interval had the greatest decline in the average Bitcoin-versus-Wrapped-Bitcoin price gap?",
+      "gold_query": "WITH b AS (SELECT time_bucket(INTERVAL '3 hours',time) AS period_start,symbol,avg(price) AS mean_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','WBTC/USD') AND time>=TIMESTAMPTZ '2026-01-27 00:00:00+00' AND time<TIMESTAMPTZ '2026-01-28 00:00:00+00' GROUP BY time_bucket(INTERVAL '3 hours',time),symbol), g AS (SELECT btc.period_start,abs(btc.mean_price-wbtc.mean_price) AS price_gap FROM b btc JOIN b wbtc ON wbtc.period_start=btc.period_start WHERE btc.symbol='BTC/USD' AND wbtc.symbol='WBTC/USD'), d AS (SELECT period_start,price_gap-lag(price_gap) OVER (ORDER BY period_start) AS gap_change FROM g) SELECT period_start,gap_change FROM d WHERE gap_change IS NOT NULL ORDER BY gap_change,period_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 26, which five asset half-hours had the largest change in average time between quotes from the preceding half-hour?",
+      "gold_query": "WITH gaps AS (\n  SELECT symbol, time,\n         extract(epoch FROM time - lag(time) OVER (\n           PARTITION BY symbol ORDER BY time)) AS gap_seconds\n  FROM crypto_ticks\n  WHERE time >= TIMESTAMPTZ '2026-01-26 00:00:00+00'\n    AND time <  TIMESTAMPTZ '2026-01-27 00:00:00+00'\n), half_hours AS (\n  SELECT symbol, time_bucket(INTERVAL '30 minutes', time) AS interval_start,\n         avg(gap_seconds) AS average_gap_seconds\n  FROM gaps\n  WHERE gap_seconds IS NOT NULL\n  GROUP BY symbol, interval_start\n), changes AS (\n  SELECT symbol, interval_start, average_gap_seconds,\n         average_gap_seconds - lag(average_gap_seconds) OVER (\n           PARTITION BY symbol ORDER BY interval_start) AS gap_change_seconds\n  FROM half_hours\n)\nSELECT symbol, interval_start, average_gap_seconds, gap_change_seconds\nFROM changes\nWHERE gap_change_seconds IS NOT NULL\nORDER BY abs(gap_change_seconds) DESC, symbol, interval_start\nLIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_crypto_ticks-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 9,
+      "author": "hybrid",
+      "question": "Using the hypertable catalog, report the cryptocurrency tick hypertable’s schema, name, dimension count, and chunk count. Which hour on January 20 had the largest absolute change from the previous hour in the Bitcoin-minus-Ethereum return gap, calculated from hour-over-hour returns in hourly mean prices? Include both returns, their signed gap, and the signed change in that gap.",
+      "gold_query": "WITH storage AS (SELECT hypertable_schema, hypertable_name, num_dimensions, num_chunks FROM timescaledb_information.hypertables WHERE hypertable_schema = 'public' AND hypertable_name = 'crypto_ticks'), hourly AS (SELECT symbol, time_bucket('1 hour', time) AS hour_start, AVG(price) AS average_price FROM crypto_ticks WHERE symbol IN ('BTC/USD','ETH/USD') AND time >= TIMESTAMPTZ '2026-01-19 22:00:00+00' AND time < TIMESTAMPTZ '2026-01-21 00:00:00+00' GROUP BY symbol, hour_start), returns AS (SELECT *, average_price / NULLIF(LAG(average_price) OVER (PARTITION BY symbol ORDER BY hour_start),0) - 1 AS hourly_return FROM hourly), paired AS (SELECT b.hour_start, b.hourly_return AS bitcoin_return, e.hourly_return AS ethereum_return, b.hourly_return - e.hourly_return AS return_gap FROM returns b JOIN returns e USING (hour_start) WHERE b.symbol = 'BTC/USD' AND e.symbol = 'ETH/USD'), changed AS (SELECT *, return_gap - LAG(return_gap) OVER (ORDER BY hour_start) AS gap_change FROM paired), ranked AS (SELECT *, DENSE_RANK() OVER (ORDER BY ABS(gap_change) DESC) AS change_rank FROM changed WHERE gap_change IS NOT NULL AND hour_start >= TIMESTAMPTZ '2026-01-20 00:00:00+00') SELECT storage.hypertable_schema, storage.hypertable_name, storage.num_dimensions, storage.num_chunks, ranked.hour_start, ranked.bitcoin_return, ranked.ethereum_return, ranked.return_gap, ranked.gap_change FROM storage CROSS JOIN ranked WHERE ranked.change_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hypertable_schema",
+              "hypertable_name",
+              "num_dimensions",
+              "num_chunks",
+              "hour_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "bitcoin_return": "bitcoin_return",
+              "ethereum_return": "ethereum_return",
+              "return_gap": "return_gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    }
+  ]
+}

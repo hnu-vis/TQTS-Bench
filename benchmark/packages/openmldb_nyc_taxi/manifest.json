@@ -1,0 +1,196 @@
+{
+  "package": {
+    "id": "openmldb_nyc_taxi",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "OpenMLDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "OpenMLDB NYC taxi trip duration",
+      "description": "The complete 2016 NYC Taxi Trip Duration competition training set stored as one OpenMLDB table. Source-local New York wall-clock timestamps are calendar-preserved on the benchmark's UTC query axis rather than converted into true UTC instants.",
+      "engine": {
+        "name": "openmldb",
+        "version": "0.9.2"
+      },
+      "query_language": "OpenMLDB SQL: OpenMLDB's SQL dialect in standalone Online execute mode over the declared physical tables. Compare a TIMESTAMP column to epoch milliseconds with timestamp(<milliseconds>); OpenMLDB does not implicitly cast an integer predicate to TIMESTAMP. This execute mode does not support ORDER BY (SORT_BY), so omit ORDER BY even when presenting grouped results. The stored calendar axis is UTC, so use UTC calendar boundaries when converting the requested source-local dates to epoch milliseconds.",
+      "time": {
+        "current_time": "2016-07-01T23:02:04Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2016-01-01T00:00:17Z",
+            "end": "2016-07-01T23:02:03Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "taxi_trips",
+          "description": "Each row is one trip from the complete Kaggle NYC Taxi Trip Duration training set used by the official OpenMLDB use case. The table exposes identifiers, provider, pickup/drop-off calendar times and coordinates, passenger count, store-and-forward state, and the observed trip-duration target.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "id",
+              "type": "STRING",
+              "role": "technical",
+              "description": "Unique competition identifier for the trip, retained as a string and used as the key of the OpenMLDB timestamp index.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^id[0-9]+$",
+                "description": "The literal prefix `id` followed by decimal digits; all 1,458,644 selected source values are unique."
+              }
+            },
+            {
+              "name": "vendor_id",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Code for the taxi technology provider that supplied the trip record.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Creative Mobile Technologies, LLC."
+                  },
+                  {
+                    "value": 2,
+                    "description": "VeriFone Inc."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "pickup_datetime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "New York City local date and time when the taxi meter was engaged. The loader preserves the source wall-clock calendar fields as UTC epoch milliseconds without applying an America/New_York offset.",
+              "nullable": true
+            },
+            {
+              "name": "dropoff_datetime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "New York City local date and time when the taxi meter was disengaged. The loader preserves the source wall-clock calendar fields as UTC epoch milliseconds without applying an America/New_York offset.",
+              "nullable": true
+            },
+            {
+              "name": "passenger_count",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of passengers in the vehicle, entered by the driver.",
+              "nullable": true,
+              "unit": "passengers"
+            },
+            {
+              "name": "pickup_longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Longitude recorded for the location where the taxi meter was engaged; the raw competition values are retained without geographic outlier correction.",
+              "nullable": true,
+              "unit": "degrees"
+            },
+            {
+              "name": "pickup_latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Latitude recorded for the location where the taxi meter was engaged; the raw competition values are retained without geographic outlier correction.",
+              "nullable": true,
+              "unit": "degrees"
+            },
+            {
+              "name": "dropoff_longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Longitude recorded for the location where the taxi meter was disengaged; the raw competition values are retained without geographic outlier correction.",
+              "nullable": true,
+              "unit": "degrees"
+            },
+            {
+              "name": "dropoff_latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Latitude recorded for the location where the taxi meter was disengaged; the raw competition values are retained without geographic outlier correction.",
+              "nullable": true,
+              "unit": "degrees"
+            },
+            {
+              "name": "store_and_fwd_flag",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Whether the trip record was held in vehicle memory before transmission because the vehicle lacked a server connection.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "N",
+                    "description": "The trip record was not held in vehicle memory before transmission."
+                  },
+                  {
+                    "value": "Y",
+                    "description": "The trip record was stored in vehicle memory and forwarded when a connection became available."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "trip_duration",
+              "type": "INT",
+              "role": "measure",
+              "description": "Elapsed duration from pickup to drop-off; this is the target variable of the source competition.",
+              "nullable": true,
+              "unit": "seconds"
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "id",
+                "pickup_datetime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "pickup_datetime"
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "OpenMLDB NYC Taxi Trip Duration use case",
+      "uri": "https://openmldb.ai/docs/en/main/app_ecosystem/feat_insight/use_cases/taxi_tour_duration_prediction.html",
+      "version": "OpenMLDB main documentation",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "Kaggle New York City Taxi Trip Duration training data",
+      "uri": "https://www.kaggle.com/competitions/nyc-taxi-trip-duration/data",
+      "version": "local complete training archive SHA-256 56e7627ec6fc070bf4656df4bd0554c61a84b173c06e9941a31cd99ca57e6729",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "openmldb_cli",
+    "config": {
+      "container": "openmldb-local",
+      "executable": "/opt/openmldb/bin/openmldb",
+      "host": "127.0.0.1",
+      "port": 6527,
+      "database": "tsbench_openmldb_nyc_taxi"
+    }
+  }
+}

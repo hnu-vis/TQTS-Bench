@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "target": {"container": "questdb-europe-energy"},
+  "steps": [
+    {"type": "docker_container_remove", "container": "questdb-europe-energy"},
+    {
+      "type": "clean_directory",
+      "target": "${TQTS_STORAGE_ROOT}/runtime/questdb/quest_europe_energy",
+      "method": "docker",
+      "image": "docker.1ms.run/questdb/questdb:9.4.0",
+      "user": "0:0"
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/prepare_questdb_final_data.py", "--dataset-id", "quest_europe_energy", "--output-dir", "benchmark/packages/quest_europe_energy/data/import"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/questdb/docker-compose.yml",
+      "service": "questdb-europe-energy",
+      "container": "questdb-europe-energy",
+      "wait_seconds": 5
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/load_questdb_package.py", "--base-url", "http://127.0.0.1:19110", "--spec", "benchmark/packages/quest_europe_energy/load_spec.json", "--state", "benchmark/packages/quest_europe_energy/data/import/prepare_state.json"]
+    }
+  ]
+}

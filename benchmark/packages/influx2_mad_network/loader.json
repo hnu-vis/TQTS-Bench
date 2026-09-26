@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_mad_network",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 2.x/influx2_mad_network",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/home/events.csv.gz", "role": "build input / Suricata events", "bytes": 91713021, "sha256": "9d4435306df401f0299b26e9f12e156c3406a26e9dc3c5ff79af3b75b527803f"},
+      {"path": "data/raw/home/net.csv.gz", "role": "build input / Telegraf network counters", "bytes": 29711422, "sha256": "c7dc493431e9a23f21ca869710ec1c5fb7d6ae253106839c097a981c45d5f3a6"},
+      {"path": "data/raw/home/netstat.csv.gz", "role": "build input / Telegraf socket states", "bytes": 2162603, "sha256": "61f9143f12873291de1c567d619701308688eaada7fe9b4918e359c796e369b2"},
+      {"path": "data/raw/scalability/events.csv.gz", "role": "build input / Suricata events", "bytes": 1372188791, "sha256": "2ba84d06d3134df72cab46b79f5a3bc499fddf4de75edd7956572cb2e1647a58"},
+      {"path": "data/raw/scalability/net.csv.gz", "role": "build input / Telegraf network counters", "bytes": 78439127, "sha256": "86a70ec9d71d8750bd1224930f0a419b580aff664a6c25c82d440cf89ed06bc1"},
+      {"path": "data/raw/scalability/netstat.csv.gz", "role": "build input / Telegraf socket states", "bytes": 4086236, "sha256": "7e793c99910d24262da2bd9c36e5e4df7c1c7fb3086b2de5bb3a9418ac4c5f2c"}
+    ]
+  },
+  "target": {"tsdb": "InfluxDB 2.x", "version": "2.9.0", "org": "tsbench", "bucket": "influx2_mad_network", "container": "influxdb2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_mad_network", "--output-dir", "benchmark/packages/influx2_mad_network/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_mad_network"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_mad_network", "--output-dir", "benchmark/packages/influx2_mad_network/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_mad_network", "--output-dir", "benchmark/packages/influx2_mad_network/data/line_protocol"]}
+  ]
+}

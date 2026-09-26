@@ -1,0 +1,2765 @@
+{
+  "database_id": "influx2_ppg_dalia",
+  "qa": [
+    {
+      "id": "tsdb-influx2-ppg-dalia-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full recordings, how did the subjects rank from highest to lowest average heart rate based on their ECG-derived labels?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:35:42.998571428Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> mean(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\", \"subject_id\"], desc: true)\n  |> keep(columns: [\"subject_id\", \"_value\"])\n  |> rename(columns: {_value: \"mean_heart_rate_bpm\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_heart_rate_bpm",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For subject S1, how many chest ECG and wrist BVP samples were recorded in each minute of the first three minutes of the experiment?",
+      "gold_query": "chest = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:03:00Z)\n  |> filter(fn: (r) => r._measurement == \"chest_signals\" and r._field == \"ecg\" and r.subject_id == \"S1\")\n  |> set(key: \"signal\", value: \"chest_ecg\")\n\nwrist = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:03:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and r.subject_id == \"S1\")\n  |> set(key: \"signal\", value: \"wrist_bvp\")\n\nunion(tables: [chest, wrist])\n  |> group(columns: [\"signal\"])\n  |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"signal\", \"_value\"])\n  |> rename(columns: {_value: \"sample_count\"})\n  |> group()\n  |> sort(columns: [\"_time\", \"signal\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "At what elapsed time did each participant's complete recording end, and how many hours did it span?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:00:01Z)\n      |> filter(fn: (r) => r._measurement == \"subject_profiles\" and r._field == \"recording_duration_seconds\")\n      |> map(fn: (r) => ({_time: time(v: uint(v: r._value) * uint(v: 1000000000)), subject_id: r.subject_id, duration_hours: float(v: r._value) / 3600.0}))\n      |> group()\n      |> sort(columns: [\"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "At what elapsed timestamp does each participant reach the halfway point of their complete recording?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:00:01Z) |> filter(fn: (r) => r._measurement == \"subject_profiles\" and r._field == \"recording_duration_seconds\") |> map(fn: (r) => ({subject_id: r.subject_id, _time: time(v: int(v: r._value) * 500000000)})) |> group() |> sort(columns: [\"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "What was the average elapsed time of all ECG-derived heart-rate labels across all participants, weighted by each label’s heart rate?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> map(fn: (r) => ({weighted_time: float(v: uint(v: r._time)) * r._value, weight: r._value}))\n  |> group()\n  |> reduce(identity: {weighted_time: 0.0, weight: 0.0}, fn: (r, accumulator) => ({weighted_time: accumulator.weighted_time + r.weighted_time, weight: accumulator.weight + r.weight}))\n  |> map(fn: (r) => ({_time: time(v: int(v: r.weighted_time / r.weight)), _value: r.weight}))\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-006",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did the last observed ground-truth heart rate change from one 30-second checkpoint to the next for each participant?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 30s, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-007",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "When did each participant move from one recorded activity state to another?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\")\n      |> group(columns: [\"subject_id\"])\n      |> sort(columns: [\"_time\"])\n      |> map(fn: (r) => ({_time: r._time, subject_id: r.subject_id, activity_id: r.activity_id, _value: int(v: r.activity_id)}))\n      |> difference(nonNegative: false)\n      |> filter(fn: (r) => r._value != 0)\n      |> keep(columns: [\"_time\", \"subject_id\", \"activity_id\"])\n      |> group()\n      |> sort(columns: [\"subject_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-008",
+      "difficulty": "easy",
+      "intents": [
+        "C8",
+        "C9"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which wrist photoplethysmography measurements does the dataset include?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\")\n  |> first()\n  |> keep(columns: [\"_field\"])\n  |> group()\n  |> distinct(column: \"_field\")",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between minutes 10 and 20, how do S1 and S2’s latest ground-truth heart-rate readings line up at 10-second checkpoints?",
+      "gold_query": "s1 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 10s, fn: last, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s1\"})\n\ns2 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S2\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 10s, fn: last, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s2\"})\n\njoin(tables: {s1: s1, s2: s2}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"s1\", \"s2\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "subject_id"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "S1": "s1",
+              "S2": "s2"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first 15 minutes, how do S3 and S4’s latest wrist temperatures align at 20-second checkpoints?",
+      "gold_query": "s3 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:15:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S3\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 20s, fn: last, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s3\"})\n\ns4 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:15:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S4\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 20s, fn: last, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s4\"})\n\njoin(tables: {s3: s3, s4: s4}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"s3\", \"s4\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "subject_id"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "S3": "s3",
+              "S4": "s4"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Within S4's recording, when did wrist temperature fall by at least half a degree from the immediately preceding sample?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:33:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S4\") |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value <= -0.5) |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During elapsed minutes 40 through 42, when did S7's wrist skin temperature decrease from the preceding quarter-second reading?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:40:00Z, stop: 1970-01-01T00:42:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and (r.subject_id == \"S7\"))\n  |> group()\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first two minutes, when did participant S2's wrist blood-volume-pulse waveform cross zero?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:02:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and r.subject_id == \"S2\")\n      |> map(fn: (r) => ({_time: r._time, _value: if r._value >= 0.0 then 1 else -1}))\n      |> difference(nonNegative: false)\n      |> filter(fn: (r) => r._value == 2 or r._value == -2)\n      |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first 30 minutes, how did the ECG-derived heart-rate gap between S1 and S2 change from one label to the next?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S1\" or r.subject_id == \"S2\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"subject_id\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.S1 and exists r.S2)\n  |> map(fn: (r) => ({_time: r._time, _value: r.S1 - r.S2}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which available measurements concern acceleration, heart rate, or temperature? List their names alphabetically.",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n  |> filter(fn: (r) => r._field =~ /acceleration|heart_rate|temperature/)\n  |> first()\n  |> keep(columns: [\"_field\"])\n  |> group()\n  |> distinct(column: \"_field\")\n  |> sort(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-016",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each participant, by how many beats per minute did the one-minute average ground-truth heart rate change from the preceding minute throughout the recording?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What heart rate in beats per minute is implied by each subject's corrected ECG R-peak count in every one-minute window?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: count, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, subject_id: r.subject_id, _value: float(v: r._value)}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When was the highest ECG-derived heart-rate label in the complete cohort recorded?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group()\n      |> sort(columns: [\"_value\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which participant had the greatest coefficient of variation in ECG-derived heart rate across their complete recording, where the coefficient is the population standard deviation divided by the mean?",
+      "gold_query": "import \"math\"\ncandidates = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group(columns: [\"subject_id\"])\n      |> reduce(identity: {n: 0.0, total: 0.0, sumsq: 0.0}, fn: (r, accumulator) => ({n: accumulator.n + 1.0, total: accumulator.total + r._value, sumsq: accumulator.sumsq + r._value * r._value}))\n      |> map(fn: (r) => ({subject_id: r.subject_id, cv: math.sqrt(x: r.sumsq / r.n - (r.total / r.n) * (r.total / r.n)) / (r.total / r.n)}))\n      |> group()\nranked = candidates |> keep(columns: [\"cv\"]) |> distinct(column: \"cv\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.cv == ranked._value) |> keep(columns: [\"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-020",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which participant's ECG-derived heart-rate label series ended earliest, and when?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\") |> group(columns: [\"subject_id\"]) |> last() |> group() |> sort(columns: [\"_time\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"subject_id\"] )",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-021",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Which participant’s wrist blood-volume-pulse recording ended latest?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\")\n  |> group(columns: [\"subject_id\"])\n  |> last()\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During S5's first half hour, which one-minute intervals had a mean ECG-derived heart rate above 130 beats per minute?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S5\"))\n  |> group()\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._value > 130.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first 30 minutes, what was the ratio of S5's one-minute mean ECG-derived heart rate to S1's?",
+      "gold_query": "s1 = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\")\n      |> group()\n      |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n      |> rename(columns: {_value: \"s1_mean\"})\n    s5 = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S5\")\n      |> group()\n      |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n      |> rename(columns: {_value: \"s5_mean\"})\n    join(tables: {s1: s1, s5: s5}, on: [\"_time\"])\n      |> map(fn: (r) => ({_time: r._time, heart_rate_ratio: r.s5_mean / r.s1_mean}))\n      |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the largest absolute change between adjacent ECG-derived heart-rate summaries for S2 during the first 30 minutes?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S2\"))\n  |> group()\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_value: if r._value >= 0.0 then r._value else -r._value}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During S5's first 30 minutes, when did an ECG-derived heart-rate summary increase by more than 5 percent from the preceding summary?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S5\"))\n  |> group()\n  |> duplicate(column: \"_value\", as: \"current_bpm\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.current_bpm - r._value > 0.0)\n  |> map(fn: (r) => ({_time: r._time, percent_change: 100.0 * r._value / (r.current_bpm - r._value)}))\n  |> filter(fn: (r) => r.percent_change > 5.0)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Within S3's first hour, when did the interval between corrected heartbeats shorten by more than two-tenths of a second?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and (r.subject_id == \"S3\"))\n  |> group()\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 700.0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < -0.2)\n  |> rename(columns: {_value: \"gap_change_seconds\"})\n  |> keep(columns: [\"_time\", \"gap_change_seconds\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "While participant S5 was cycling outdoors, when did wrist electrodermal activity reach its highest value?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S5\" and r.activity_id == \"4\")\n      |> group()\n      |> max(column: \"_value\")\n      |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which live measurement-and-field pair had the greatest participant-series cardinality during the first hour?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z)\n  |> filter(fn: (r) => exists r.subject_id)\n  |> keep(columns: [\"_measurement\", \"_field\", \"subject_id\"])\n  |> group(columns: [\"_measurement\", \"_field\"])\n  |> distinct(column: \"subject_id\")\n  |> count()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> rename(columns: {_value: \"series_count\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were S1’s five largest increases in the latest ground-truth heart-rate reading from one first-hour minute checkpoint to the next?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between minutes 10 and 30, when did S2’s latest 30-second heart-rate checkpoint decline from the previous checkpoint?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S2\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 30s, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "While S3 was cycling, when did its latest five-second wrist-temperature checkpoint rise from the prior checkpoint?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S3\" and r.activity_id == \"4\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 5s, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During S4's desk-work period, at which 10-second checkpoints was the latest electrodermal-activity reading lower than at the preceding checkpoint?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S4\" and r.activity_id == \"8\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 10s, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did participant S5's ECG-derived heart rate first cross above 150 beats per minute?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S5\")\n      |> map(fn: (r) => ({_time: r._time, _value: if r._value > 150.0 then 1 else 0}))\n      |> difference(nonNegative: false)\n      |> filter(fn: (r) => r._value == 1)\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "While S6 was playing table soccer, when did its final sample-to-sample wrist-temperature increase occur?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S6\" and r.activity_id == \"3\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During participant S5's first 90 minutes, when did the third upward crossing of 120 beats per minute occur?",
+      "gold_query": "signal = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:30:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S5\") |> group()\ncurrent = signal |> rename(columns: {_value: \"current_bpm\"})\nprevious = signal |> timeShift(duration: 2s) |> rename(columns: {_value: \"previous_bpm\"})\njoin(tables: {current: current, previous: previous}, on: [\"_time\"]) |> filter(fn: (r) => r.previous_bpm <= 120.0 and r.current_bpm > 120.0) |> sort(columns: [\"_time\"]) |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the first 30 minutes, rank participants by their steepest label-to-label ground-truth heart-rate decline.",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> difference(nonNegative: false)\n  |> min()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-037",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each participant and each minute of their recording, by how many beats per minute did the one-minute average ground-truth heart rate change from the preceding minute?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"subject_id\"])\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-038",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which ten-minute window had the highest variance among pooled ECG-derived heart-rate labels, and when did it end?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group()\n      |> aggregateWindow(every: 10m, fn: stddev, createEmpty: false)\n      |> map(fn: (r) => ({_time: r._time, variance: r._value * r._value}))\n      |> sort(columns: [\"variance\"], desc: true)\n      |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-039",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which participant had the highest average within-window variability across their five-minute heart-rate windows?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group(columns: [\"subject_id\"])\n      |> aggregateWindow(every: 5m, fn: stddev, createEmpty: false)\n      |> mean(column: \"_value\")\n      |> group()\n      |> sort(columns: [\"_value\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"subject_id\", \"_value\"])\n  |> keep(columns: [\"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-040",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which participants have the highest 95th percentile among their one-minute average electrodermal-activity readings?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> quantile(q: 0.95, method: \"estimate_tdigest\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-041",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the highest one-minute cohort-wide average ECG-derived ground-truth heart rate?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group()\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> max()\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-042",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After pooling all participants, at which 30-second checkpoint did the latest recorded ground-truth heart rate increase the most from the preceding checkpoint?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group()\n  |> aggregateWindow(every: 30s, fn: last, createEmpty: false)\n  |> difference(nonNegative: true)\n  |> max()\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During participant S1's outdoor-cycling segment, by how much did the 30-second average electrodermal activity and the 30-second average skin temperature each change from the preceding window?",
+      "gold_query": "eda = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:31:58Z, stop: 1970-01-01T00:38:50Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S1\" and r.activity_id == \"4\") |> group() |> aggregateWindow(every: 30s, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"eda_change\"})\ntemperature = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:31:58Z, stop: 1970-01-01T00:38:50Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S1\" and r.activity_id == \"4\") |> group() |> aggregateWindow(every: 30s, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"temperature_change\"})\njoin(tables: {eda: eda, temperature: temperature}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"eda_change\", \"temperature_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "eda_microsiemens": "eda_change",
+              "temperature_celsius": "temperature_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between elapsed minutes 10 and 30, by how many beats per minute did S1's and S2's one-minute average ground-truth heart rates each change from the preceding minute at every matching checkpoint?",
+      "gold_query": "s1 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s1_change\"})\n\ns2 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S2\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"s2_change\"})\n\njoin(tables: {s1: s1, s2: s2}, on: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "subject_id"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "S1": "s1_change",
+              "S2": "s2_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between elapsed minutes 20 and 25, by how much did the S5-minus-S6 difference between their 10-second wrist blood-volume-pulse standard deviations change from the preceding window?",
+      "gold_query": "s5 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:20:00Z, stop: 1970-01-01T00:25:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and (r.subject_id == \"S5\"))\n  |> group() |> aggregateWindow(every: 10s, fn: stddev, createEmpty: false) |> rename(columns: {_value: \"s5_variability\"})\ns6 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:20:00Z, stop: 1970-01-01T00:25:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and (r.subject_id == \"S6\"))\n  |> group() |> aggregateWindow(every: 10s, fn: stddev, createEmpty: false) |> rename(columns: {_value: \"s6_variability\"})\n\njoin(tables: {a: s5, b: s6}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.s5_variability - r.s6_variability}))\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"variability_gap_change\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which participant and 30-second interval had the third-highest standard deviation in wrist blood-volume pulse between elapsed minutes 30 and 35?",
+      "gold_query": "candidates = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:30:00Z, stop: 1970-01-01T00:35:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 30s, fn: stddev, createEmpty: false)\n  |> group()\nranked = candidates |> keep(columns: [\"_value\"]) |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 2)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"subject_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During desk-based work, which participant reached the highest one-minute mean wrist electrodermal activity?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.activity_id == \"8\")\n      |> group(columns: [\"subject_id\"])\n      |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n      |> max(column: \"_value\")\n      |> group()\n      |> sort(columns: [\"_value\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-048",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For every available chest-acceleration channel, what were S1's and S2's one-second average readings between elapsed minutes 1 and 2?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:01:00Z, stop: 1970-01-01T00:02:00Z)\n  |> filter(fn: (r) => r._measurement == \"chest_signals\" and (r.subject_id == \"S1\" or r.subject_id == \"S2\"))\n  |> filter(fn: (r) => r._field =~ /acceleration/)\n  |> group(columns: [\"subject_id\", \"_field\"])\n  |> aggregateWindow(every: 1s, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"subject_id\", \"_field\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "subject_id"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "acceleration_x": "acceleration_x",
+              "acceleration_y": "acceleration_y",
+              "acceleration_z": "acceleration_z"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-049",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each time-varying signal recorded for S1 during the first ten elapsed minutes, what was the average number of observations per one-minute interval?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:10:00Z) |> filter(fn: (r) => r.subject_id == \"S1\" and r._measurement != \"subject_profiles\") |> group(columns: [\"_measurement\", \"_field\"]) |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> mean() |> group() |> sort(columns: [\"_measurement\", \"_field\"])\n  |> keep(columns: [\"_measurement\", \"_field\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did S5 make its second-largest absolute jump between adjacent heart-rate summaries during the first half hour?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S5\"))\n  |> group()\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, signed_change: r._value, absolute_change: if r._value >= 0.0 then r._value else -r._value}))\n  |> sort(columns: [\"absolute_change\"], desc: true)\n  |> limit(n: 1, offset: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between participants S1 and S5, who had the greater mean absolute change between successive ECG R–R intervals during the first 30 minutes?",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z) |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and (r.subject_id == \"S1\" or r.subject_id == \"S5\")) |> group(columns: [\"subject_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> difference(nonNegative: false) |> map(fn: (r) => ({subject_id: r.subject_id, _value: math.abs(x: float(v: r._value) / 700.0)})) |> group(columns: [\"subject_id\"]) |> mean() |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank participants by how much their average electrodermal activity changed from sitting and reading to outdoor cycling.",
+      "gold_query": "sitting = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.activity_id == \"1\")\n  |> group(columns: [\"subject_id\"]) |> mean() |> rename(columns: {_value: \"sitting\"})\ncycling = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.activity_id == \"4\")\n  |> group(columns: [\"subject_id\"]) |> mean() |> rename(columns: {_value: \"cycling\"})\njoin(tables: {sitting: sitting, cycling: cycling}, on: [\"subject_id\"])\n  |> map(fn: (r) => ({participant: r.subject_id, change: r.cycling - r.sitting}))\n  |> sort(columns: [\"change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-053",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank S3 and S4 by their percentage heart-rate change from the first to the last summary between elapsed minutes 30 and 45.",
+      "gold_query": "base = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:30:00Z, stop: 1970-01-01T00:45:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S3\" or r.subject_id == \"S4\"))\n  |> group(columns: [\"subject_id\"])\n\nstarts = base |> first() |> rename(columns: {_value: \"start_bpm\"})\nends = base |> last() |> rename(columns: {_value: \"end_bpm\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"subject_id\"])\n  |> filter(fn: (r) => r.start_bpm > 0.0)\n  |> map(fn: (r) => ({subject_id: r.subject_id, percent_change: 100.0 * (r.end_bpm - r.start_bpm) / r.start_bpm}))\n  |> group()\n  |> sort(columns: [\"percent_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "percent_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the first 20 minutes, rank participants by their largest drop between successive 30-second heart-rate checkpoints.",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 30s, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> min()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which participant was first to have a one-minute checkpoint whose latest ground-truth heart rate exceeded 120 beats per minute, and when?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: last, createEmpty: false)\n  |> filter(fn: (r) => r._value > 120.0)\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])\n  |> keep(columns: [\"_time\", \"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-056",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After pooling all participants, when did the five-minute standard deviation of ECG-derived heart-rate labels make its largest absolute change from the preceding window?",
+      "gold_query": "candidates = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group()\n      |> aggregateWindow(every: 5m, fn: stddev, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> map(fn: (r) => ({_time: r._time, variability_change: r._value, absolute_change: if r._value >= 0.0 then r._value else -r._value}))\nranked = candidates |> keep(columns: [\"absolute_change\"]) |> distinct(column: \"absolute_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.absolute_change == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "While participant S5 was cycling outdoors, when did 30-second mean electrodermal activity make its largest increase from the preceding window?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S5\" and r.activity_id == \"4\")\n      |> group()\n      |> aggregateWindow(every: 30s, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> sort(columns: [\"_value\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did S1's 30-second wrist blood-volume-pulse standard deviation make its second-largest decline between elapsed minutes 10 and 20?",
+      "gold_query": "candidates = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:10:00Z, stop: 1970-01-01T00:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and (r.subject_id == \"S1\"))\n  |> group()\n  |> aggregateWindow(every: 30s, fn: stddev, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\nranked = candidates |> keep(columns: [\"_value\"]) |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: false) |> findRecord(fn: (key) => true, idx: 1)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During their first hour, which consecutive-minute pair produced the greatest divergence between heart-rate changes for participants S1 and S5?",
+      "gold_query": "import \"math\"\ns1 = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"s1_change\"})\ns5 = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S5\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"s5_change\"})\njoin(tables: {s1: s1, s5: s5}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, change_divergence: math.abs(x: r.s5_change - r.s1_change)})) |> sort(columns: [\"change_divergence\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "While cycling, rank participants by their largest decline between consecutive 20-second average wrist-temperature readings.",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T03:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.activity_id == \"4\")\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 20s, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> min()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between elapsed minutes 24 and 29, rank S3 and S4 by their steepest drop in 30-second mean electrodermal activity.",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:24:00Z, stop: 1970-01-01T00:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and (r.subject_id == \"S3\" or r.subject_id == \"S4\"))\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 30s, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> min()\n  |> map(fn: (r) => ({subject_id: r.subject_id, steepest_drop: -r._value}))\n  |> group()\n  |> sort(columns: [\"steepest_drop\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "steepest_drop",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "While participant S1 was cycling outdoors, in which 30-second windows did mean electrodermal activity rise while mean wrist temperature fell, and how far apart were those changes?",
+      "gold_query": "eda = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S1\" and r.activity_id == \"4\")\n      |> group()\n      |> aggregateWindow(every: 30s, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"eda_change\"})\n    temperature = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S1\" and r.activity_id == \"4\")\n      |> group()\n      |> aggregateWindow(every: 30s, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"temperature_change\"})\n    join(tables: {eda: eda, temperature: temperature}, on: [\"_time\"])\n      |> filter(fn: (r) => r.eda_change > 0.0 and r.temperature_change < 0.0)\n      |> map(fn: (r) => ({_time: r._time, change_divergence: r.eda_change - r.temperature_change}))\n      |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-063",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During participant S6's final ten minutes, by how much did the per-minute ratio of wrist blood-volume-pulse samples to heart-rate labels change from the preceding minute?",
+      "gold_query": "bvp = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:17:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"bvp_samples\"})\nlabels = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:17:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"label_samples\"})\njoin(tables: {bvp: bvp, labels: labels}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, coverage_ratio: float(v: r.bvp_samples) / float(v: r.label_samples)})) |> group() |> sort(columns: [\"_time\"]) |> difference(columns: [\"coverage_ratio\"], nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During participant S1's sitting segment, how much did the one-minute RMSSD of corrected R–R intervals and the one-minute average heart rate each change compared with the preceding minute?",
+      "gold_query": "import \"math\"\nrmssd = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:01:30Z, stop: 1970-01-01T00:13:10Z) |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and r.subject_id == \"S1\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, _value: (float(v: r._value) / 700.0) * (float(v: r._value) / 700.0)})) |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.sqrt(x: r._value)})) |> difference(nonNegative: false) |> rename(columns: {_value: \"rmssd_change\"})\nheart_rate = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:01:30Z, stop: 1970-01-01T00:13:10Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"heart_rate_change\"})\njoin(tables: {heart_rate: heart_rate, rmssd: rmssd}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"rmssd_change\", \"heart_rate_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "rmssd": "rmssd_change",
+              "heart_rate_bpm": "heart_rate_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using the standard BMI formula, group participants with BMI below 22 kg/m² as lower BMI and all others as higher BMI. During the first hour, by how much did each group's five-minute mean heart rate change from the preceding five-minute window?",
+      "gold_query": "profiles = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"subject_profiles\" and (r._field == \"height_cm\" or r._field == \"weight_kg\"))\n  |> group(columns: [\"subject_id\"])\n  |> pivot(rowKey: [\"subject_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({subject_id: r.subject_id, bmi_group: if r.weight_kg / ((r.height_cm / 100.0) * (r.height_cm / 100.0)) < 22.0 then \"lower\" else \"higher\"}))\nhr = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])\njoin(tables: {h: hr, p: profiles}, on: [\"subject_id\"])\n  |> map(fn: (r) => ({_time: r._time, bmi_group: r.bmi_group, _value: r._value}))\n  |> group(columns: [\"bmi_group\"])\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"bmi_group\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.lower and exists r.higher)\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"lower\", \"higher\"], nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "bmi_group"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "lower": "lower",
+              "higher": "higher"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-066",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During participant S6's first hour, when was the absolute discrepancy between one-minute corrected R-peak rate and average heart-rate labels greatest?",
+      "gold_query": "import \"math\"\npeaks = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and r.subject_id == \"S6\") |> map(fn: (r) => ({_time: r._time, _value: 1.0})) |> group() |> aggregateWindow(every: 1m, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"peak_rate\"})\nlabels = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"label_mean\"})\njoin(tables: {labels: labels, peaks: peaks}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, absolute_discrepancy: math.abs(x: r.peak_rate - r.label_mean)})) |> sort(columns: [\"absolute_discrepancy\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which of S1 and S2 reached its highest one-minute average ground-truth heart rate first during the opening 45 minutes, and when?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:45:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and (r.subject_id == \"S1\" or r.subject_id == \"S2\"))\n  |> group(columns: [\"subject_id\"])\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n  |> max()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])\n  |> keep(columns: [\"_time\", \"subject_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the largest two-minute mean wrist-temperature gap between S3 and S4 occur during the first elapsed hour?",
+      "gold_query": "s3 = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S3\") |> aggregateWindow(every: 2m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"s3_mean\"}) s4 = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"temperature_celsius\" and r.subject_id == \"S4\") |> aggregateWindow(every: 2m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"s4_mean\"}) join(tables: {s3: s3, s4: s4}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, _value: if r.s3_mean >= r.s4_mean then r.s3_mean - r.s4_mean else r.s4_mean - r.s3_mean})) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During participant S1's first minute, which one-second intervals contained exactly 700 samples for each of the three chest-acceleration axes, the chest ECG signal, and the respiration signal?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:01:00Z) |> filter(fn: (r) => r._measurement == \"chest_signals\" and r.subject_id == \"S1\") |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1s, fn: count, createEmpty: false, timeSrc: \"_start\") |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.acceleration_x == 700 and r.acceleration_y == 700 and r.acceleration_z == 700 and r.ecg == 700 and r.respiration == 700)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-070",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During participant S1's first minute, which two-second heart-rate label windows began at the same time as observations in all three wrist streams: blood volume pulse, acceleration, and electrodermal activity?",
+      "gold_query": "labels = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:01:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\nbvp = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:01:00Z) |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and r.subject_id == \"S1\") |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\nacceleration = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:01:00Z) |> filter(fn: (r) => r._measurement == \"wrist_acceleration\" and r._field == \"acceleration_x_g\" and r.subject_id == \"S1\") |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\nlow_rate = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:01:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S1\") |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\nlabel_bvp = join(tables: {bvp: bvp, labels: labels}, on: [\"_time\", \"subject_id\"]) |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\nwith_acceleration = join(tables: {anchor: label_bvp, acceleration: acceleration}, on: [\"_time\", \"subject_id\"]) |> keep(columns: [\"_time\", \"subject_id\"]) |> group()\njoin(tables: {anchor: with_acceleration, low_rate: low_rate}, on: [\"_time\", \"subject_id\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For S1's first elapsed hour, when did the ECG R-peak count expressed as beats per minute differ from the one-minute mean reference heart rate by more than two beats per minute?",
+      "gold_query": "peaks = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and r.subject_id == \"S1\") |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({r with _value: float(v: r._value)})) |> rename(columns: {_value: \"rpeak_bpm\"}) labels = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"label_bpm\"}) join(tables: {peaks: peaks, labels: labels}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, rpeak_bpm: r.rpeak_bpm, label_bpm: r.label_bpm, _value: if r.rpeak_bpm >= r.label_bpm then r.rpeak_bpm - r.label_bpm else r.label_bpm - r.rpeak_bpm})) |> filter(fn: (r) => r._value > 2.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During participant S1's first 30 minutes, which one-minute windows had a mean heart rate above 100 beats per minute and a mean wrist electrodermal activity above five microsiemens?",
+      "gold_query": "heart_rate = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"mean_bpm\"})\neda = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"mean_eda\"})\njoin(tables: {eda: eda, heart_rate: heart_rate}, on: [\"_time\"]) |> filter(fn: (r) => r.mean_bpm > 100.0 and r.mean_eda > 5.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-073",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all participants in the first 30 minutes, when and for whom did the largest label-to-label ground-truth heart-rate increase occur?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"])\n  |> difference(nonNegative: true)\n  |> group()\n  |> max()\n  |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-074",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which participant had the greatest percentage change in average ground-truth heart rate from minutes 5–10 to minutes 35–40, and when did the later comparison period end?",
+      "gold_query": "a = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:05:00Z, stop: 1970-01-01T00:10:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"]) |> mean() |> rename(columns: {_value: \"early\"})\nb = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:35:00Z, stop: 1970-01-01T00:40:00Z)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n  |> group(columns: [\"subject_id\"]) |> mean() |> rename(columns: {_value: \"late\"})\njoin(tables: {a: a, b: b}, on: [\"subject_id\"])\n  |> map(fn: (r) => ({participant: r.subject_id, comparison_end: 1970-01-01T00:40:00Z, percent_change: 100.0 * (r.late - r.early) / r.early}))\n  |> sort(columns: [\"percent_change\"], desc: true)\n  |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-075",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across S5 and S6, when did the third-largest absolute change in corrected-heartbeat gap occur during the first hour?",
+      "gold_query": "from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"ecg_r_peaks\" and r._field == \"ecg_sample_index\" and (r.subject_id == \"S5\" or r.subject_id == \"S6\"))\n  |> group(columns: [\"subject_id\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 700.0}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({subject_id: r.subject_id, _time: r._time, signed_gap_change: r._value, absolute_gap_change: if r._value >= 0.0 then r._value else -r._value}))\n  |> group()\n  |> sort(columns: [\"absolute_gap_change\"], desc: true)\n  |> limit(n: 1, offset: 2)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-076",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Under the American Heart Association target-heart-rate convention, which participant had the earliest ECG-derived label in the vigorous-intensity zone, and when?",
+      "gold_query": "thresholds = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:00:01Z)\n      |> filter(fn: (r) => r._measurement == \"subject_profiles\" and r._field == \"age_years\")\n      |> map(fn: (r) => ({subject_id: r.subject_id, vigorous_lower_bound: 0.7 * (220.0 - float(v: r._value))}))\n    labels = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> keep(columns: [\"_time\", \"subject_id\", \"_value\"])\n    join(tables: {labels: labels, thresholds: thresholds}, on: [\"subject_id\"])\n      |> filter(fn: (r) => r._value >= r.vigorous_lower_bound)\n      |> group()\n      |> sort(columns: [\"_time\"])\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\", \"subject_id\", \"_value\", \"vigorous_lower_bound\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-077",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each five-minute window, define the cross-participant coefficient of variation as the population standard deviation of participants' mean ECG-derived heart rates divided by their mean. When did this coefficient make its largest absolute change from the preceding window?",
+      "gold_query": "import \"math\"\ncandidates = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T02:36:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\")\n      |> group(columns: [\"subject_id\"])\n      |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n      |> group(columns: [\"_time\"])\n      |> reduce(identity: {n: 0.0, total: 0.0, sumsq: 0.0}, fn: (r, accumulator) => ({n: accumulator.n + 1.0, total: accumulator.total + r._value, sumsq: accumulator.sumsq + r._value * r._value}))\n      |> map(fn: (r) => ({_time: r._time, cv: math.sqrt(x: r.sumsq / r.n - (r.total / r.n) * (r.total / r.n)) / (r.total / r.n)}))\n      |> group()\n      |> sort(columns: [\"_time\"])\n      |> difference(columns: [\"cv\"], nonNegative: false)\n      |> map(fn: (r) => ({_time: r._time, cv_change: r.cv, absolute_change: if r.cv >= 0.0 then r.cv else -r.cv}))\nranked = candidates |> keep(columns: [\"absolute_change\"]) |> distinct(column: \"absolute_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.absolute_change == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-078",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "After confirming the ECG-derived heart-rate field in the live schema, when did its five-minute across-participant mean make the second-largest absolute change?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nfield = schema.measurementFieldKeys(bucket: \"influx2_ppg_dalia\", measurement: \"heart_rate_labels\", start: 0)\n  |> filter(fn: (r) => r._value == \"heart_rate_bpm\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\nfrom(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == field._value)\n  |> group()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({field_name: field._value, _time: r._time, signed_change: r._value, absolute_change: if r._value >= 0.0 then r._value else -r._value}))\n  |> sort(columns: [\"absolute_change\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During participant S1's first hour, at which minute checkpoint was the sum of the absolute percentage changes from the preceding minute in one-minute mean heart rate and one-minute mean electrodermal activity greatest?",
+      "gold_query": "import \"math\"\nheart_rate = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: r._value)})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, heart_rate_move: math.abs(x: math.exp(x: r._value) - 1.0)}))\neda = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T01:00:00Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S1\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: r._value)})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, eda_move: math.abs(x: math.exp(x: r._value) - 1.0)}))\ncandidates = join(tables: {eda: eda, heart_rate: heart_rate}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, combined_absolute_move: r.heart_rate_move + r.eda_move}))\nranked = candidates |> keep(columns: [\"combined_absolute_move\"]) |> distinct(column: \"combined_absolute_move\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.combined_absolute_move == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-080",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first 30 minutes, when did the longest run of opposite-direction one-minute mean heart-rate changes between participants S1 and S5 end, and how many windows did it contain?",
+      "gold_query": "s1 = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S1\")\n      |> group()\n      |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"s1_change\"})\n    s5 = from(bucket: \"influx2_ppg_dalia\")\n      |> range(start: 1970-01-01T00:00:00Z, stop: 1970-01-01T00:30:00Z)\n      |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S5\")\n      |> group()\n      |> aggregateWindow(every: 1m, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"s5_change\"})\n    join(tables: {s1: s1, s5: s5}, on: [\"_time\"])\n      |> stateCount(fn: (r) => (r.s1_change > 0.0 and r.s5_change < 0.0) or (r.s1_change < 0.0 and r.s5_change > 0.0), column: \"opposite_run\")\n      |> filter(fn: (r) => r.opposite_run > 0)\n      |> sort(columns: [\"opposite_run\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\", \"opposite_run\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-081",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between elapsed minutes 24 and 29, define each 30-second electrodermal-activity gap as S3's mean minus S4's mean. When did this gap make its third-largest absolute change from the preceding window?",
+      "gold_query": "s3 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:24:00Z, stop: 1970-01-01T00:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and (r.subject_id == \"S3\"))\n  |> group() |> aggregateWindow(every: 30s, fn: mean, createEmpty: false) |> rename(columns: {_value: \"s3_mean\"})\ns4 = from(bucket: \"influx2_ppg_dalia\")\n  |> range(start: 1970-01-01T00:24:00Z, stop: 1970-01-01T00:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and (r.subject_id == \"S4\"))\n  |> group() |> aggregateWindow(every: 30s, fn: mean, createEmpty: false) |> rename(columns: {_value: \"s4_mean\"})\n\ncandidates = join(tables: {a: s3, b: s4}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.s3_mean - r.s4_mean}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, signed_gap_change: r._value, absolute_gap_change: if r._value >= 0.0 then r._value else -r._value}))\nranked = candidates |> keep(columns: [\"absolute_gap_change\"]) |> distinct(column: \"absolute_gap_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 2)\ncandidates |> filter(fn: (r) => r.absolute_gap_change == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ppg-dalia-082",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During participant S6’s final 15 minutes, which stream—wrist blood-volume pulse, wrist acceleration, electrodermal activity, or heart-rate labels—showed the largest percentage drop in per-minute sample count compared with the previous minute, and when did that drop occur?",
+      "gold_query": "import \"math\"\nbvp = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:12:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"wrist_bvp\" and r._field == \"bvp\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: float(v: r._value))})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, stream: \"wrist_bvp\", coverage_change_pct: (math.exp(x: r._value) - 1.0) * 100.0}))\nacceleration = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:12:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"wrist_acceleration\" and r._field == \"acceleration_x_g\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: float(v: r._value))})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, stream: \"wrist_acceleration\", coverage_change_pct: (math.exp(x: r._value) - 1.0) * 100.0}))\nlow_rate = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:12:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"wrist_low_rate\" and r._field == \"eda_microsiemens\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: float(v: r._value))})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, stream: \"wrist_low_rate\", coverage_change_pct: (math.exp(x: r._value) - 1.0) * 100.0}))\nlabels = from(bucket: \"influx2_ppg_dalia\") |> range(start: 1970-01-01T01:12:30Z, stop: 1970-01-01T01:27:30Z) |> filter(fn: (r) => r._measurement == \"heart_rate_labels\" and r._field == \"heart_rate_bpm\" and r.subject_id == \"S6\") |> group() |> aggregateWindow(every: 1m, fn: count, createEmpty: false, timeSrc: \"_start\") |> map(fn: (r) => ({_time: r._time, _value: math.log(x: float(v: r._value))})) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, stream: \"heart_rate_labels\", coverage_change_pct: (math.exp(x: r._value) - 1.0) * 100.0}))\ncandidates = union(tables: [bvp, acceleration, low_rate, labels]) |> group()\nranked = candidates |> keep(columns: [\"coverage_change_pct\"]) |> distinct(column: \"coverage_change_pct\") |> sort(columns: [\"_value\"], desc: false) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.coverage_change_pct == ranked._value) |> keep(columns: [\"_time\", \"stream\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

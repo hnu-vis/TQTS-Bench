@@ -1,0 +1,2243 @@
+{
+  "database_id": "victoria_aiopsarena",
+  "qa": [
+    {
+      "id": "victoria_aiopsarena-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each experiment scenario and case, how many containers are currently reporting thread-count telemetry?",
+      "gold_query": "count(container_threads) without (cmdb_id)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What are the current cumulative TCP response-byte totals for Istio traffic in the complex experiment scenario?",
+      "gold_query": "istio_tcp_sent_bytes_total{scenario=\"complex\"}",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "scenario"
+          ],
+          "aliases": {
+            "kpi_name": "response_flag",
+            "response_flags": "response_flag"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "response_flag": {
+              "istio_tcp_sent_bytes_total.-": "-",
+              "istio_tcp_sent_bytes_total.UF,URX": "UF,URX"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For case 1, show the current cumulative gRPC request counts whose HTTP status is 200.",
+      "gold_query": "istio_requests_total{kpi_name=~\"istio_requests_total\\\\.grpc\\\\.200\\\\..*\",case=\"case1\"}",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "case"
+          ],
+          "aliases": {
+            "kpi_name": "grpc_status"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "grpc_status": {
+              "istio_requests_total.grpc.200.0": "0",
+              "istio_requests_total.grpc.200.9": "9",
+              "istio_requests_total.grpc.200.13": "13",
+              "istio_requests_total.grpc.200.14": "14"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across all containers reporting now, what are the highest and lowest working-set memory readings?",
+      "gold_query": "(alias(max(container_memory_working_set_bytes), \"max\"), alias(min(container_memory_working_set_bytes), \"min\"))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "__name__"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "max": "max",
+              "min": "min"
+            },
+            "missing_fields": "reject",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was each container's average page-cache memory over the past five minutes?",
+      "gold_query": "avg_over_time(container_memory_cache[5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the past 24 hours, what share of each container's recorded memory-usage readings were at or below 100 MiB?",
+      "gold_query": "share_le_over_time(container_memory_usage_bytes[24h], 100*1024*1024)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the past three days, what was each container's average thread count in each experiment?",
+      "gold_query": "avg_over_time(container_threads[3d])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the past three minutes, what was each container's average system-mode CPU consumption, in cores?",
+      "gold_query": "rate(container_cpu_system_seconds_total[3m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the 90 seconds ending 12 hours ago, what was the average TCP receive throughput for each Istio service relation, split by response-flag category?",
+      "gold_query": "rate(istio_tcp_received_bytes_total[1.5m] offset 0.5d)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type"
+          ],
+          "aliases": {
+            "kpi_name": "response_flag",
+            "response_flags": "response_flag"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "response_flag": {
+              "istio_tcp_received_bytes_total.-": "-",
+              "istio_tcp_received_bytes_total.UF,URX": "UF,URX"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Based on the average TCP receive rate over the past hour, how much data would each current Istio service relation receive in six hours for normal versus upstream-failure traffic, in GiB?",
+      "gold_query": "sum(rate(istio_tcp_received_bytes_total[1h])) by (cmdb_id, kpi_name) * 6h / 1Gi",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type"
+          ],
+          "aliases": {
+            "kpi_name": "response_flag",
+            "response_flags": "response_flag"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "response_flag": {
+              "istio_tcp_received_bytes_total.-": "-",
+              "istio_tcp_received_bytes_total.UF,URX": "UF,URX"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "In complex scenario case 1, which three containers currently have the highest resident memory, and what is the combined resident memory of all the others?",
+      "gold_query": "group by (cmdb_id) (topk(3, sum by (cmdb_id) (container_memory_rss{scenario=\"complex\",case=\"case1\"}))) * scalar(sum((sum by (cmdb_id) (container_memory_rss{scenario=\"complex\",case=\"case1\"})) unless on(cmdb_id) (topk(3, sum by (cmdb_id) (container_memory_rss{scenario=\"complex\",case=\"case1\"})))))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "At the aggregate request-processing rate recorded by Istio proxies over the past five minutes, how many proxy-handled requests would each active scenario and case accumulate in 15 minutes?",
+      "gold_query": "sum(rate(istio_requests_total{scenario=~\"complex|single\",case=~\"case1|case2\"}[5m])) by (scenario, case) * 900000 / 1000",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "In complex scenario case 1, what percentage of the aggregate gRPC request rate over the past two minutes fell into each gRPC status code?",
+      "gold_query": "sum by (grpc_status) (label_replace(rate(istio_requests_total{scenario=\"complex\",case!~\"case2\"}[2m]), \"grpc_status\", \"$1\", \"kpi_name\", \"istio_requests_total\\\\.grpc\\\\.200\\\\.(.+)\")) / scalar(sum(rate(istio_requests_total{scenario=\"complex\",case!~\"case2\"}[2m]))) * 100",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "scenario",
+            "case"
+          ],
+          "aliases": {
+            "kpi_name": "grpc_status"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "grpc_status": {
+              "istio_requests_total.grpc.200.0": "0",
+              "istio_requests_total.grpc.200.9": "9",
+              "istio_requests_total.grpc.200.13": "13",
+              "istio_requests_total.grpc.200.14": "14"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the past minute, how many CPU cores did each container in complex scenario case 1 use on average?",
+      "gold_query": "label_replace(sum(rate(container_cpu_usage_seconds_total{scenario=~\"complex\",case=\"case1\"}[1m])) by (cmdb_id), \"service_replica\", \"$1\", \"cmdb_id\", \"^observe\\\\.(.*)$\")",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "service_replica"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For every currently reporting container in the complex scenario, what percentage of its configured memory limit is occupied by working-set memory?",
+      "gold_query": "avg(container_memory_working_set_bytes{scenario!=\"single\"}) by (cmdb_id) / (avg(container_spec_memory_limit_bytes{scenario!=\"single\"} > 0) by (cmdb_id)) * 100",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "In the complex scenario, what percentage of each currently reporting container's configured memory limit is in use when inactive memory is included?",
+      "gold_query": "ru(avg(container_spec_memory_limit_bytes{scenario=\"complex\"}) by (cmdb_id) - avg(container_memory_usage_bytes{scenario=\"complex\"}) by (cmdb_id), avg(container_spec_memory_limit_bytes{scenario=\"complex\"}) by (cmdb_id))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show the current thread count for every container in complex scenario case 1, ordered by container identifier.",
+      "gold_query": "sort_by_label(container_threads{scenario=\"complex\",case=\"case1\"}, \"cmdb_id\")",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "cmdb_id",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many Istio gRPC request observations accumulated in complex scenario case 1 over the past hour, treating any counter first seen during the hour as having started at zero?",
+      "gold_query": "sum(running_sum(increase_pure(istio_requests_total{scenario=\"complex\",case=\"case1\"}[1h])))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the past five minutes, what was the per-second gRPC request rate for each Istio service relation and gRPC status in complex scenario case 1?",
+      "gold_query": "rate(istio_requests_total{scenario=\"complex\",case=\"case1\"}[5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "scenario",
+            "case"
+          ],
+          "aliases": {
+            "kpi_name": "grpc_status"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "grpc_status": {
+              "istio_requests_total.grpc.200.0": "0",
+              "istio_requests_total.grpc.200.9": "9",
+              "istio_requests_total.grpc.200.13": "13",
+              "istio_requests_total.grpc.200.14": "14"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the past five minutes, what percentage of its configured CPU limit did each container in complex scenario case 1 use on average?",
+      "gold_query": "100 * max(rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\"}[5m]) / on (scenario, case, cmdb_id) (container_spec_cpu_quota{scenario=\"complex\",case=\"case1\"} / on (scenario, case, cmdb_id) container_spec_cpu_period{scenario=\"complex\",case=\"case1\"})) by (cmdb_id)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the final day of complex case 1, at which hourly checkpoints did frontend replica 0 average more than 50 MiB of container memory usage?",
+      "gold_query": "label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719248400)/1048576 > 50)*0+1719248400,\"checkpoint\",\"1719248400\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719252000)/1048576 > 50)*0+1719252000,\"checkpoint\",\"1719252000\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719255600)/1048576 > 50)*0+1719255600,\"checkpoint\",\"1719255600\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719259200)/1048576 > 50)*0+1719259200,\"checkpoint\",\"1719259200\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719262800)/1048576 > 50)*0+1719262800,\"checkpoint\",\"1719262800\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719266400)/1048576 > 50)*0+1719266400,\"checkpoint\",\"1719266400\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719270000)/1048576 > 50)*0+1719270000,\"checkpoint\",\"1719270000\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719273600)/1048576 > 50)*0+1719273600,\"checkpoint\",\"1719273600\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719277200)/1048576 > 50)*0+1719277200,\"checkpoint\",\"1719277200\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719280800)/1048576 > 50)*0+1719280800,\"checkpoint\",\"1719280800\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719284400)/1048576 > 50)*0+1719284400,\"checkpoint\",\"1719284400\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719288000)/1048576 > 50)*0+1719288000,\"checkpoint\",\"1719288000\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719291600)/1048576 > 50)*0+1719291600,\"checkpoint\",\"1719291600\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719295200)/1048576 > 50)*0+1719295200,\"checkpoint\",\"1719295200\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719298800)/1048576 > 50)*0+1719298800,\"checkpoint\",\"1719298800\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719302400)/1048576 > 50)*0+1719302400,\"checkpoint\",\"1719302400\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719306000)/1048576 > 50)*0+1719306000,\"checkpoint\",\"1719306000\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719309600)/1048576 > 50)*0+1719309600,\"checkpoint\",\"1719309600\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719313200)/1048576 > 50)*0+1719313200,\"checkpoint\",\"1719313200\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719316800)/1048576 > 50)*0+1719316800,\"checkpoint\",\"1719316800\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719320400)/1048576 > 50)*0+1719320400,\"checkpoint\",\"1719320400\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719324000)/1048576 > 50)*0+1719324000,\"checkpoint\",\"1719324000\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719327600)/1048576 > 50)*0+1719327600,\"checkpoint\",\"1719327600\") or label_set((avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h] @ 1719331200)/1048576 > 50)*0+1719331200,\"checkpoint\",\"1719331200\")",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "scenario",
+            "case",
+            "cmdb_id",
+            "source_type",
+            "kpi_name",
+            "checkpoint"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the final 45 minutes of complex case 1, at which one-minute checkpoints was each Cart Service replica's total memory use rising over the preceding ten minutes?",
+      "gold_query": "group by (cmdb_id) ((delta(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.cartservice-.*\"}[10m:1m]) > 0))[45m:1m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the final hour of complex case 1, at which one-minute checkpoints was each Payment Service replica's five-minute CPU-use rate lower than it had been 15 minutes earlier?",
+      "gold_query": "group by (cmdb_id) ((rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.paymentservice-.*\"}[5m]) < rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.paymentservice-.*\"}[5m] offset 15m)))[1h:1m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the last half hour, how did the gap between total CPU use and system-mode CPU use change for every monitored container?",
+      "gold_query": "delta((sum by (cmdb_id) (rate(container_cpu_usage_seconds_total[5m])) - on (cmdb_id) sum by (cmdb_id) (rate(container_cpu_system_seconds_total[5m])))[30m:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Over the last 45 minutes, what was each container's total-memory slope minus its working-set-memory slope, with each slope based on the container's 15-minute moving average?",
+      "gold_query": "deriv_fast(avg_over_time(container_memory_usage_bytes[15m])[45m:5m]) - on(scenario,case,cmdb_id) deriv_fast(avg_over_time(container_memory_working_set_bytes[15m])[45m:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For every currently monitored container, when did its lowest ten-minute resident-memory average occur during the previous four hours?",
+      "gold_query": "(group by (scenario,case,cmdb_id) ((avg_over_time(container_memory_rss[10m])) == min_over_time(avg_over_time(container_memory_rss[10m])[4h:10m] @ 1719331200)) and on() (vector(time()) > 1719316800))[4h:10m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "timestamp": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-027",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the stored experiments, order container instances from earliest to latest by when their fifteen-minute average mapped-file memory peaked.",
+      "gold_query": "sort(tmax_over_time(avg_over_time(container_memory_mapped_file[15m])[7d:15m]))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-028",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the stored experiments, order container instances from highest to lowest by the hourly mean share of total memory accounted for by mapped files.",
+      "gold_query": "sort_desc(sum by (scenario,case,cmdb_id) (avg_over_time(container_memory_mapped_file[1h])) / on(scenario,case,cmdb_id) sum by (scenario,case,cmdb_id) (avg_over_time(container_memory_usage_bytes[1h])))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-029",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the recorded experiments, which three container instances had the lowest hourly page-cache share of resident memory?",
+      "gold_query": "bottomk(3, sum by (scenario,case,cmdb_id) (avg_over_time(container_memory_cache[1h])) / on(scenario,case,cmdb_id) sum by (scenario,case,cmdb_id) (avg_over_time(container_memory_rss[1h])))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the stored experiments, when did each container record its largest five-minute increase in page-cache memory?",
+      "gold_query": "tmax_over_time(delta(container_memory_cache[5m])[7d:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-031",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the recorded experiments, at what ten-minute checkpoint did each container's ten-minute average thread count last differ from its value at the preceding checkpoint?",
+      "gold_query": "tlast_over_time(((avg_over_time(container_threads[10m]) - avg_over_time(container_threads[10m] offset 10m)) != 0)[7d:10m] @ 1719331185)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-032",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the stored experiments, when did each container undergo its largest fifteen-minute decrease in thread count?",
+      "gold_query": "(group by (scenario,case,cmdb_id) ((delta(container_threads[15m]) < 0) == min_over_time(delta(container_threads[15m])[7d:15m] @ 1719331200)) and on() (vector(time()) > 1718726400))[7d:15m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "timestamp": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-033",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the recorded experiments, when did each container's cumulative count of Linux CFS bandwidth-control enforcement periods most recently change?",
+      "gold_query": "tlast_change_over_time(container_cpu_cfs_periods_total[7d] @ 1719331185)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At noon on June 19, 2024, what was the noon-minus-11:30 a.m. change, in percentage points, in each container's CPU-throttled-period percentage in complex scenario case 2, with each percentage based on the preceding five minutes?",
+      "gold_query": "(100 * sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_throttled_periods_total{scenario=\"complex\",case=\"case2\",source_type=\"container\"}[5m] @ 1718798400)) / sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_periods_total{scenario=\"complex\",case=\"case2\",source_type=\"container\"}[5m] @ 1718798400)))-(100 * sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_throttled_periods_total{scenario=\"complex\",case=\"case2\",source_type=\"container\"}[5m] @ 1718796600)) / sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_periods_total{scenario=\"complex\",case=\"case2\",source_type=\"container\"}[5m] @ 1718796600)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In complex case 1, among containers whose current average memory use was unchanged from the preceding 15-second checkpoint, which three had the smallest absolute change in their five-minute CPU-use rate between those same two checkpoints?",
+      "gold_query": "group by (cmdb_id) (bottomk(3, abs(idelta((sum(rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\"}[5m])) by (scenario,case,cmdb_id))[30s:15s])) and on(scenario,case,cmdb_id) (idelta((avg(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\"}) by (scenario,case,cmdb_id))[30s:15s]) == 0)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In complex case 1, show the differences and order Istio service relations from greatest to smallest by the absolute difference between the most recent 15-second change in their five-minute TCP connection-opening rate and the corresponding change in their connection-closing rate.",
+      "gold_query": "sort_desc(abs(idelta(sum(rate(istio_tcp_connections_opened_total{scenario=\"complex\",case=\"case1\"}[5m])) by (scenario,case,cmdb_id)[30s:15s]) - idelta(sum(rate(istio_tcp_connections_closed_total{scenario=\"complex\",case=\"case1\"}[5m])) by (scenario,case,cmdb_id)[30s:15s])))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During complex case 1, when did frontend replica 0's hourly mean working-set memory first exceed 99.8% of its mean total memory use?",
+      "gold_query": "tfirst_over_time((avg_over_time(container_memory_working_set_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h]) > on(scenario,case,cmdb_id) 0.998 * avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h]))[7d:1h] @ 1719331185)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "cmdb_id"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-038",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the final six hours of complex case 1, when did each Checkout Service replica first have total memory use greater than its working-set memory?",
+      "gold_query": "tfirst_over_time((container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"} > ignoring(kpi_name) container_memory_working_set_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"})[6h:15s])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-039",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the final six hours of complex case 1, when did each Istio relation most recently record fewer cumulative response messages than request messages?",
+      "gold_query": "tlast_over_time((istio_response_messages_total{scenario=\"complex\",case=\"case1\"} < ignoring(kpi_name) istio_request_messages_total{scenario=\"complex\",case=\"case1\"})[6h:15s])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the stored experiments, when did each container's hourly average memory usage differ most in absolute terms from its hourly average two hours earlier?",
+      "gold_query": "tmax_over_time((abs(avg_over_time(container_memory_usage_bytes[1h]) - avg_over_time(container_memory_usage_bytes[1h] offset 2h)))[7d:1h])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-041",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the stored experiments, when did each container's five-minute CPU-use rate have the largest absolute change over ten minutes in its slope measured over the preceding 15 minutes?",
+      "gold_query": "tmax_over_time((abs(deriv_fast(rate(container_cpu_usage_seconds_total[5m])[15m:5m]) - deriv_fast(rate(container_cpu_usage_seconds_total[5m])[15m:5m] offset 10m)))[7d:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At noon on 19 June 2024, which five containers in complex scenario case 2 had the smallest user-mode-minus-system-mode difference in average CPU usage rate over the preceding hour?",
+      "gold_query": "group by (cmdb_id) (bottomk(5, rate(container_cpu_user_seconds_total{scenario=\"complex\",case=\"case2\"}[1h] @ 1718798400) - on(cmdb_id,scenario,case,source_type) rate(container_cpu_system_seconds_total{scenario=\"complex\",case=\"case2\"}[1h] @ 1718798400)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Within Frontend Service in the first complex run, which replicas had the steepest decline in the ratio of total CPU use to system-mode CPU use over the last hour?",
+      "gold_query": "bottomk(3, delta((sum by (cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.frontend-.*\"}[5m])) / on (cmdb_id) sum by (cmdb_id) (rate(container_cpu_system_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.frontend-.*\"}[5m])))[1h:5m]))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During complex case 1, at which five-minute checkpoints did frontend replica 0's user-mode CPU share decrease compared with ten minutes earlier while its system-mode CPU share increased over the same interval?",
+      "gold_query": "group by (cmdb_id) ((((sum by (scenario,case,cmdb_id) (rate(container_cpu_user_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])) / sum by (scenario,case,cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m]))) < ((sum by (scenario,case,cmdb_id) (rate(container_cpu_user_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])) / sum by (scenario,case,cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])))) offset 10m) and ((sum by (scenario,case,cmdb_id) (rate(container_cpu_system_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])) / sum by (scenario,case,cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m]))) > ((sum by (scenario,case,cmdb_id) (rate(container_cpu_system_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])) / sum by (scenario,case,cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[5m])))) offset 10m)))[7d:5m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "cmdb_id",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During complex case 1, when did frontend replica 0 reach its highest hourly mean working-set share of total memory usage?",
+      "gold_query": "tmax_over_time((100 * (avg(avg_over_time(container_memory_working_set_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h])) by (scenario,case,cmdb_id)) / (avg(avg_over_time(container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=\"observe.frontend-0\"}[1h])) by (scenario,case,cmdb_id)))[7d:1h])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "cmdb_id"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the last two hours of the first complex run, when did each Checkout Service replica have its smallest total-memory-minus-resident-memory gap?",
+      "gold_query": "(group by (scenario,case,cmdb_id) (((container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"} - ignoring(kpi_name) container_memory_rss{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"})) == min_over_time(((container_memory_usage_bytes{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"} - ignoring(kpi_name) container_memory_rss{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.checkoutservice-.*\"}))[2h:15s] @ 1719331185)) and on() (vector(time()) <= 1719331185))[2h:15s]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During complex case 1, at which hourly checkpoints did the number of Istio telemetry series observed during the preceding hour exceed the number of container telemetry series observed during that hour?",
+      "gold_query": "group by () ((count(count_over_time({scenario=\"complex\",case=\"case1\",source_type=\"istio\"}[1h])) > count(count_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\"}[1h]))))[7d:1h]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During complex case 1, at which hourly checkpoints was mean latency for gRPC INTERNAL requests lower than mean latency for gRPC OK requests?",
+      "gold_query": "group by () ((sum(increase(istio_request_duration_milliseconds_sum{scenario=\"complex\",case=\"case1\",kpi_name=~\".*grpc[.]200[.]13\"}[1h])) / sum(increase(istio_requests_total{scenario=\"complex\",case=\"case1\",kpi_name=~\".*grpc[.]200[.]13\"}[1h])) < sum(increase(istio_request_duration_milliseconds_sum{scenario=\"complex\",case=\"case1\",kpi_name=~\".*grpc[.]200[.]0\"}[1h])) / sum(increase(istio_requests_total{scenario=\"complex\",case=\"case1\",kpi_name=~\".*grpc[.]200[.]0\"}[1h]))))[7d:1h]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-049",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among the four experiment archives, which was last to complete discovery of all of its container telemetry series?",
+      "gold_query": "group by (scenario, case) (topk(1, max(tfirst_over_time({source_type=\"container\",__name__=~\".+\"}[7d])) by (scenario,case)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-050",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Within complex case 1 container telemetry, which entities had the earliest and latest final telemetry samples?",
+      "gold_query": "label_set((max(tlast_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\",__name__=~\".+\"}[7d])) by (cmdb_id)) == scalar(min(max(tlast_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\",__name__=~\".+\"}[7d])) by (cmdb_id))), \"endpoint\", \"earliest\") or label_set((max(tlast_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\",__name__=~\".+\"}[7d])) by (cmdb_id)) == scalar(max(max(tlast_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\",__name__=~\".+\"}[7d])) by (cmdb_id))), \"endpoint\", \"latest\")",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-051",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Within complex case 1 container telemetry, which metric family completed discovery of all its series first?",
+      "gold_query": "bottomk(1, max(tfirst_over_time({scenario=\"complex\",case=\"case1\",source_type=\"container\",__name__=~\".+\"}[7d])) by (__name__))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "source_type",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each container, at which ten-minute checkpoint during the last two hours did the gap between its ten-minute average total memory use and ten-minute average working-set memory change by the greatest absolute amount relative to 20 minutes earlier?",
+      "gold_query": "(group by (scenario,case,cmdb_id) ((abs((avg_over_time(container_memory_usage_bytes[10m]) - ignoring(kpi_name) avg_over_time(container_memory_working_set_bytes[10m])) - (avg_over_time(container_memory_usage_bytes[10m] offset 20m) - ignoring(kpi_name) avg_over_time(container_memory_working_set_bytes[10m] offset 20m)))) == max_over_time((abs((avg_over_time(container_memory_usage_bytes[10m]) - ignoring(kpi_name) avg_over_time(container_memory_working_set_bytes[10m])) - (avg_over_time(container_memory_usage_bytes[10m] offset 20m) - ignoring(kpi_name) avg_over_time(container_memory_working_set_bytes[10m] offset 20m))))[2h:10m] @ 1719331200)) and on() (vector(time()) > 1719324000))[2h:10m]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For every monitored container, at which five-minute checkpoint in the last two hours did the gap between its five-minute total CPU-use rate and five-minute system-mode CPU-use rate decrease the most from the preceding checkpoint?",
+      "gold_query": "tmin_over_time((((sum by (cmdb_id) (rate(container_cpu_usage_seconds_total[5m])) - on(cmdb_id) sum by (cmdb_id) (rate(container_cpu_system_seconds_total[5m]))) - (sum by (cmdb_id) (rate(container_cpu_usage_seconds_total[5m] offset 5m)) - on(cmdb_id) sum by (cmdb_id) (rate(container_cpu_system_seconds_total[5m] offset 5m)))))[2h:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For every monitored container, at which five-minute checkpoint in the past two hours did the ratio of page-cache memory to resident memory differ most from its value ten minutes earlier?",
+      "gold_query": "tmax_over_time(abs(delta((container_memory_cache / ignoring(kpi_name) container_memory_rss)[10m:5m]))[2h:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Comparing the end of the data with two hours earlier, which containers tied for the smallest change in CPU-throttled-period percentage, with each percentage based on the preceding five minutes?",
+      "gold_query": "WITH (d = (100 * sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_throttled_periods_total[5m] @ 1719331185)) / sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_periods_total[5m] @ 1719331185))) - (100 * sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_throttled_periods_total[5m] @ 1719323985)) / sum by (scenario,case,cmdb_id) (rate(container_cpu_cfs_periods_total[5m] @ 1719323985)))) abs(d) == scalar(min(abs(d)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "victoria_aiopsarena-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In the first complex run, when did each Cart Service replica most recently show an increasing gap between total and system-mode CPU use across a fifteen-minute window?",
+      "gold_query": "tlast_over_time((delta((sum by (cmdb_id) (rate(container_cpu_usage_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.cartservice-.*\"}[5m])) - on (cmdb_id) sum by (cmdb_id) (rate(container_cpu_system_seconds_total{scenario=\"complex\",case=\"case1\",cmdb_id=~\"observe.cartservice-.*\"}[5m])))[15m:5m]) > 0)[90m:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "source_type",
+            "kpi_name",
+            "scenario",
+            "case"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,749 @@
+{
+  "package": {
+    "id": "bang_rain_aus",
+    "domain": "Environment",
+    "schema_model": "relational_table",
+    "query_language": "BangDB SQL-like",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "BangDB Australian daily weather",
+      "description": "A native BangDB WIDE_TABLE containing 145,460 Bureau-derived daily weather records for 49 Australian locations; missing source values are stored as JSON null and each date-location pair is unique.",
+      "engine": {
+        "name": "bangdb",
+        "version": "2.0"
+      },
+      "query_language": "BangDB SQL-like: BangDB's read-only SQL-like syntax over JSON documents in a WIDE_TABLE. Query the physical table daily_weather; comparison predicates may reference the declared document fields, and count(*) returns matching documents. The HTTP parser is case-sensitive for SQL keywords and functions, so write them in lowercase. String literals use double quotes, and physical YYYY-MM-DD date strings can be compared in chronological order with ordinary comparison operators.",
+      "time": {
+        "current_time": "2017-06-25T00:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2007-11-01T00:00:00Z",
+            "end": "2017-06-25T00:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "daily_weather",
+          "description": "BangDB WIDE_TABLE with one JSON document for each of the 145,460 unique date-location rows in weatherAUS.csv; fields contain Bureau-derived daily weather measurements and observed rain categories.",
+          "kind": "wide_table",
+          "columns": [
+            {
+              "name": "_pk",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "Unique BangDB document key formed as the source Date value, a vertical bar, and the exact source Location value.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}\\|[A-Za-z0-9]+$",
+                "description": "A physical date-location key such as 2016-01-01|Sydney."
+              }
+            },
+            {
+              "name": "date",
+              "type": "STRING",
+              "role": "time",
+              "description": "Source field Date: calendar date associated with the daily weather record, stored in ISO YYYY-MM-DD form.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "An ISO calendar date from the fixed source, such as 2016-01-01."
+              }
+            },
+            {
+              "name": "date_ts_ms",
+              "type": "LONG",
+              "role": "time",
+              "description": "Loader-derived UTC-midnight epoch-millisecond encoding of date, provided as a numeric time field for the same source calendar day.",
+              "nullable": false,
+              "unit": "epoch milliseconds UTC",
+              "value_semantics": "This is a deterministic encoding of the source date at 00:00:00 UTC, not the instant at which every Bureau observation was taken; the meteorological windows are defined in the individual field descriptions."
+            },
+            {
+              "name": "location",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field Location: common name of the Australian weather-observation location represented by the record.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Adelaide",
+                    "description": "The source weather-observation location Adelaide in South Australia."
+                  },
+                  {
+                    "value": "Albany",
+                    "description": "The source weather-observation location Albany in Western Australia."
+                  },
+                  {
+                    "value": "Albury",
+                    "description": "The source weather-observation location Albury in New South Wales."
+                  },
+                  {
+                    "value": "AliceSprings",
+                    "description": "The source weather-observation location AliceSprings in Northern Territory."
+                  },
+                  {
+                    "value": "BadgerysCreek",
+                    "description": "The source weather-observation location BadgerysCreek in New South Wales."
+                  },
+                  {
+                    "value": "Ballarat",
+                    "description": "The source weather-observation location Ballarat in Victoria."
+                  },
+                  {
+                    "value": "Bendigo",
+                    "description": "The source weather-observation location Bendigo in Victoria."
+                  },
+                  {
+                    "value": "Brisbane",
+                    "description": "The source weather-observation location Brisbane in Queensland."
+                  },
+                  {
+                    "value": "Cairns",
+                    "description": "The source weather-observation location Cairns in Queensland."
+                  },
+                  {
+                    "value": "Canberra",
+                    "description": "The source weather-observation location Canberra in Australian Capital Territory."
+                  },
+                  {
+                    "value": "Cobar",
+                    "description": "The source weather-observation location Cobar in New South Wales."
+                  },
+                  {
+                    "value": "CoffsHarbour",
+                    "description": "The source weather-observation location CoffsHarbour in New South Wales."
+                  },
+                  {
+                    "value": "Dartmoor",
+                    "description": "The source weather-observation location Dartmoor in Victoria."
+                  },
+                  {
+                    "value": "Darwin",
+                    "description": "The source weather-observation location Darwin in Northern Territory."
+                  },
+                  {
+                    "value": "GoldCoast",
+                    "description": "The source weather-observation location GoldCoast in Queensland."
+                  },
+                  {
+                    "value": "Hobart",
+                    "description": "The source weather-observation location Hobart in Tasmania."
+                  },
+                  {
+                    "value": "Katherine",
+                    "description": "The source weather-observation location Katherine in Northern Territory."
+                  },
+                  {
+                    "value": "Launceston",
+                    "description": "The source weather-observation location Launceston in Tasmania."
+                  },
+                  {
+                    "value": "Melbourne",
+                    "description": "The source weather-observation location Melbourne in Victoria."
+                  },
+                  {
+                    "value": "MelbourneAirport",
+                    "description": "The source weather-observation location MelbourneAirport in Victoria."
+                  },
+                  {
+                    "value": "Mildura",
+                    "description": "The source weather-observation location Mildura in Victoria."
+                  },
+                  {
+                    "value": "Moree",
+                    "description": "The source weather-observation location Moree in New South Wales."
+                  },
+                  {
+                    "value": "MountGambier",
+                    "description": "The source weather-observation location MountGambier in South Australia."
+                  },
+                  {
+                    "value": "MountGinini",
+                    "description": "The source weather-observation location MountGinini in Australian Capital Territory."
+                  },
+                  {
+                    "value": "Newcastle",
+                    "description": "The source weather-observation location Newcastle in New South Wales."
+                  },
+                  {
+                    "value": "Nhil",
+                    "description": "The source weather-observation location Nhil in Victoria."
+                  },
+                  {
+                    "value": "NorahHead",
+                    "description": "The source weather-observation location NorahHead in New South Wales."
+                  },
+                  {
+                    "value": "NorfolkIsland",
+                    "description": "The source weather-observation location NorfolkIsland in Norfolk Island external territory."
+                  },
+                  {
+                    "value": "Nuriootpa",
+                    "description": "The source weather-observation location Nuriootpa in South Australia."
+                  },
+                  {
+                    "value": "PearceRAAF",
+                    "description": "The source weather-observation location PearceRAAF in Western Australia."
+                  },
+                  {
+                    "value": "Penrith",
+                    "description": "The source weather-observation location Penrith in New South Wales."
+                  },
+                  {
+                    "value": "Perth",
+                    "description": "The source weather-observation location Perth in Western Australia."
+                  },
+                  {
+                    "value": "PerthAirport",
+                    "description": "The source weather-observation location PerthAirport in Western Australia."
+                  },
+                  {
+                    "value": "Portland",
+                    "description": "The source weather-observation location Portland in Victoria."
+                  },
+                  {
+                    "value": "Richmond",
+                    "description": "The source weather-observation location Richmond in New South Wales."
+                  },
+                  {
+                    "value": "Sale",
+                    "description": "The source weather-observation location Sale in Victoria."
+                  },
+                  {
+                    "value": "SalmonGums",
+                    "description": "The source weather-observation location SalmonGums in Western Australia."
+                  },
+                  {
+                    "value": "Sydney",
+                    "description": "The source weather-observation location Sydney in New South Wales."
+                  },
+                  {
+                    "value": "SydneyAirport",
+                    "description": "The source weather-observation location SydneyAirport in New South Wales."
+                  },
+                  {
+                    "value": "Townsville",
+                    "description": "The source weather-observation location Townsville in Queensland."
+                  },
+                  {
+                    "value": "Tuggeranong",
+                    "description": "The source weather-observation location Tuggeranong in Australian Capital Territory."
+                  },
+                  {
+                    "value": "Uluru",
+                    "description": "The source weather-observation location Uluru in Northern Territory."
+                  },
+                  {
+                    "value": "WaggaWagga",
+                    "description": "The source weather-observation location WaggaWagga in New South Wales."
+                  },
+                  {
+                    "value": "Walpole",
+                    "description": "The source weather-observation location Walpole in Western Australia."
+                  },
+                  {
+                    "value": "Watsonia",
+                    "description": "The source weather-observation location Watsonia in Victoria."
+                  },
+                  {
+                    "value": "Williamtown",
+                    "description": "The source weather-observation location Williamtown in New South Wales."
+                  },
+                  {
+                    "value": "Witchcliffe",
+                    "description": "The source weather-observation location Witchcliffe in Western Australia."
+                  },
+                  {
+                    "value": "Wollongong",
+                    "description": "The source weather-observation location Wollongong in New South Wales."
+                  },
+                  {
+                    "value": "Woomera",
+                    "description": "The source weather-observation location Woomera in South Australia."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "min_temp",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field MinTemp: minimum air temperature in the 24 hours to 9am for the location and date.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "A missing source value is stored as JSON null, not as zero."
+            },
+            {
+              "name": "max_temp",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field MaxTemp: maximum air temperature in the 24 hours from 9am for the location and date.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "A missing source value is stored as JSON null, not as zero."
+            },
+            {
+              "name": "rainfall",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Rainfall: precipitation measured in the 24 hours to 9am for the location and date.",
+              "nullable": true,
+              "unit": "mm",
+              "value_semantics": "Zero represents no recorded precipitation; a missing observation is JSON null. Bureau notes warn that a value following missing days can sometimes be accumulated over several days."
+            },
+            {
+              "name": "evaporation",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Evaporation: Class A pan evaporation in the 24 hours to 9am.",
+              "nullable": true,
+              "unit": "mm",
+              "value_semantics": "A missing source value is stored as JSON null, not as zero."
+            },
+            {
+              "name": "sunshine",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Sunshine: duration of bright sunshine in the 24 hours to midnight.",
+              "nullable": true,
+              "unit": "hours",
+              "value_semantics": "A missing source value is stored as JSON null, not as zero hours."
+            },
+            {
+              "name": "wind_gust_dir",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field WindGustDir: 16-point compass direction from which the strongest wind gust in the 24 hours to midnight came.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "E",
+                    "description": "Wind coming from east; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ENE",
+                    "description": "Wind coming from east-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ESE",
+                    "description": "Wind coming from east-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Wind coming from north; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NE",
+                    "description": "Wind coming from northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNE",
+                    "description": "Wind coming from north-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNW",
+                    "description": "Wind coming from north-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NW",
+                    "description": "Wind coming from northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Wind coming from south; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SE",
+                    "description": "Wind coming from southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSE",
+                    "description": "Wind coming from south-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSW",
+                    "description": "Wind coming from south-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SW",
+                    "description": "Wind coming from southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "W",
+                    "description": "Wind coming from west; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WNW",
+                    "description": "Wind coming from west-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WSW",
+                    "description": "Wind coming from west-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "wind_gust_speed",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field WindGustSpeed: speed of the strongest wind gust in the 24 hours to midnight.",
+              "nullable": true,
+              "unit": "km/h",
+              "value_semantics": "A missing source value is stored as JSON null."
+            },
+            {
+              "name": "wind_dir_9am",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field WindDir9am: 16-point direction from which the wind came, averaged over the ten minutes before 9am.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "E",
+                    "description": "Wind coming from east; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ENE",
+                    "description": "Wind coming from east-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ESE",
+                    "description": "Wind coming from east-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Wind coming from north; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NE",
+                    "description": "Wind coming from northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNE",
+                    "description": "Wind coming from north-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNW",
+                    "description": "Wind coming from north-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NW",
+                    "description": "Wind coming from northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Wind coming from south; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SE",
+                    "description": "Wind coming from southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSE",
+                    "description": "Wind coming from south-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSW",
+                    "description": "Wind coming from south-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SW",
+                    "description": "Wind coming from southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "W",
+                    "description": "Wind coming from west; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WNW",
+                    "description": "Wind coming from west-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WSW",
+                    "description": "Wind coming from west-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "wind_dir_3pm",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field WindDir3pm: 16-point direction from which the wind came, averaged over the ten minutes before 3pm.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "E",
+                    "description": "Wind coming from east; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ENE",
+                    "description": "Wind coming from east-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "ESE",
+                    "description": "Wind coming from east-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Wind coming from north; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NE",
+                    "description": "Wind coming from northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNE",
+                    "description": "Wind coming from north-northeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NNW",
+                    "description": "Wind coming from north-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "NW",
+                    "description": "Wind coming from northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Wind coming from south; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SE",
+                    "description": "Wind coming from southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSE",
+                    "description": "Wind coming from south-southeast; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SSW",
+                    "description": "Wind coming from south-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "SW",
+                    "description": "Wind coming from southwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "W",
+                    "description": "Wind coming from west; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WNW",
+                    "description": "Wind coming from west-northwest; Bureau wind directions identify the direction from which the wind blows."
+                  },
+                  {
+                    "value": "WSW",
+                    "description": "Wind coming from west-southwest; Bureau wind directions identify the direction from which the wind blows."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "wind_speed_9am",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field WindSpeed9am: wind speed averaged over the ten minutes before 9am.",
+              "nullable": true,
+              "unit": "km/h",
+              "value_semantics": "Zero represents calm wind in the source; a missing observation is JSON null."
+            },
+            {
+              "name": "wind_speed_3pm",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field WindSpeed3pm: wind speed averaged over the ten minutes before 3pm.",
+              "nullable": true,
+              "unit": "km/h",
+              "value_semantics": "Zero represents calm wind in the source; a missing observation is JSON null."
+            },
+            {
+              "name": "humidity_9am",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field Humidity9am: relative humidity at 9am.",
+              "nullable": true,
+              "unit": "%",
+              "source_range": {
+                "minimum": 0,
+                "maximum": 100
+              },
+              "value_semantics": "A percentage of saturation; a missing observation is JSON null."
+            },
+            {
+              "name": "humidity_3pm",
+              "type": "LONG",
+              "role": "measure",
+              "description": "Source field Humidity3pm: relative humidity at 3pm.",
+              "nullable": true,
+              "unit": "%",
+              "source_range": {
+                "minimum": 0,
+                "maximum": 100
+              },
+              "value_semantics": "A percentage of saturation; a missing observation is JSON null."
+            },
+            {
+              "name": "pressure_9am",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Pressure9am: atmospheric pressure reduced to mean sea level at 9am.",
+              "nullable": true,
+              "unit": "hPa",
+              "value_semantics": "A missing source observation is stored as JSON null."
+            },
+            {
+              "name": "pressure_3pm",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Pressure3pm: atmospheric pressure reduced to mean sea level at 3pm.",
+              "nullable": true,
+              "unit": "hPa",
+              "value_semantics": "A missing source observation is stored as JSON null."
+            },
+            {
+              "name": "cloud_9am",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Cloud9am: fraction of the sky obscured by cloud at 9am, measured in eighths.",
+              "nullable": true,
+              "unit": "oktas",
+              "value_semantics": "Bureau semantics use 0 for a clear sky and 8 for an overcast sky. The fixed source also retains physical value 9 without publishing a separate meaning; missing observations are JSON null."
+            },
+            {
+              "name": "cloud_3pm",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Cloud3pm: fraction of the sky obscured by cloud at 3pm, measured in eighths.",
+              "nullable": true,
+              "unit": "oktas",
+              "value_semantics": "Bureau semantics use 0 for a clear sky and 8 for an overcast sky. The fixed source also retains physical value 9 without publishing a separate meaning; missing observations are JSON null."
+            },
+            {
+              "name": "temp_9am",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Temp9am: air temperature at 9am.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "A missing source observation is stored as JSON null."
+            },
+            {
+              "name": "temp_3pm",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Source field Temp3pm: air temperature at 3pm.",
+              "nullable": true,
+              "unit": "°C",
+              "value_semantics": "A missing source observation is stored as JSON null."
+            },
+            {
+              "name": "rain_today",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field RainToday: observed binary category derived from whether Rainfall for the current source day exceeded 1 millimetre.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "No",
+                    "description": "Daily precipitation in the 24 hours to 9am did not exceed 1 millimetre."
+                  },
+                  {
+                    "value": "Yes",
+                    "description": "Daily precipitation in the 24 hours to 9am exceeded 1 millimetre."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "rain_tomorrow",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source field RainTomorrow: observed binary target derived from whether precipitation on the following source calendar day exceeded 1 millimetre; it is stored data, not a request to predict weather.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "No",
+                    "description": "Precipitation for the following source calendar day did not exceed 1 millimetre."
+                  },
+                  {
+                    "value": "Yes",
+                    "description": "Precipitation for the following source calendar day exceeded 1 millimetre."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "_pk"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Rain in Australia weatherAUS dataset",
+      "uri": "https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package",
+      "version": "Version 2 fixed snapshot; weather-dataset-rattle-v2.zip SHA-256 220b8025c9600b4b1d7e56183cd14400d66b880c3d326984e00a69687e23b86f",
+      "license": "Other (specified in the dataset description); upstream terms govern use and redistribution."
+    },
+    {
+      "name": "Australian Bureau of Meteorology Daily Weather Observations definitions",
+      "uri": "https://www.bom.gov.au/clim_data/dwodata/IDCJDW0000.shtml",
+      "version": null,
+      "license": null
+    },
+    {
+      "name": "BangDB rainfall prediction workflow",
+      "uri": "https://docs.bangdb.com/examples-tryout-yourself/rainfall",
+      "version": null,
+      "license": "© 2023 BangDB. All Rights Reserved."
+    }
+  ],
+  "runner": {
+    "type": "bangdb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:29220",
+      "database": "bang_rain_aus",
+      "tables": [
+        "daily_weather"
+      ]
+    }
+  }
+}

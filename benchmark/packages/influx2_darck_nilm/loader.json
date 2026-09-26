@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_darck_nilm",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 2.x/influx2_darck_nilm",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/DARCK.csv.xz", "role": "build input / telemetry", "bytes": 90942384, "sha256": "5991c1032017a159afe56e6f038a89b1df5c5c7ab7177fd196814e5e2cdd18b2"},
+      {"path": "data/raw/_README.md", "role": "build input / field dictionary and license", "bytes": 16582, "sha256": "0db57449ed2df9bc9c8c16f1b6d1433de0beda07912e3a99396ed7a5fc9b7b23"}
+    ]
+  },
+  "target": {"tsdb": "InfluxDB 2.x", "version": "2.9.0", "org": "tsbench", "bucket": "influx2_darck_nilm", "container": "influxdb2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_darck_nilm", "--output-dir", "benchmark/packages/influx2_darck_nilm/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_darck_nilm"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_darck_nilm", "--output-dir", "benchmark/packages/influx2_darck_nilm/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_darck_nilm", "--output-dir", "benchmark/packages/influx2_darck_nilm/data/line_protocol"]}
+  ]
+}

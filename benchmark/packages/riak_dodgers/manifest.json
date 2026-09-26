@@ -1,0 +1,327 @@
+{
+  "package": {
+    "id": "riak_dodgers",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "Riak TS SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Riak TS Dodgers loop sensor and games",
+      "description": "Two native Riak TS tables retain the complete 25-week five-minute Glendale on-ramp sensor timeline and 81 Los Angeles Dodgers home-game event intervals from the fixed 2005 UCI source, including missing traffic counts, attendance, opponent, and result.",
+      "engine": {
+        "name": "riak_ts",
+        "version": "1.5.2"
+      },
+      "query_language": "Riak TS SQL: Riak TS 1.5 SQL using the read-only SELECT and aggregate subset supported by riak-shell. Query exactly one declared physical table per statement, and do not use `AS` column aliases because the Riak TS 1.5 SQL parser rejects them. For `riak_dodgers_sensor`, include equality predicates for `ramp` and `city` and both bounds on `daytime`; for `riak_dodgers_games`, use equality predicates for `home_team` and `city` and both bounds on `date_begin`. UTC timestamps may be RFC 3339 string literals.",
+      "time": {
+        "current_time": "2005-10-02T06:55:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2005-04-10T07:00:00Z",
+            "end": "2005-10-02T06:55:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "riak_dodgers_sensor",
+          "description": "Each row is one five-minute timestamp in the complete 25-week UCI loop-sensor timeline for the Glendale on-ramp to the 101 North freeway in Los Angeles. The row is retained when the source count is missing, in which case `traffic_count` is NULL.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "daytime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Timestamp assigned to the source five-minute traffic slice. The source gives offset-free Los Angeles civil time; the loader applies `America/Los_Angeles` daylight-saving rules and stores the corresponding whole-second UTC instant. It participates in the Riak TS time quantum and local key.",
+              "nullable": false
+            },
+            {
+              "name": "traffic_count",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Number of cars measured by the loop sensor during the five minutes preceding this timestamp. Source sentinel `-1` is stored as NULL while the timestamp row is retained.",
+              "nullable": true,
+              "unit": "vehicles",
+              "value_semantics": "A non-negative five-minute vehicle count. NULL means the source used its `-1` missing-value sentinel; a physical zero means no cars were counted."
+            },
+            {
+              "name": "ramp",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Fixed physical identifier for the monitored Glendale on-ramp to the 101 North freeway, and the first component of the Riak TS partition and local keys.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "101 North freeway",
+                    "description": "The Glendale on-ramp to the 101 North freeway in Los Angeles where the UCI loop sensor was installed."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "city",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Fixed city code for Los Angeles, where the monitored freeway ramp is located, and the second component of the Riak TS partition and local keys.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "LA",
+                    "description": "Los Angeles, California."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "ramp",
+                "city",
+                "daytime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "daytime"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "ramp",
+              "city",
+              "daytime"
+            ],
+            "description": "The Riak TS partition key is `(ramp, city, QUANTUM(daytime, 60, 'd'))`, grouping this ramp/city series into 60-day timestamp quanta. The local key is `(ramp, city, daytime)`."
+          }
+        },
+        {
+          "name": "riak_dodgers_games",
+          "description": "Each row is one of the 81 Los Angeles Dodgers home-game intervals in the fixed 2005 UCI event file, with local start/end time converted to UTC, attendance, visiting opponent, and the Dodgers win/loss score.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "date_begin",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Scheduled local start of the Dodgers home game. The loader combines the source date and begin time, applies `America/Los_Angeles` daylight-saving rules, and stores the corresponding whole-second UTC instant; it also participates in the Riak TS time quantum and local key.",
+              "nullable": false
+            },
+            {
+              "name": "date_end",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Local end time of the Dodgers home game converted to a UTC instant with `America/Los_Angeles` daylight-saving rules. It is always later than the same row's `date_begin` in the complete source.",
+              "nullable": false
+            },
+            {
+              "name": "attendance",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Reported attendance at the Dodgers home game.",
+              "nullable": false,
+              "unit": "people",
+              "value_semantics": "A non-negative count of attendees for one game."
+            },
+            {
+              "name": "away_team",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Visiting opponent named in the source event record for the Dodgers home game.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Arizona",
+                    "description": "Arizona Diamondbacks visiting opponent."
+                  },
+                  {
+                    "value": "Atlanta",
+                    "description": "Atlanta Braves visiting opponent."
+                  },
+                  {
+                    "value": "Chicago Cubs",
+                    "description": "Chicago Cubs visiting opponent."
+                  },
+                  {
+                    "value": "Cincinnati",
+                    "description": "Cincinnati Reds visiting opponent."
+                  },
+                  {
+                    "value": "Colorado",
+                    "description": "Colorado Rockies visiting opponent."
+                  },
+                  {
+                    "value": "Detroit",
+                    "description": "Detroit Tigers visiting opponent."
+                  },
+                  {
+                    "value": "Florida",
+                    "description": "Florida Marlins visiting opponent, using the club's 2005 name."
+                  },
+                  {
+                    "value": "Houston",
+                    "description": "Houston Astros visiting opponent."
+                  },
+                  {
+                    "value": "LA Angels",
+                    "description": "Los Angeles Angels visiting opponent, using the source abbreviation."
+                  },
+                  {
+                    "value": "Milwaukee",
+                    "description": "Milwaukee Brewers visiting opponent."
+                  },
+                  {
+                    "value": "Minnesota",
+                    "description": "Minnesota Twins visiting opponent."
+                  },
+                  {
+                    "value": "NY Mets",
+                    "description": "New York Mets visiting opponent, using the source abbreviation."
+                  },
+                  {
+                    "value": "Philadelphia",
+                    "description": "Philadelphia Phillies visiting opponent."
+                  },
+                  {
+                    "value": "Pittsburgh",
+                    "description": "Pittsburgh Pirates visiting opponent."
+                  },
+                  {
+                    "value": "San Diego",
+                    "description": "San Diego Padres visiting opponent."
+                  },
+                  {
+                    "value": "San Francisco",
+                    "description": "San Francisco Giants visiting opponent."
+                  },
+                  {
+                    "value": "St. Louis",
+                    "description": "St. Louis Cardinals visiting opponent."
+                  },
+                  {
+                    "value": "Washington",
+                    "description": "Washington Nationals visiting opponent."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "result",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Dodgers result and final score from the source event record: `W` denotes a Dodgers win and `L` a Dodgers loss, followed by the final Dodgers-opponent run score.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[WL] [0-9]+-[0-9]+$",
+                "description": "One `W` or `L`, a space, and two non-negative integer run totals separated by a hyphen; all 81 physical values match this format."
+              }
+            },
+            {
+              "name": "home_team",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Home team named by the source game record and a component of the Riak TS primary key.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Dodgers",
+                    "description": "Los Angeles Dodgers, the home team for every source event."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "city",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Fixed city code for Los Angeles, where the home games were played, and the second component of the Riak TS partition and local keys.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "LA",
+                    "description": "Los Angeles, California."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "home_team",
+                "city",
+                "date_begin"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "date_begin"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "home_team",
+              "city",
+              "date_begin"
+            ],
+            "description": "The Riak TS partition key is `(home_team, city, QUANTUM(date_begin, 60, 'd'))`, grouping Dodgers/Los Angeles games into 60-day start-time quanta. The local key is `(home_team, city, date_begin)`."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Native Riak TS demo using real UCI Dodgers loop-sensor and game-event data",
+      "uri": "https://github.com/basho-labs/riakts-mldemo",
+      "version": "riakts-mldemo commit 59d7cfc73915b5998a674d29be54382df4c81005 plus the notebook's audited UCI raw inputs",
+      "license": null
+    },
+    {
+      "name": "UCI Dodgers Loop Sensor dataset",
+      "uri": "https://doi.org/10.24432/C51P50",
+      "version": "UCI dataset 157, donated 2006; fixed Dodgers.data and Dodgers.events checksums recorded by the loader",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "riak_shell_sql",
+    "config": {
+      "container": "riak-ts-final",
+      "executable": "/usr/sbin/riak-shell",
+      "config": "/etc/riak/tsbench_riak_shell",
+      "tables": [
+        "riak_dodgers_sensor",
+        "riak_dodgers_games"
+      ],
+      "timezone": "UTC",
+      "result_format": "CSV parsed from native riak-shell ASCII tables"
+    }
+  }
+}

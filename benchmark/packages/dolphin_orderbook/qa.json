@@ -1,0 +1,2138 @@
+{
+  "database_id": "dolphin_orderbook",
+  "qa": [
+    {
+      "id": "dolphin_orderbook-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From June 2022 onward, what was the largest quantity submitted in a single Shenzhen order?",
+      "gold_query": "select max(OrderQty) as max_order_quantity from loadTable(\"dfs://dolphin_orderbook\", `orders) where month(MDDate)>=2022.06M",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many Shenzhen market snapshots belonged to securities that had at least one transaction priced above 80?",
+      "gold_query": "select count(*) as snapshot_count from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID in select SecurityID from loadTable(\"dfs://dolphin_orderbook\", `transactions) where TradePrice > 80",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each security in the Shenzhen Level-2 market snapshots on June 1, 2022, what was the standard deviation of the last-traded price across the latest quarter of its snapshots, rounding the number of snapshots included down?",
+      "gold_query": "select aggrTopN(std, LastPx, EventTime, 0.25, false) as std_last_price from loadTable(\"dfs://dolphin_orderbook\", `ticks) where date(EventTime) = 2022.06.01 group by SecurityID order by SecurityID",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the smallest quantity submitted in a single Shenzhen order?",
+      "gold_query": "select min(OrderQty) as min_order_quantity from loadTable(\"dfs://dolphin_orderbook\", `orders)",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the geometric mean transaction quantity for each Shenzhen security?",
+      "gold_query": "select geometricMean(TradeQty) as geometric_mean_trade_qty from loadTable(\"dfs://dolphin_orderbook\", `transactions) group by SecurityID",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each Shanghai security, what total quantity was recorded in buy-side transactions?",
+      "gold_query": "select SecurityID, sum(TradeQty) as total_buy_qty from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where TradeBSFlag != 0 and TradeBSFlag != 2 group by SecurityID order by SecurityID",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For a two-band size split of Shenzhen transactions where quantities below 1,000 shares are band 0 and all others are band 1, what total quantity falls in each band?",
+      "gold_query": "select sum(TradeQty) as total_quantity from loadTable(\"dfs://dolphin_orderbook\", `transactions) group by case when TradeQty < 1000 then 0 else 1 end as size_band",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For securities 300288.SZ and 300918.SZ, what were the first three market snapshots for each on June 1, 2022?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID in [`300288.SZ, `300918.SZ] context by SecurityID csort EventTime limit 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "strict"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "In chronological order, using exchange sequence for simultaneous events, for each executed 300918.SZ trade, what were the security's session-wide quantity-weighted average execution price and total executed quantity?",
+      "gold_query": "select EventTime as event_time, ApplSeqNum as application_sequence, wavg(TradePrice, TradeQty) as session_vwap, sum(TradeQty) as session_total_qty from loadTable(\"dfs://dolphin_orderbook\", `transactions) where SecurityID=\"300918.SZ\" and TradeType=0 context by SecurityID csort EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            },
+            {
+              "column": "application_sequence",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Ignoring snapshots before a trade price was available, at which snapshots was each Shenzhen security's last-traded price below the unweighted average of its positive last-traded snapshot prices across the full recorded session? List them by security and time.",
+      "gold_query": "select EventTime as event_time, SecurityID as security_id from loadTable(\"dfs://dolphin_orderbook\", `ticks) where LastPx>0 context by SecurityID having LastPx<avg(LastPx) order by SecurityID, EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "security_id",
+              "direction": "asc"
+            },
+            {
+              "column": "event_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many distinct securities received Shenzhen orders?",
+      "gold_query": "select nunique(SecurityID) as security_count from loadTable(\"dfs://dolphin_orderbook\", `orders)",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How did the geometric mean size of Shenzhen orders vary minute by minute during the session?",
+      "gold_query": "select iif(min(OrderQty)==0,0.0,exp(avg(log(OrderQty)))) as geometric_mean_order_qty from loadTable(\"dfs://dolphin_orderbook\", `orders) group by minute(EventTime) as order_minute order by order_minute",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each executed 300918.SZ trade, how many shares were executed in total during the preceding five seconds, listed chronologically and by exchange sequence for simultaneous trades?",
+      "gold_query": "select EventTime as event_time, ApplSeqNum as application_sequence, tmsum(EventTime, TradeQty, 5s) as trailing_5s_quantity from loadTable(\"dfs://dolphin_orderbook\", `transactions) where SecurityID=\"300918.SZ\" and TradeType=0 order by EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            },
+            {
+              "column": "application_sequence",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "When executed 300918.SZ trades are ordered from smallest to largest quantity, what price sequence do they form, with earlier trades first when quantities tie and exchange sequence breaking simultaneous ties?",
+      "gold_query": "select SecurityID as security_id, EventTime as event_time, ApplSeqNum as application_sequence, TradePrice from loadTable(\"dfs://dolphin_orderbook\", `transactions) where SecurityID=`300918.SZ and TradeType=0 order by TradeQty, EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "security_id",
+            "event_time",
+            "application_sequence"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each executed 300918.SZ trade, what was the average execution price from two to four seconds after it, ordered chronologically and by exchange sequence for simultaneous trades?",
+      "gold_query": "select EventTime as event_time, ApplSeqNum as application_sequence, SecurityID as security_id, TradePrice as trade_price, twindow(func=avg, funcArgs=TradePrice, T=EventTime, range=2s:4s) as forward_avg_trade_price from loadTable(\"dfs://dolphin_orderbook\", `transactions) where SecurityID=`300918.SZ and TradeType=0 context by SecurityID csort EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "security_id",
+            "trade_price"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            },
+            {
+              "column": "application_sequence",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Provided 300274.SZ also appears in generated order-book data, what path did its recorded last price and cumulative traded volume follow in the raw Shenzhen Level-2 snapshots, chronologically?",
+      "gold_query": "select EventTime as event_time, SecurityID as security_id, LastPx, TotalVolumeTrade from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID in (select SecurityID from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) where SecurityID=`300274.SZ) order by EventTime",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "security_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which 300918.SZ orders were submitted on a day when that security also recorded at least one execution? List them chronologically, using exchange sequence for simultaneous orders.",
+      "gold_query": "select EventTime as event_time, ApplSeqNum as application_sequence from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID=\"300918.SZ\" and SecurityID in select SecurityID from loadTable(\"dfs://dolphin_orderbook\", `transactions) where TradeType=0 order by EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            },
+            {
+              "column": "application_sequence",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "If generated order-book data is available for 300274.SZ, how did its recorded last price evolve in the raw Level-2 snapshots from 9:30 through 9:35 a.m. on June 1, 2022?",
+      "gold_query": "select EventTime as event_time, LastPx from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID=\"300274.SZ\" and EventTime between 2022.06.01T09:30:00.000 : 2022.06.01T09:35:00.000 and \"300274.SZ\" in (select SecurityID from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) where SecurityID=\"300274.SZ\") order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "If the order-book engine produced at least one valid state, which 300288.SZ executions occurred from 10:00 through 10:05 a.m. on June 1, 2022? List them chronologically, using exchange sequence for simultaneous executions.",
+      "gold_query": "select EventTime as event_time, ApplSeqNum as application_sequence from loadTable(\"dfs://dolphin_orderbook\", `transactions) where SecurityID=\"300288.SZ\" and TradeType=0 and EventTime between 2022.06.01T10:00:00.000 : 2022.06.01T10:05:00.000 and 0 in (select invalid from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) where invalid=0) order by EventTime, ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc"
+            },
+            {
+              "column": "application_sequence",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Provided 300274.SZ is absent from Shanghai transaction data, how did its recorded last price evolve in the raw Shenzhen snapshots from 2:55 through 3:00 p.m. on June 1, 2022?",
+      "gold_query": "select EventTime as event_time, LastPx from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID=\"300274.SZ\" and EventTime between 2022.06.01T14:55:00.000 : 2022.06.01T15:00:00.000 and \"300274.SZ\" not in (select SecurityID from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions)) order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each Shanghai security, what was the simple price return at each transaction relative to its preceding transaction, including zero returns when prices were unchanged? Use chronological order, with exchange sequence breaking simultaneous ties.",
+      "gold_query": "select SecurityID,EventTime,TradePrice/prev(TradePrice)-1 as simple_return from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) context by SecurityID csort EventTime,ApplSeqNum",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "partitioned",
+          "order_by": [
+            {
+              "column": "eventtime",
+              "direction": "asc"
+            }
+          ],
+          "ties": "strict",
+          "partition_by": [
+            "securityid"
+          ]
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which Shenzhen security has the latest final Level-2 snapshot, and when is it?",
+      "gold_query": "select top 1 SecurityID, max(EventTime) as final_snapshot_time from loadTable(\"dfs://dolphin_orderbook\", `ticks) group by SecurityID order by final_snapshot_time desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "After 9:30 on June 1, at what times did 300274.SZ's cumulative traded volume rise by more than 0.5% from the preceding snapshot, and what was each percentage increase?",
+      "gold_query": "select EventTime, 100.0*(TotalVolumeTrade-prior_volume)/prior_volume as volume_increase_pct from (select SecurityID, EventTime, TotalVolumeTrade, prev(TotalVolumeTrade) as prior_volume from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID==\"300274.SZ\" and EventTime>=2022.06.01T09:30:00.000 context by SecurityID csort EventTime) where isNull(prior_volume)=false and prior_volume>0 and 100.0*(TotalVolumeTrade-prior_volume)/prior_volume>0.5 order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On July 11, 2023, for 600536.SH, how much higher or lower was average trade quantity on each of the buy and sell sides from 2:30 up to 3:00 p.m. than from 9:30 up to 10:00 a.m., expressed in shares per trade?",
+      "gold_query": "select final_buy_size-opening_buy_size as buy_size_change,final_sell_size-opening_sell_size as sell_size_change from cj((select avg(iif(TradeBSFlag==1,TradeQty,NULL)) as opening_buy_size,avg(iif(TradeBSFlag==2,TradeQty,NULL)) as opening_sell_size from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" and EventTime between 2023.07.11T09:30:00.000 : 2023.07.11T09:59:59.999),(select avg(iif(TradeBSFlag==1,TradeQty,NULL)) as final_buy_size,avg(iif(TradeBSFlag==2,TradeQty,NULL)) as final_sell_size from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" and EventTime between 2023.07.11T14:30:00.000 : 2023.07.11T14:59:59.999))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "buy_size_change": "buy_size_change",
+              "sell_size_change": "sell_size_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Shenzhen security on June 1, 2022, how many shares were executed from 9:30 a.m. up to noon and from 1:00 up to 3:00 p.m., and how many more or fewer shares were executed in the afternoon than in the morning?",
+      "gold_query": "select SecurityID, morning_qty, afternoon_qty, afternoon_qty-morning_qty as quantity_change from (select SecurityID, sum(iif(EventTime<2022.06.01T12:00:00.000, TradeQty, 0)) as morning_qty, sum(iif(EventTime>=2022.06.01T13:00:00.000, TradeQty, 0)) as afternoon_qty from loadTable(\"dfs://dolphin_orderbook\", `transactions) where TradeType==0 and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T15:00:00.000 group by SecurityID) order by SecurityID",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "securityid"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "morning_qty": "morning_qty",
+              "afternoon_qty": "afternoon_qty",
+              "quantity_change": "quantity_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 600536.SH, which five-minute periods had more transactions than the preceding recorded period, after that preceding period had fewer transactions than the recorded period before it?",
+      "gold_query": "select window_start from (select window_start,count_change,prev(count_change) as prior_change from (select window_start,trade_count-prev(trade_count) as count_change from (select count(*) as trade_count from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" group by window_start=bar(EventTime,5m) order by window_start) order by window_start) order by window_start) where count_change>0 and prior_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 10 and 11 a.m. on June 1, which one-minute periods marked the best bid for 300274.SZ crossing upward through 80?",
+      "gold_query": "select window_start from (select window_start,best_bid,prev(best_bid) as prior_bid from (select avg(bids1) as best_bid from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) where SecurityID=`300274.SZ and EventTime between 2022.06.01T10:00:00.000 : 2022.06.01T10:59:59.999 group by window_start=bar(EventTime,1m) order by window_start) order by window_start) where best_bid>=80 and prior_bid<80 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 000400.SZ from 9:30 a.m. up to 11:30 a.m. on June 1, 2022, which fifteen-minute periods had a lower last-traded price at their final positive-price snapshot than at their first positive-price snapshot, and when were those two snapshots?",
+      "gold_query": "select window_start, first_snapshot_time, last_snapshot_time from (select bar(EventTime,15m) as window_start, min(EventTime) as first_snapshot_time, max(EventTime) as last_snapshot_time, first(LastPx) as opening_price, last(LastPx) as closing_price from (select EventTime, LastPx from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID=\"000400.SZ\" and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T11:30:00.000 and LastPx>0 order by EventTime) group by window_start=bar(EventTime,15m)) where closing_price<opening_price order by first_snapshot_time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-029",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 600961.SH sell orders, when did the wait between successive messages lengthen the most?",
+      "gold_query": "SELECT top 1 EventTime FROM (SELECT EventTime, wait_ms, prev(wait_ms) AS previous_wait_ms FROM (SELECT EventTime, EventTime-prev(EventTime) AS wait_ms FROM loadTable(\"dfs://dolphin_orderbook\", `sh_orders) WHERE SecurityID=\"600961.SH\" AND OrderBSFlag=2 ORDER BY EventTime)) WHERE isValid(previous_wait_ms) ORDER BY wait_ms-previous_wait_ms DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each Shanghai security, by how many shares did total buy-side and total sell-side executed quantity rise or fall in each ten-minute period compared with the preceding recorded period?",
+      "gold_query": "select SecurityID,window_start,buy_volume-prev(buy_volume) as buy_change,sell_volume-prev(sell_volume) as sell_change from (select SecurityID,sum(iif(TradeBSFlag==1,TradeQty,0)) as buy_volume,sum(iif(TradeBSFlag==2,TradeQty,0)) as sell_volume from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by SecurityID,window_start=bar(EventTime,10m) order by SecurityID,window_start) context by SecurityID csort window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "securityid",
+              "window_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "buy_change": "buy_change",
+              "sell_change": "sell_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Comparing Shenzhen orders on June 1, 2022 with Shanghai orders on July 11, 2023 at matching clock times, what was the root-mean-square difference in five-minute order-message counts within each clock hour, using only five-minute periods represented on both exchanges, and how much did that value rise or fall from the preceding recorded hour, in message-count units?",
+      "gold_query": "select trading_hour,rms_count_gap,rms_count_gap-prev(rms_count_gap) as gap_change from (select a.trading_hour,sqrt(avg((a.order_count-b.order_count)*(a.order_count-b.order_count))) as rms_count_gap from (select count(*) as order_count from loadTable(\"dfs://dolphin_orderbook\", `orders) group by trading_hour=hour(EventTime),five_minute=int(minute(EventTime)/5)) a inner join (select count(*) as order_count from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) group by trading_hour=hour(EventTime),five_minute=int(minute(EventTime)/5)) b on a.trading_hour=b.trading_hour and a.five_minute=b.five_minute group by a.trading_hour order by a.trading_hour)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "trading_hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "rms_count_gap": "rms_count_gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each thirty-minute period in the Shenzhen snapshots, what was the gap in shares between the largest and smallest increases in cumulative traded quantity across securities, and how much did that gap rise or fall from the preceding recorded period? Each security's increase is the difference between its highest and lowest cumulative traded quantity recorded within the period.",
+      "gold_query": "select windowStart, volumeGrowthRange, volumeGrowthRange-prev(volumeGrowthRange) as rangeChange from (select windowStart, max(windowVolumeGrowth)-min(windowVolumeGrowth) as volumeGrowthRange from (select SecurityID, windowStart, max(TotalVolumeTrade)-min(TotalVolumeTrade) as windowVolumeGrowth from loadTable(\"dfs://dolphin_orderbook\", `ticks) group by SecurityID, bar(EventTime, 30m) as windowStart) group by windowStart order by windowStart)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "windowstart"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "volumeGrowthRange": "volumegrowthrange",
+              "rangeChange": "rangechange"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-033",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which three 20-minute window starts did total ask-side quantity fall most from the first engine update to the last?",
+      "gold_query": "select windowStart from (select top 3 windowStart, last(askVol)-first(askVol) as endpointMove from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) group by bar(EventTime, 20m) as windowStart order by endpointMove)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which five-minute order-book interval had the largest absolute move in total bid-side order quantity from the preceding interval?",
+      "gold_query": "SELECT top 1 window_start FROM (SELECT window_start, closing_bid_quantity-prev(closing_bid_quantity) AS quantity_change FROM (SELECT bar(EventTime,5m) AS window_start, last(bidVol) AS closing_bid_quantity FROM loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) GROUP BY window_start=bar(EventTime,5m) ORDER BY window_start)) WHERE isValid(quantity_change) ORDER BY abs(quantity_change) DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which was the latest ten-minute order-book period whose final total outstanding ask quantity was higher than the preceding recorded period's final quantity, after that preceding period's final quantity had been lower than the one before it?",
+      "gold_query": "SELECT top 1 window_start FROM (SELECT window_start, quantity_change, prev(quantity_change) AS previous_change FROM (SELECT window_start, closing_ask_quantity-prev(closing_ask_quantity) AS quantity_change FROM (SELECT bar(EventTime,10m) AS window_start, last(askVol) AS closing_ask_quantity FROM loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) GROUP BY window_start=bar(EventTime,10m) ORDER BY window_start))) WHERE isValid(previous_change) AND quantity_change>0 AND previous_change<0 ORDER BY window_start DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During continuous trading, which hourly periods for 300288.SZ had an average best-ask-minus-best-bid spread that rose or fell by more than 0.0005 yuan from the preceding recorded hour?",
+      "gold_query": "SELECT window_start FROM (SELECT window_start, average_spread, average_spread-prev(average_spread) AS spread_change FROM (SELECT bar(EventTime,60m) AS window_start, avg(SellPrice1-BuyPrice1) AS average_spread FROM loadTable(\"dfs://dolphin_orderbook\", `ticks) WHERE SecurityID=\"300288.SZ\" AND TradingPhaseCode=3 GROUP BY window_start=bar(EventTime,60m) ORDER BY window_start)) WHERE isValid(spread_change) AND abs(spread_change)>0.0005 ORDER BY window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 600536.SH, what were buy- and sell-side VWAP and their difference in each five-minute period with activity on both sides?",
+      "gold_query": "select window_start,buy_value/buy_volume as buy_vwap,sell_value/sell_volume as sell_vwap,buy_value/buy_volume-sell_value/sell_volume as price_difference from (select sum(iif(TradeBSFlag==1,TradePrice*TradeQty,0)) as buy_value,sum(iif(TradeBSFlag==1,TradeQty,0)) as buy_volume,sum(iif(TradeBSFlag==2,TradePrice*TradeQty,0)) as sell_value,sum(iif(TradeBSFlag==2,TradeQty,0)) as sell_volume from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=`600536.SH group by window_start=bar(EventTime,5m)) where buy_volume>0 and sell_volume>0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "buy_vwap": "buy_vwap",
+              "sell_vwap": "sell_vwap",
+              "price_difference": "price_difference"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For 600961.SH, when did cumulative executed value first reach 50 million?",
+      "gold_query": "select top 1 EventTime from (select EventTime,cumsum(TradeMoney) as cumulative_value from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=`600961.SH order by EventTime,ApplSeqNum) where cumulative_value>=50000000 order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 300918.SZ, when did normalized full-book bid-versus-offer quantity imbalance change most from the preceding snapshot?",
+      "gold_query": "SELECT top 1 EventTime, imbalance_change FROM (SELECT EventTime, book_imbalance-prev(book_imbalance) AS imbalance_change FROM (SELECT EventTime, (TotalBidQty-TotalOfferQty)*1.0/(TotalBidQty+TotalOfferQty) AS book_imbalance FROM loadTable(\"dfs://dolphin_orderbook\", `ticks) WHERE SecurityID=`300918.SZ AND TotalBidQty+TotalOfferQty>0 ORDER BY EventTime)) WHERE isValid(imbalance_change) ORDER BY abs(imbalance_change) DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For 600536.SH on July 11, 2023, what was the simple price return from the first to the last buy-side execution between 9:30 a.m. and 3:00 p.m., and what was the corresponding return for sell-side executions? Use exchange sequence to order simultaneous trades.",
+      "gold_query": "select buy_last/buy_first-1 as buy_simple_return,sell_last/sell_first-1 as sell_simple_return from cj((select first(TradePrice) as buy_first,last(TradePrice) as buy_last from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" and TradeBSFlag=1 and EventTime between 2023.07.11T09:30:00.000 : 2023.07.11T15:00:00.000 order by EventTime,ApplSeqNum),(select first(TradePrice) as sell_first,last(TradePrice) as sell_last from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" and TradeBSFlag=2 and EventTime between 2023.07.11T09:30:00.000 : 2023.07.11T15:00:00.000 order by EventTime,ApplSeqNum))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "buy_simple_return": "buy_simple_return",
+              "sell_simple_return": "sell_simple_return"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For 300274.SZ after 10:00, in which five-minute interval were the first buy and sell orders closest together, and when did they arrive?",
+      "gold_query": "select window_start,first_buy_time,first_sell_time from (select a.window_start, a.first_order_time as first_buy_time, b.first_order_time as first_sell_time from (select min(EventTime) as first_order_time from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID=\"300274.SZ\" and OrderBSFlag=1 and hour(EventTime)>=10 group by window_start=bar(EventTime,5m)) a inner join (select min(EventTime) as first_order_time from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID=\"300274.SZ\" and OrderBSFlag=2 and hour(EventTime)>=10 group by window_start=bar(EventTime,5m)) b on a.window_start=b.window_start) where abs(first_buy_time-first_sell_time)=(select min(abs(first_buy_time-first_sell_time)) from (select a.window_start, a.first_order_time as first_buy_time, b.first_order_time as first_sell_time from (select min(EventTime) as first_order_time from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID=\"300274.SZ\" and OrderBSFlag=1 and hour(EventTime)>=10 group by window_start=bar(EventTime,5m)) a inner join (select min(EventTime) as first_order_time from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID=\"300274.SZ\" and OrderBSFlag=2 and hour(EventTime)>=10 group by window_start=bar(EventTime,5m)) b on a.window_start=b.window_start))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Sampling the buy- and sell-order streams for 300274.SZ by the price of the last order on each side in each calendar minute, what were the five most recent sampled prices from 9:30 up to 10:00 a.m. on June 1, 2022? Take the buy-side observation before the sell-side observation when their minutes tie.",
+      "gold_query": "select top 5 OrderBSFlag as side, bucket, sampled_price from (select OrderBSFlag, bucket, last(OrderPrice) as sampled_price from loadTable(\"dfs://dolphin_orderbook\", `orders) where SecurityID==\"300274.SZ\" and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T10:00:00.000 group by OrderBSFlag, bucket=bar(EventTime, 60000)) order by bucket desc, side",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc"
+            },
+            {
+              "column": "side",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "How do Shanghai securities rank, from largest to smallest, by the magnitude of the last-minus-first change in the buy-side fraction of combined buy- and sell-side executed quantity between their first and last recorded half-hour periods with positive combined quantity?",
+      "gold_query": "select SecurityID from (select SecurityID,last(buy_share)-first(buy_share) as endpoint_change from (select SecurityID,window_start,buy_volume*1.0/(buy_volume+sell_volume) as buy_share from (select SecurityID,sum(iif(TradeBSFlag==1,TradeQty,0)) as buy_volume,sum(iif(TradeBSFlag==2,TradeQty,0)) as sell_volume from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by SecurityID,window_start=bar(EventTime,30m)) where buy_volume+sell_volume>0 order by SecurityID,window_start) group by SecurityID order by abs(endpoint_change) desc,SecurityID)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Rank Shanghai securities from least to most stable in their hourly price-size relationship, measuring instability as the sum of absolute changes in the Pearson correlation between execution price and trade quantity across adjacent clock hours with a defined correlation in both hours.",
+      "gold_query": "select SecurityID from (SELECT SecurityID, sum(abs(price_size_correlation-previous_correlation)) AS total_correlation_movement FROM (SELECT C.SecurityID, C.window_start, C.price_size_correlation, P.price_size_correlation AS previous_correlation FROM (SELECT SecurityID, bar(EventTime,60m) AS window_start, corr(TradePrice,TradeQty) AS price_size_correlation FROM loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) GROUP BY SecurityID, window_start=bar(EventTime,60m)) C INNER JOIN (SELECT SecurityID, temporalAdd(bar(EventTime,60m),60m) AS next_window, corr(TradePrice,TradeQty) AS price_size_correlation FROM loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) GROUP BY SecurityID, next_window=temporalAdd(bar(EventTime,60m),60m)) P ON C.SecurityID=P.SecurityID AND C.window_start=P.next_window) GROUP BY SecurityID ORDER BY total_correlation_movement DESC)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For 600536.SH, which five-minute periods saw buy-side executed quantity rise while sell-side quantity fell from the preceding period?",
+      "gold_query": "select window_start from (select window_start,buy_volume-prev(buy_volume) as buy_change,sell_volume-prev(sell_volume) as sell_change from (select sum(iif(TradeBSFlag==1,TradeQty,0)) as buy_volume,sum(iif(TradeBSFlag==2,TradeQty,0)) as sell_volume from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" group by window_start=bar(EventTime,5m) order by window_start) order by window_start) where buy_change>0 and sell_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 9:30 and 11:30, at which five-minute marks did the average last-price gap between 300122.SZ and 300274.SZ widen by more than 0.10 from the preceding mark?",
+      "gold_query": "select bucket, price_gap, price_gap-prior_gap as gap_change from (select bucket, price_gap, prev(price_gap) as prior_gap from (select 1 as series_key, bucket, max(avg_price)-min(avg_price) as price_gap from (select bucket, SecurityID, avg(LastPx) as avg_price from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID in [\"300122.SZ\",\"300274.SZ\"] and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T11:30:00.000 group by bucket=bar(EventTime, 300000), SecurityID) group by bucket) context by series_key csort bucket) where isNull(prior_gap)=false and price_gap-prior_gap>0.10 order by bucket",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "If the catalog confirms that Shanghai transactions record event time, security, side, and execution price, by how much did 600961.SH's mean buy-side price minus mean sell-side price rise or fall in each ten-minute period compared with the preceding recorded period?",
+      "gold_query": "select window_start,price_premium-prev(price_premium) as premium_change from cj((select window_start,buy_price-sell_price as price_premium from (select avg(iif(TradeBSFlag==1,TradePrice,NULL)) as buy_price,avg(iif(TradeBSFlag==2,TradePrice,NULL)) as sell_price from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600961.SH\" group by window_start=bar(EventTime,10m)) order by window_start),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_orderbook\", `sh_transactions)).colDefs where name in [`EventTime,`SecurityID,`TradeBSFlag,`TradePrice])) where required_fields=4 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which stored measurements and data types describe snapshot timing and best-quote versus full-book quantities in the generated order book? During continuous trading, with positive full-book quantities on both sides, what was each five-minute period's average difference between the fraction of bid quantity at the best bid and the fraction of ask quantity at the best ask, taking bid minus ask, and how much did that difference rise or fall from the preceding recorded period?",
+      "gold_query": "select name,typeString,window_start,inside_share_gap,gap_change from cj((select name,typeString from schema(loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s)).colDefs where name in [`timestamp,`bidVolumes1,`bidVol,`askVolumes1,`askVol]),(select window_start,inside_share_gap,inside_share_gap-prev(inside_share_gap) as gap_change from (select avg(bidVolumes1*1.0/bidVol-askVolumes1*1.0/askVol) as inside_share_gap from loadTable(\"dfs://dolphin_orderbook\", `engine_output_10s) where tradingPhaseCode=3 and bidVol>0 and askVol>0 group by window_start=bar(timestamp,5m) order by window_start))) order by window_start,name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "name",
+              "typestring",
+              "window_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "inside_share_gap": "inside_share_gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For completed Shenzhen trades from 9:30 up to 11:30 a.m. on June 1, 2022, what was the total traded value on each recorded side in each fifteen-minute period, and how much did it rise or fall from that side's preceding recorded period? What storage type is used for the traded-value measure?",
+      "gold_query": "select typeString as stored_type, TradeBSFlag as side, bucket, total_value, total_value-prev(total_value) as value_change from (select name, typeString from schema(loadTable(\"dfs://dolphin_orderbook\", `transactions)).colDefs where name=\"TradeMoney\") cross join (select TradeBSFlag, bucket, sum(TradeMoney) as total_value from loadTable(\"dfs://dolphin_orderbook\", `transactions) where TradeType==0 and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T11:30:00.000 group by TradeBSFlag, bucket=bar(EventTime, 900000)) context by TradeBSFlag csort bucket",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "stored_type",
+              "side",
+              "bucket"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "total_value": "total_value",
+              "value_change": "value_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For 605580.SH, which three ten-minute periods had the largest absolute gap between buy- and sell-side transaction counts?",
+      "gold_query": "select window_start from (select top 3 window_start,buy_count-sell_count as count_gap from (select sum(iif(TradeBSFlag==1,1,0)) as buy_count,sum(iif(TradeBSFlag==2,1,0)) as sell_count from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"605580.SH\" group by window_start=bar(EventTime,10m)) order by abs(count_gap) desc,window_start)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which five positive-quote Shenzhen security and one-minute-window pairs ended with the widest gap between the best ask and best bid?",
+      "gold_query": "select top 5 SecurityID, windowStart, last(SellPrice1) as finalAsk, last(BuyPrice1) as finalBid from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SellPrice1>0 and BuyPrice1>0 group by SecurityID, bar(EventTime, 1m) as windowStart order by abs(finalAsk-finalBid) desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "If both Shanghai order and transaction catalogs record security and event time, which five-minute periods represented in both feeds for 600536.SH had greater total submitted-order quantity than total executed quantity?",
+      "gold_query": "select window_start from cj((select window_start,order_quantity,trade_quantity from ej((select sum(OrderQty) as order_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) where SecurityID=\"600536.SH\" and OrderType!=10 group by window_start=bar(EventTime,5m)),(select sum(TradeQty) as trade_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" group by window_start=bar(EventTime,5m)),`window_start)),(select count(*) as shared_fields from ((select name from schema(loadTable(\"dfs://dolphin_orderbook\", `sh_orders)).colDefs where name in [`SecurityID,`EventTime]) union all (select name from schema(loadTable(\"dfs://dolphin_orderbook\", `sh_transactions)).colDefs where name in [`SecurityID,`EventTime])))) where shared_fields=4 and order_quantity>trade_quantity order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using the transaction-value measures identified in the two catalogs, which clock hours had a higher mean transaction value for 600961.SH on July 11, 2023 than the mean value of completed 300918.SZ executions on June 1, 2022, comparing hours at matching clock times?",
+      "gold_query": "SELECT D.trading_hour FROM (SELECT S.trading_hour, S.sh_average_value, Z.sz_average_value, 1 AS join_key FROM (SELECT hour(EventTime) AS trading_hour, avg(TradeMoney) AS sh_average_value FROM loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) WHERE SecurityID=\"600961.SH\" GROUP BY trading_hour=hour(EventTime)) S INNER JOIN (SELECT hour(EventTime) AS trading_hour, avg(TradeMoney) AS sz_average_value FROM loadTable(\"dfs://dolphin_orderbook\", `transactions) WHERE SecurityID=\"300918.SZ\" AND TradeType=0 GROUP BY trading_hour=hour(EventTime)) Z ON S.trading_hour=Z.trading_hour WHERE S.sh_average_value>Z.sz_average_value) D INNER JOIN (SELECT 1 AS join_key, count(*) AS matched_money_measures FROM schema(loadTable(\"dfs://dolphin_orderbook\", `sh_transactions)).colDefs WHERE name=`TradeMoney) MS ON D.join_key=MS.join_key INNER JOIN (SELECT 1 AS join_key, count(*) AS matched_money_measures FROM schema(loadTable(\"dfs://dolphin_orderbook\", `transactions)).colDefs WHERE name=`TradeMoney) MZ ON D.join_key=MZ.join_key ORDER BY D.trading_hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 300274.SZ from 9:30 up to 10:30 a.m. on June 1, 2022, which five-minute periods had mean total outstanding bid quantity of at least 90% of mean total outstanding offer quantity, and what storage type is used for total bid quantity?",
+      "gold_query": "select typeString as stored_type, bucket from (select name, typeString from schema(loadTable(\"dfs://dolphin_orderbook\", `ticks)).colDefs where name=\"TotalBidQty\") cross join (select bucket, avg(TotalBidQty) as average_bid_depth, avg(TotalOfferQty) as average_offer_depth from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID==\"300274.SZ\" and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T10:30:00.000 group by bucket=bar(EventTime, 300000)) where average_bid_depth>=0.9*average_offer_depth order by bucket",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 600536.SH between 10 and 11 a.m., which five-minute periods had transaction VWAP below the midpoint of average buy- and sell-order prices?",
+      "gold_query": "select window_start from ej((select sum(TradePrice*TradeQty)/sum(TradeQty) as transaction_vwap from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) where SecurityID=\"600536.SH\" and EventTime between 2023.07.11T10:00:00.000 : 2023.07.11T10:59:59.999 group by window_start=bar(EventTime,5m)),(select (avg(iif(OrderBSFlag==1,OrderPrice,NULL))+avg(iif(OrderBSFlag==2,OrderPrice,NULL)))/2.0 as order_midpoint from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) where SecurityID=\"600536.SH\" and EventTime between 2023.07.11T10:00:00.000 : 2023.07.11T10:59:59.999 group by window_start=bar(EventTime,5m)),`window_start) where transaction_vwap<order_midpoint order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among 000400.SZ, 300122.SZ, and 300274.SZ between 9:30 and 15:00, which security had the largest first-to-last price gain after normalizing it by the security's session average, and when were those endpoint observations?",
+      "gold_query": "select SecurityID,start_time,end_time from (select top 1 SecurityID, first(EventTime) as start_time, last(EventTime) as end_time, first(LastPx) as start_price, last(LastPx) as end_price, (last(LastPx)-first(LastPx))/avg(LastPx) as normalized_gain from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID in [\"000400.SZ\",\"300122.SZ\",\"300274.SZ\"] and EventTime>=2022.06.01T09:30:00.000 and EventTime<2022.06.01T15:00:00.000 group by SecurityID order by normalized_gain desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which Shanghai security and ten-minute period had the largest absolute change from its preceding eligible period in the ratio of mean stated order value to mean executed transaction value? Stated order value is order price times quantity; eligible periods must be represented in both feeds and have positive mean executed value.",
+      "gold_query": "select SecurityID,window_start from (select SecurityID,window_start,value_ratio_change from (select SecurityID,window_start,value_ratio-prev(value_ratio) as value_ratio_change from (select SecurityID,window_start,average_order_value/average_trade_value as value_ratio from ej((select SecurityID,avg(OrderPrice*OrderQty) as average_order_value from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) group by SecurityID,window_start=bar(EventTime,10m)),(select SecurityID,avg(TradeMoney) as average_trade_value from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by SecurityID,window_start=bar(EventTime,10m)),`SecurityID`window_start) where average_trade_value>0 order by SecurityID,window_start) context by SecurityID csort window_start)) where abs(value_ratio_change)=(select max(abs(value_ratio_change)) from (select SecurityID,window_start,value_ratio_change from (select SecurityID,window_start,value_ratio-prev(value_ratio) as value_ratio_change from (select SecurityID,window_start,average_order_value/average_trade_value as value_ratio from ej((select SecurityID,avg(OrderPrice*OrderQty) as average_order_value from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) group by SecurityID,window_start=bar(EventTime,10m)),(select SecurityID,avg(TradeMoney) as average_trade_value from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by SecurityID,window_start=bar(EventTime,10m)),`SecurityID`window_start) where average_trade_value>0 order by SecurityID,window_start) context by SecurityID csort window_start)))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "Across Shanghai securities, what was the longest run of successive recorded half-hour periods represented in both feeds in which total submitted-order quantity and total executed quantity were both lower than in the preceding recorded period, and when did the first and last periods of that run begin?",
+      "gold_query": "select first_decline_period,last_decline_period,run_length from (select min(window_start) as first_decline_period,max(window_start) as last_decline_period,count(*) as run_length from (select window_start,order_change,trade_change,cumsum(iif(order_change<0 and trade_change<0,0,1)) as run_group from (select window_start,order_quantity-prev(order_quantity) as order_change,trade_quantity-prev(trade_quantity) as trade_change from ej((select sum(OrderQty) as order_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) where OrderType!=10 group by window_start=bar(EventTime,30m)),(select sum(TradeQty) as trade_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by window_start=bar(EventTime,30m)),`window_start) order by window_start) order by window_start) where order_change<0 and trade_change<0 group by run_group) where run_length=(select max(run_length) from (select min(window_start) as first_decline_period,max(window_start) as last_decline_period,count(*) as run_length from (select window_start,order_change,trade_change,cumsum(iif(order_change<0 and trade_change<0,0,1)) as run_group from (select window_start,order_quantity-prev(order_quantity) as order_change,trade_quantity-prev(trade_quantity) as trade_change from ej((select sum(OrderQty) as order_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_orders) where OrderType!=10 group by window_start=bar(EventTime,30m)),(select sum(TradeQty) as trade_quantity from loadTable(\"dfs://dolphin_orderbook\", `sh_transactions) group by window_start=bar(EventTime,30m)),`window_start) order by window_start) order by window_start) where order_change<0 and trade_change<0 group by run_group))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which five ten-minute periods had the largest absolute change from the preceding recorded period in the gap between the highest and lowest mean last-traded snapshot prices across Shenzhen securities?",
+      "gold_query": "select windowStart from (select top 5 windowStart, priceRange, priceRange-prev(priceRange) as rangeChange from (select windowStart, max(avgLastPrice)-min(avgLastPrice) as priceRange from (select SecurityID, windowStart, avg(LastPx) as avgLastPrice from loadTable(\"dfs://dolphin_orderbook\", `ticks) group by SecurityID, bar(EventTime, 10m) as windowStart) group by windowStart order by windowStart) order by abs(rangeChange) desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_orderbook-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 300274.SZ snapshots with positive quantity-weighted average bid and offer prices, the offer-minus-bid price gap is expressed as a percentage of those two prices' midpoint. Which ten-minute period had the largest absolute percentage-point change from the preceding recorded period in the unweighted mean of those snapshot percentages?",
+      "gold_query": "select windowStart from (select windowStart, relativeGap, relativeGap-prev(relativeGap) as gapChange from (select windowStart, avg((WeightedAvgOfferPx-WeightedAvgBidPx)/((WeightedAvgOfferPx+WeightedAvgBidPx)/2)*100) as relativeGap from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID==\"300274.SZ\" and WeightedAvgOfferPx>0 and WeightedAvgBidPx>0 group by bar(EventTime, 10m) as windowStart order by windowStart)) where abs(gapChange)=(select max(abs(gapChange)) from (select windowStart, relativeGap, relativeGap-prev(relativeGap) as gapChange from (select windowStart, avg((WeightedAvgOfferPx-WeightedAvgBidPx)/((WeightedAvgOfferPx+WeightedAvgBidPx)/2)*100) as relativeGap from loadTable(\"dfs://dolphin_orderbook\", `ticks) where SecurityID==\"300274.SZ\" and WeightedAvgOfferPx>0 and WeightedAvgBidPx>0 group by bar(EventTime, 10m) as windowStart order by windowStart)))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

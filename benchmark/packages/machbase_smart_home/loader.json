@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "database_id": "machbase_smart_home",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/MatchBase NEO/machbase_smart_home",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/smart_home.csv.gz", "role": "build input; complete 28-tag smart-home energy and weather long table", "bytes": 60440656, "sha256": "d9952eebb17be5bdce107353711438da1268a0258582864aa5655ef4d6bc7f64"}
+    ]
+  },
+  "target": {"tsdb": "Machbase Neo", "version": "8.5.9", "namespace": "MACHBASE_SMART_HOME", "container": "machbase-neo-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/machbase/docker-compose.yml", "service": "machbase-neo-final", "container": "machbase-neo-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "health", "--base-url", "http://127.0.0.1:25654", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "load", "--package", "machbase_smart_home", "--base-url", "http://127.0.0.1:25654", "--container", "machbase-neo-final", "--timeout", "21600"]}
+  ]
+}

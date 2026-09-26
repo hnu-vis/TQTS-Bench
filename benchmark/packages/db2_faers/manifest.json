@@ -1,0 +1,1613 @@
+{
+  "package": {
+    "id": "db2_faers",
+    "domain": "Healthcare",
+    "schema_model": "relational_table",
+    "query_language": "Db2 SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "IBM Db2 FDA FAERS quarterly reports 2023-2025",
+      "description": "Twelve FDA FAERS quarterly ASCII releases from 2023Q1 through 2025Q4, loaded as seven relational report, drug, reaction, outcome, source, therapy and indication tables.",
+      "engine": {
+        "name": "ibm_db2",
+        "version": "11.5.9.0"
+      },
+      "query_language": "Db2 SQL: IBM Db2 SQL using Db2 identifiers, scalar functions, grouping, ordering, and timestamp syntax. Guidance: The query language is Db2 SQL. The fixed physical database is TSFAERS. All tables begin with FAERS_.",
+      "time": {
+        "current_time": null,
+        "timezone": "UTC",
+        "ranges": []
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "FAERS_DEMO",
+          "description": "Each row is the single demographic and administrative record for one FAERS event-report version in one quarterly extract.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "primary_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "CASEVERSION",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Sequential safety-report version number within a FAERS case; the initial case is version 1 and follow-ups increment it."
+            },
+            {
+              "name": "I_F_CODE",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Initial/follow-up status of the report as supplied by the manufacturer.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "I",
+                    "description": "Initial report for the case."
+                  },
+                  {
+                    "value": "F",
+                    "description": "Follow-up report for the case."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "EVENT_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date on which the adverse event occurred or began, stored as source text in YYYY, YYYYMM, or YYYYMMDD form when available.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "MFR_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date the manufacturer first received information for the case version, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "INIT_FDA_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date FDA received the initial version of the case, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "FDA_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date FDA received this case version, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "REPT_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA code for the type of report submitted.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "EXP",
+                    "description": "Expedited 15-day report."
+                  },
+                  {
+                    "value": "PER",
+                    "description": "Periodic non-expedited report."
+                  },
+                  {
+                    "value": "DIR",
+                    "description": "Direct report."
+                  },
+                  {
+                    "value": "5DAY",
+                    "description": "Five-day report."
+                  },
+                  {
+                    "value": "30DAY",
+                    "description": "Thirty-day report."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "AUTH_NUM",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Regulatory authority's case-report number when available.",
+              "nullable": true
+            },
+            {
+              "name": "MFR_NUM",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Manufacturer's unique report identifier.",
+              "nullable": true
+            },
+            {
+              "name": "MFR_SNDR",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Coded manufacturer name, or the verbatim sending-organization name when no coded name is available.",
+              "nullable": true
+            },
+            {
+              "name": "LIT_REF",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Literature-reference information supplied for the report, truncated by the source to its last 500 characters when longer.",
+              "nullable": true
+            },
+            {
+              "name": "AGE",
+              "type": "VARCHAR(512)",
+              "role": "measure",
+              "description": "Numeric patient age at the event, stored as source text and interpreted using AGE_COD.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$",
+                "description": "Numeric age text; AGE_COD supplies its unit."
+              }
+            },
+            {
+              "name": "AGE_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Unit code for the patient age stored in AGE.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "DEC",
+                    "description": "Decades."
+                  },
+                  {
+                    "value": "YR",
+                    "description": "Years."
+                  },
+                  {
+                    "value": "MON",
+                    "description": "Months."
+                  },
+                  {
+                    "value": "WK",
+                    "description": "Weeks."
+                  },
+                  {
+                    "value": "DY",
+                    "description": "Days."
+                  },
+                  {
+                    "value": "HR",
+                    "description": "Hours."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "AGE_GRP",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA age-group code assigned to the patient when available.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "N",
+                    "description": "Neonate."
+                  },
+                  {
+                    "value": "I",
+                    "description": "Infant."
+                  },
+                  {
+                    "value": "C",
+                    "description": "Child."
+                  },
+                  {
+                    "value": "T",
+                    "description": "Adolescent."
+                  },
+                  {
+                    "value": "A",
+                    "description": "Adult."
+                  },
+                  {
+                    "value": "E",
+                    "description": "Elderly."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "SEX",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA code for the patient's reported sex.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "UNK",
+                    "description": "Sex is unknown."
+                  },
+                  {
+                    "value": "M",
+                    "description": "Male."
+                  },
+                  {
+                    "value": "F",
+                    "description": "Female."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "E_SUB",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Whether the report was submitted under the electronic submission procedure for manufacturers.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Y",
+                    "description": "Submitted electronically under the manufacturer procedure."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Not submitted under that electronic procedure."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "WT",
+              "type": "VARCHAR(512)",
+              "role": "measure",
+              "description": "Numeric patient weight, stored as source text and interpreted using WT_COD.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$",
+                "description": "Numeric weight text; WT_COD supplies its unit."
+              }
+            },
+            {
+              "name": "WT_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Unit code for the patient weight stored in WT.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "KG",
+                    "description": "Kilograms."
+                  },
+                  {
+                    "value": "LBS",
+                    "description": "Pounds."
+                  },
+                  {
+                    "value": "GMS",
+                    "description": "Grams."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "REPT_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date the report was sent, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "TO_MFR",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Whether a voluntary reporter also notified the manufacturer; blank for manufacturer reports.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Y",
+                    "description": "The voluntary reporter also notified the manufacturer."
+                  },
+                  {
+                    "value": "N",
+                    "description": "The voluntary reporter did not notify the manufacturer."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "OCCP_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA abbreviation for the reporter's occupation in the latest case version.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "MD",
+                    "description": "Physician."
+                  },
+                  {
+                    "value": "PH",
+                    "description": "Pharmacist."
+                  },
+                  {
+                    "value": "OT",
+                    "description": "Other health professional."
+                  },
+                  {
+                    "value": "LW",
+                    "description": "Lawyer."
+                  },
+                  {
+                    "value": "CN",
+                    "description": "Consumer."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "REPORTER_COUNTRY",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Country of the reporter in the latest case version, using FDA GENC country codes.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "FDA GENC country code or source text; no closed catalog is embedded."
+              }
+            },
+            {
+              "name": "OCCR_COUNTRY",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Country in which the adverse event occurred, using FDA GENC country codes.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "FDA GENC country code or source text; no closed catalog is embedded."
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "name": "IX_FAERS_DEMO_QUARTER",
+              "columns": [
+                "REPORT_QUARTER"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "FAERS_DRUG",
+          "description": "Each row describes one drug or biologic reported for a FAERS event; an event has one or more drug rows.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "DRUG_SEQ",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Sequence number that identifies a drug within a FAERS case; combine it with PRIMARYID to identify a report-version drug."
+            },
+            {
+              "name": "ROLE_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA code for the drug's reported role in the adverse event.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "PS",
+                    "description": "Primary suspect drug."
+                  },
+                  {
+                    "value": "SS",
+                    "description": "Secondary suspect drug."
+                  },
+                  {
+                    "value": "C",
+                    "description": "Concomitant drug."
+                  },
+                  {
+                    "value": "I",
+                    "description": "Interacting drug."
+                  },
+                  {
+                    "value": "DN",
+                    "description": "Drug not administered."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "DRUGNAME",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Medicinal-product name: the validated trade name when available, otherwise the verbatim reported name.",
+              "nullable": true
+            },
+            {
+              "name": "PROD_AI",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported product active ingredient when available.",
+              "nullable": true
+            },
+            {
+              "name": "VAL_VBM",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Code indicating whether DRUGNAME came from a validated trade name or a verbatim report entry.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "A validated trade name was used."
+                  },
+                  {
+                    "value": "2",
+                    "description": "A verbatim reported name was used."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ROUTE",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported route of drug administration; this is open source text rather than a closed FDA enumeration.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "Open reported route text; FDA does not declare a closed value catalog."
+              }
+            },
+            {
+              "name": "DOSE_VBM",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Verbatim dose, frequency, and route text exactly as entered in the report.",
+              "nullable": true
+            },
+            {
+              "name": "CUM_DOSE_CHR",
+              "type": "VARCHAR(512)",
+              "role": "measure",
+              "description": "Cumulative dose to the first reaction, stored as source text and interpreted using CUM_DOSE_UNIT.",
+              "nullable": true
+            },
+            {
+              "name": "CUM_DOSE_UNIT",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported unit for CUM_DOSE_CHR; FDA documents common codes but explicitly permits other values.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "FDA documents common codes but does not declare a closed catalog."
+              }
+            },
+            {
+              "name": "DECHAL",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Dechallenge code indicating whether the reaction abated after drug therapy stopped.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Y",
+                    "description": "Positive dechallenge."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Negative dechallenge."
+                  },
+                  {
+                    "value": "U",
+                    "description": "Unknown."
+                  },
+                  {
+                    "value": "D",
+                    "description": "Does not apply."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "RECHAL",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Rechallenge code indicating whether the reaction recurred after drug therapy restarted.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Y",
+                    "description": "Positive rechallenge."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Negative rechallenge."
+                  },
+                  {
+                    "value": "U",
+                    "description": "Unknown."
+                  },
+                  {
+                    "value": "D",
+                    "description": "Does not apply."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "LOT_NUM",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Reported lot number of the drug.",
+              "nullable": true
+            },
+            {
+              "name": "EXP_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Drug expiration date, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "NDA_NUM",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Numeric New Drug Application number stored as source text.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "The source defines NDA_NUM as numeric-only text."
+              }
+            },
+            {
+              "name": "DOSE_AMT",
+              "type": "VARCHAR(512)",
+              "role": "measure",
+              "description": "Reported drug-dose amount stored as source text and interpreted using DOSE_UNIT.",
+              "nullable": true
+            },
+            {
+              "name": "DOSE_UNIT",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported unit for DOSE_AMT; source data permits values beyond common FDA examples.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "Reported dose unit; FDA does not declare a closed value catalog."
+              }
+            },
+            {
+              "name": "DOSE_FORM",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported dosage form as open source text.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "Open reported dosage-form text; FDA does not declare a closed value catalog."
+              }
+            },
+            {
+              "name": "DOSE_FREQ",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reported dose-frequency code; FDA documents common codes but explicitly permits additional values.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.{1,512}$",
+                "description": "FDA defines common frequency codes but explicitly permits other values."
+              }
+            }
+          ]
+        },
+        {
+          "name": "FAERS_INDI",
+          "description": "Each row is one MedDRA Preferred Term coded as an indication for use of a reported drug.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "INDI_DRUG_SEQ",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Drug sequence number for the indicated drug; combine with PRIMARYID to join to FAERS_DRUG.DRUG_SEQ."
+            },
+            {
+              "name": "INDI_PT",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "MedDRA Preferred Term describing the reported indication for use of the drug.",
+              "nullable": true
+            }
+          ]
+        },
+        {
+          "name": "FAERS_OUTC",
+          "description": "Each row is one patient-outcome code reported for a FAERS event; an event may have no outcome row or multiple outcome rows.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "OUTC_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA code for one reported patient outcome.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "DE",
+                    "description": "Death."
+                  },
+                  {
+                    "value": "LT",
+                    "description": "Life-threatening outcome."
+                  },
+                  {
+                    "value": "HO",
+                    "description": "Initial or prolonged hospitalization."
+                  },
+                  {
+                    "value": "DS",
+                    "description": "Disability."
+                  },
+                  {
+                    "value": "CA",
+                    "description": "Congenital anomaly."
+                  },
+                  {
+                    "value": "RI",
+                    "description": "Required intervention to prevent permanent impairment or damage."
+                  },
+                  {
+                    "value": "OT",
+                    "description": "Other serious important medical event."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FAERS_REAC",
+          "description": "Each row is one MedDRA Preferred Term coded as a reaction for a FAERS event.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "PT",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "MedDRA Preferred Term describing a reaction or adverse event; row order does not indicate clinical priority."
+            },
+            {
+              "name": "DRUG_REC_ACT",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Reaction Preferred Term populated when an event reappears after the drug is readministered.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "name": "IX_FAERS_REAC_QUARTER",
+              "columns": [
+                "REPORT_QUARTER"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "FAERS_RPSR",
+          "description": "Each row is one source code for a FAERS event report; an event may have no source row or multiple source rows.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "RPSR_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "FDA code for one source of the event report.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "FGN",
+                    "description": "Foreign report."
+                  },
+                  {
+                    "value": "SDY",
+                    "description": "Study report."
+                  },
+                  {
+                    "value": "LIT",
+                    "description": "Literature report."
+                  },
+                  {
+                    "value": "CSM",
+                    "description": "Consumer report."
+                  },
+                  {
+                    "value": "HP",
+                    "description": "Health-professional report."
+                  },
+                  {
+                    "value": "UF",
+                    "description": "User-facility report."
+                  },
+                  {
+                    "value": "CR",
+                    "description": "Company-representative report."
+                  },
+                  {
+                    "value": "DT",
+                    "description": "Distributor report."
+                  },
+                  {
+                    "value": "OTH",
+                    "description": "Other report source."
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FAERS_THER",
+          "description": "Each row records one therapy interval for a reported drug, including when treatment started or stopped and its reported duration.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "REPORT_QUARTER",
+              "type": "VARCHAR(512)",
+              "role": "technical",
+              "description": "Quarterly FAERS release from which this row was loaded, in YYYYQn form; the loader adds this physical provenance field.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "2023Q1",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 1."
+                  },
+                  {
+                    "value": "2023Q2",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 2."
+                  },
+                  {
+                    "value": "2023Q3",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 3."
+                  },
+                  {
+                    "value": "2023Q4",
+                    "description": "FDA FAERS quarterly extract for 2023 quarter 4."
+                  },
+                  {
+                    "value": "2024Q1",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 1."
+                  },
+                  {
+                    "value": "2024Q2",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 2."
+                  },
+                  {
+                    "value": "2024Q3",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 3."
+                  },
+                  {
+                    "value": "2024Q4",
+                    "description": "FDA FAERS quarterly extract for 2024 quarter 4."
+                  },
+                  {
+                    "value": "2025Q1",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 1."
+                  },
+                  {
+                    "value": "2025Q2",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 2."
+                  },
+                  {
+                    "value": "2025Q3",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 3."
+                  },
+                  {
+                    "value": "2025Q4",
+                    "description": "FDA FAERS quarterly extract for 2025 quarter 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PRIMARYID",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Unique identifier of a FAERS report version, formed from CASEID and CASEVERSION and used as the primary link between FAERS files."
+            },
+            {
+              "name": "CASEID",
+              "type": "VARCHAR(512)",
+              "role": "metadata",
+              "description": "Identifier of the FAERS case shared by the initial report and its follow-up versions."
+            },
+            {
+              "name": "DSG_DRUG_SEQ",
+              "type": "VARCHAR(512)",
+              "role": "foreign_key",
+              "description": "Drug sequence number for the therapy row; combine with PRIMARYID to join to FAERS_DRUG.DRUG_SEQ."
+            },
+            {
+              "name": "START_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date therapy started or restarted for the drug, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "END_DT",
+              "type": "VARCHAR(512)",
+              "role": "time",
+              "description": "Date therapy stopped for the drug, stored as a possibly partial YYYY, YYYYMM, or YYYYMMDD string.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}([0-9]{2}([0-9]{2})?)?$",
+                "description": "FDA date text contains a four-digit year and may additionally contain month and day."
+              }
+            },
+            {
+              "name": "DUR",
+              "type": "VARCHAR(512)",
+              "role": "measure",
+              "description": "Numeric duration of therapy stored as source text and interpreted using DUR_COD.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+(\\.[0-9]+)?$",
+                "description": "Numeric duration text; DUR_COD supplies its unit."
+              }
+            },
+            {
+              "name": "DUR_COD",
+              "type": "VARCHAR(512)",
+              "role": "dimension",
+              "description": "Unit code for the therapy duration stored in DUR.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "YR",
+                    "description": "Years."
+                  },
+                  {
+                    "value": "MON",
+                    "description": "Months."
+                  },
+                  {
+                    "value": "WK",
+                    "description": "Weeks."
+                  },
+                  {
+                    "value": "DAY",
+                    "description": "Days."
+                  },
+                  {
+                    "value": "HR",
+                    "description": "Hours."
+                  },
+                  {
+                    "value": "MIN",
+                    "description": "Minutes."
+                  },
+                  {
+                    "value": "SEC",
+                    "description": "Seconds."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "name": "faers_drug_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_DRUG",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_DRUG to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_indi_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_INDI",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_INDI to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_outc_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_OUTC",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_OUTC to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_reac_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_REAC",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_REAC to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_rpsr_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_RPSR",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_RPSR to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_ther_report",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_THER",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DEMO",
+            "fields": [
+              "PRIMARYID",
+              "CASEID"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The source-verified FAERS source model explicitly joins FAERS_THER to FAERS_DEMO on physical fields PRIMARYID and CASEID."
+        },
+        {
+          "name": "faers_therapy_drug",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_THER",
+            "fields": [
+              "PRIMARYID",
+              "DSG_DRUG_SEQ"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DRUG",
+            "fields": [
+              "PRIMARYID",
+              "DRUG_SEQ"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "FDA FAERS documentation requires PRIMARYID plus the drug sequence number to link a therapy row to its reported drug."
+        },
+        {
+          "name": "faers_indication_drug",
+          "kind": "logical_join",
+          "from": {
+            "object": "FAERS_INDI",
+            "fields": [
+              "PRIMARYID",
+              "INDI_DRUG_SEQ"
+            ]
+          },
+          "to": {
+            "object": "FAERS_DRUG",
+            "fields": [
+              "PRIMARYID",
+              "DRUG_SEQ"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "FDA FAERS documentation requires PRIMARYID plus the drug sequence number to link an indication row to its reported drug."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Loader-selected build inputs for IBM Db2 FDA FAERS quarterly reports 2023-2025",
+      "uri": null,
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "db2_cli",
+    "config": {
+      "container": "db2-local",
+      "database": "TSFAERS"
+    }
+  }
+}

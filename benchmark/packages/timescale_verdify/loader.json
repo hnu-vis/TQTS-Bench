@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_verdify",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_verdify",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [{"path": "data/raw/verdify-production-replay.tsv.gz", "role": "build input", "bytes": 17172732, "sha256": "9db25b8c9118bd485e95a8ce203229ac318d48eaffc23a2bde438e65d8f2cb2b"}],
+    "excluded": ["data/source_archive/verdify-sample-30d-plan-outcomes.csv", "data/source_archive/verdify-sample-7d-climate.csv"]
+  },
+  "target": {"tsdb": "TimescaleDB", "version": "TimescaleDB 2.27.0 on PostgreSQL 18.4", "database": "tsbench_timescale_verdify", "container": "timescaledb-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/timescaledb/docker-compose.yml", "container": "timescaledb-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "timescaledb-local", "command": ["pg_isready", "-U", "postgres", "-d", "postgres"], "retries": 12, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_timescaledb.py", "load", "--package", "timescale_verdify"]}
+  ]
+}

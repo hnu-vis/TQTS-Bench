@@ -1,0 +1,3180 @@
+{
+  "database_id": "influx2_ms_consumer_purchase",
+  "qa": [
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did the six anonymous Microsoft Retail purchase streams rank by their total purchases in April 2018, from highest to lowest?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.signal_type == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> sum(column: \"_value\")\n  |> keep(columns: [\"series_id\", \"_value\"])\n  |> rename(columns: {_value: \"total_purchase_count\"})\n  |> group()\n  |> sort(columns: [\"total_purchase_count\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "total_purchase_count",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-002",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each UTC day from April 29 through May 5, 2018, what was the total purchase count summed across all six anonymous purchase streams, and what was the mean of that day's 24 hourly ecommerce API request-rate observations? Return day, total_purchase_count, and mean_api_requests_per_second in ascending day order.",
+      "gold_query": "purchases = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-29T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.signal_type == \"purchase_count\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"total_purchase_count\"})\n\napi = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-29T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\" and r.signal_type == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"mean_api_requests_per_second\"})\n\njoin(tables: {purchases: purchases, api: api}, on: [\"_time\"], method: \"inner\")\n  |> map(fn: (r) => ({day: r._time, total_purchase_count: r.total_purchase_count, mean_api_requests_per_second: r.mean_api_requests_per_second}))\n  |> group()\n  |> sort(columns: [\"day\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ],
+          "aliases": {
+            "_time": "day"
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "day",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "purchase_count": "total_purchase_count",
+              "api_requests_per_second": "mean_api_requests_per_second"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How did the running total of absolute hour-to-hour changes in combined purchases accumulate across the purchase record?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0 then -r._value else r._value}))\n  |> cumulativeSum(columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the mean absolute hour-to-hour change in purchase stream 04?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-04\") |> group() |> difference(nonNegative: false) |> map(fn: (r) => ({_value: if r._value < 0 then float(v: -r._value) else float(v: r._value)})) |> mean()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "What was the combined purchase count at every recorded purchase hour?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Using 3,600 seconds per hour, what estimated request volume corresponds to every recorded hourly ecommerce API rate?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> map(fn: (r) => ({_time: r._time, estimated_hourly_requests: r._value * 3600.0}))\n  |> group()\n  |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-007",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How did the average hourly purchase count compare across the six anonymous purchase streams over their full shared period?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> mean() |> keep(columns: [\"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the largest hour-to-hour increase in the ecommerce API request rate over the full record?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\") |> group() |> difference(nonNegative: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what times did purchase stream 06 reverse the direction of its nonzero hour-to-hour changes?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-06\") |> group() |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0) |> map(fn: (r) => ({_time: r._time, _value: if r._value > 0 then 1 else -1})) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At which April hours was purchase-03 more than two standard deviations above its own April mean?",
+      "gold_query": "values = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\")\n  |> group()\naverage = values |> mean(column: \"_value\") |> findRecord(fn: (key) => true, idx: 0)\ndeviation = values |> stddev(column: \"_value\") |> findRecord(fn: (key) => true, idx: 0)\nvalues\n  |> filter(fn: (r) => float(v: r._value) > float(v: average._value) + 2.0 * float(v: deviation._value))\n  |> map(fn: (r) => ({_time: r._time, standardized_value: (float(v: r._value) - float(v: average._value)) / float(v: deviation._value)}))\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At which hours on May 1, 2018 was the ecommerce API request rate above that day's average, and by what percentage?",
+      "gold_query": "dailyMean = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\") |> group() |> mean() |> map(fn: (r) => ({join_key: \"day\", baseline: r._value}))\nrates = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\") |> group() |> map(fn: (r) => ({_time: r._time, join_key: \"day\", rate: r._value}))\njoin(tables: {rate: rates, mean: dailyMean}, on: [\"join_key\"]) |> filter(fn: (r) => r.rate > r.baseline) |> map(fn: (r) => ({_time: r._time, _value: (r.rate - r.baseline) / r.baseline * 100.0})) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During April, how did the six-hour combined purchase total change from the preceding six-hour window?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: sum, createEmpty: false)\n  |> difference(nonNegative:false)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the six anonymous purchase streams line up at each April day-end?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"series_id\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "series_id",
+            "value_column": "_value",
+            "fields": {
+              "purchase-01": "purchase-01",
+              "purchase-02": "purchase-02",
+              "purchase-03": "purchase-03",
+              "purchase-04": "purchase-04",
+              "purchase-05": "purchase-05",
+              "purchase-06": "purchase-06"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From March 15 through March 21, when did purchase-02 record more purchases than purchase-05?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-22T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and (r.series_id == \"purchase-02\" or r.series_id == \"purchase-05\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"series_id\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => r[\"purchase-02\"] > r[\"purchase-05\"])\n  |> keep(columns: [\"_time\", \"purchase-02\", \"purchase-05\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During April, when did purchase streams 02 and 05 carry different values of the published binary source annotation?",
+      "gold_query": "p2 = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"source_label\" and r.series_id == \"purchase-02\") |> group() |> rename(columns: {_value: \"p2_label\"})\np5 = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"source_label\" and r.series_id == \"purchase-05\") |> group() |> rename(columns: {_value: \"p5_label\"})\njoin(tables: {p2: p2, p5: p5}, on: [\"_time\"]) |> filter(fn: (r) => r.p2_label != r.p5_label) |> keep(columns: [\"_time\", \"p2_label\", \"p5_label\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-016",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full snapshot, what was the estimated incoming ecommerce API request volume in each week beginning on Thursday, treating each hourly request-rate observation as applying for 3,600 seconds and including the observed portions of the first and last weeks?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: r._value * 3600.0}))\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-017",
+      "difficulty": "medium",
+      "intents": [
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, rank weeks beginning on Thursday by the change in the API's last recorded request rate from the preceding week's last recorded rate, from largest increase to largest decrease. Include partially covered weeks and identify each change by the end of its observed week.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1w, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-018",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did the third-highest daily closing ecommerce API request rate occur over the full record?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\") |> group() |> aggregateWindow(every: 1d, fn: last, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1, offset: 2) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-019",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "In what chronological order did the discoverable physical fields first appear, and when?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\")\n  |> group(columns: [\"_field\"])\n  |> first()\n  |> keep(columns: [\"_field\", \"_time\"])\n  |> group()\n  |> sort(columns: [\"_time\", \"_field\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-020",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When was the first observation of each purchase or ecommerce API stream in the full snapshot? List all streams from earliest to latest start.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_ms_consumer_purchase\", tag: \"series_id\", predicate: (r) => r._measurement == \"retail_activity\", start: 0)\n  |> rename(columns: {_value: \"series_id\"})\n\nstarts = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"series_id\"])\n  |> first()\n  |> rename(columns: {_time: \"first_seen\"})\n  |> keep(columns: [\"series_id\", \"first_seen\"])\n\njoin(tables: {c: catalog, s: starts}, on: [\"series_id\"])\n  |> group()\n  |> sort(columns: [\"first_seen\"])\n  |> keep(columns: [\"series_id\", \"first_seen\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "first_seen",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-021",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which discoverable series identities shared the latest start in the database, and when did they begin?",
+      "gold_query": "starts = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"record_present\")\n  |> group(columns: [\"series_id\", \"signal_type\"])\n  |> first()\n  |> keep(columns: [\"series_id\", \"signal_type\", \"_time\"])\nlatest = starts |> group() |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> findRecord(fn: (key) => true, idx: 0)\nstarts\n  |> filter(fn: (r) => r._time == latest._time)\n  |> group()\n  |> sort(columns: [\"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During April 2018, which six-hour windows starting at midnight, 6 a.m., noon, or 6 p.m. averaged more than 8,000 purchases per hour across all six anonymous purchase streams?",
+      "gold_query": "hourly=from(bucket: \"influx2_ms_consumer_purchase\")\n    |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n    |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n    |> group()\n    |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\nhourly |> aggregateWindow(every:6h,fn:mean,createEmpty:false,timeSrc:\"_start\") |> filter(fn:(r)=>r._value>8000.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On April 10, which overlapping six-hour windows, advanced every three hours, had a mean API rate above 75 requests per second?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-10T00:00:00Z, stop: 2018-04-11T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> window(every: 3h, period: 6h)\n  |> mean()\n  |> filter(fn: (r) => r._value > 75.0)\n  |> keep(columns: [\"_start\", \"_stop\", \"_value\"])\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day in April 2018, what was purchase stream 03's total divided by purchase stream 04's total? Treat the ratio as zero if stream 04 recorded no purchases that day.",
+      "gold_query": "base = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and (r.series_id == \"purchase-03\" or r.series_id == \"purchase-04\"))\nleft = base |> filter(fn: (r) => r.series_id == \"purchase-03\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\nright = base |> filter(fn: (r) => r.series_id == \"purchase-04\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\njoin(tables: {left:left,right:right},on:[\"_time\"])\n  |> map(fn:(r)=>({_time:r._time,_value:if r._value_right>0 then float(v:r._value_left)/float(v:r._value_right) else 0.0}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each day from March 15 through May 5, 2018, how many sample standard deviations above or below their respective period averages were total purchases across all six streams and the mean hourly ecommerce API request rate? Use the mean and sample standard deviation of each measure's daily values over these dates.",
+      "gold_query": "purchases = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\napi = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\npMean = purchases |> mean() |> findRecord(fn: (key) => true, idx: 0)\npStd = purchases |> stddev() |> findRecord(fn: (key) => true, idx: 0)\naMean = api |> mean() |> findRecord(fn: (key) => true, idx: 0)\naStd = api |> stddev() |> findRecord(fn: (key) => true, idx: 0)\npz = purchases |> map(fn: (r) => ({_time: r._time, purchase_z: (float(v: r._value) - float(v: pMean._value)) / float(v: pStd._value)}))\naz = api |> map(fn: (r) => ({_time: r._time, api_z: (r._value - aMean._value) / aStd._value}))\njoin(tables: {purchases: pz, api: az}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"purchase_z\", \"api_z\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "purchase_z": "purchase_z",
+              "api_z": "api_z"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the final ten days of April, when did purchase-03 fall by more than 5,000 from the preceding hour, and how large was each drop?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-21T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < -5000)\n  |> map(fn: (r) => ({_time: r._time, decrease: -r._value}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each hour in April 2018 when the preceding hour was also in April and had a positive combined purchase count across all six streams, how did the hourly percentage change in combined purchases compare with that in the ecommerce API request rate, using each metric’s preceding-hour value as its baseline?",
+      "gold_query": "purchases = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> map(fn: (r) => ({_time: r._time, current: float(v: r._value)}))\npPrevious = purchases |> timeShift(duration: 1h) |> rename(columns: {current: \"previous\"})\npChange = join(tables: {current: purchases, previous: pPrevious}, on: [\"_time\"])\n  |> filter(fn: (r) => r.previous > 0.0)\n  |> map(fn: (r) => ({_time: r._time, purchase_change_percent: 100.0 * (r.current - r.previous) / r.previous}))\napi = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> map(fn: (r) => ({_time: r._time, current: r._value}))\naPrevious = api |> timeShift(duration: 1h) |> rename(columns: {current: \"previous\"})\naChange = join(tables: {current: api, previous: aPrevious}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, api_change_percent: 100.0 * (r.current - r.previous) / r.previous}))\njoin(tables: {purchases: pChange, api: aChange}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"purchase_change_percent\", \"api_change_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "purchase_change_percent": "purchase_change_percent",
+              "api_change_percent": "api_change_percent"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From March 30 through April 2, 2018, how did the ecommerce API’s estimated request volume change between consecutive recorded hours, assuming each hourly rate applied for 3,600 seconds? Compare only hours within these four days, and report increases as positive values and decreases as negative values.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-30T00:00:00Z, stop: 2018-04-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> map(fn: (r) => ({r with _value: r._value * 3600.0}))\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every purchase series discoverable at runtime, how many standard deviations above or below the across-series mean was its April total?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_ms_consumer_purchase\", tag: \"series_id\", predicate: (r) => r._measurement == \"retail_activity\" and r.signal_type == \"purchase_count\", start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> rename(columns: {_value: \"series_id\"})\n\ntotals = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> sum()\n  |> rename(columns: {_value: \"series_total\"})\n  |> keep(columns: [\"series_id\", \"series_total\"])\n\naverage = totals\n  |> group()\n  |> mean(column: \"series_total\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\ndeviation = totals\n  |> group()\n  |> stddev(column: \"series_total\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\njoin(tables: {c: catalog, t: totals}, on: [\"series_id\"])\n  |> filter(fn: (r) => deviation.series_total > 0.0)\n  |> map(fn: (r) => ({series_id: r.series_id, april_purchases: r.series_total, standard_score: (float(v: r.series_total) - average.series_total) / deviation.series_total}))\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For consecutive six-hour periods starting at midnight, 6 a.m., noon, and 6 p.m. from April 1 through April 7, 2018, when did purchase stream 02's total fall after the preceding period's total had risen? Identify the end of each falling period and compare only periods within these seven days.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-04-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-02\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with direction: if r._value > 0 then 1 else if r._value < 0 then -1 else 0}))\n  |> difference(columns: [\"direction\"], nonNegative: false)\n  |> filter(fn: (r) => r.direction == -2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day from March 20 through March 31, 2018 whose last recorded ecommerce API rate was below the preceding day's last recorded rate, what was the signed change in requests per second, identified by the midnight ending that day?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-19T00:00:00Z, stop: 2018-04-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2018-03-20T00:00:00Z and r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During March, when did purchase stream 03 first fall by more than 1,000 from the preceding hour?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\") |> group() |> difference(nonNegative: false) |> filter(fn: (r) => r._value < -1000) |> sort(columns: [\"_time\"]) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the active purchase period, when did the longest wait between nonzero purchase-01 hours end?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-01\" and r._value > 0)\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1h)\n  |> max(column: \"elapsed\")\n  |> keep(columns: [\"_time\", \"elapsed\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the active purchase period, when did the ecommerce API most recently cross from at most 100 to above 100 requests per second?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> map(fn: (r) => ({_time: r._time, _value: if r._value > 100.0 then 1 else 0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value == 1)\n  |> last()\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream had the largest single-hour increase during March 20, 2018?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-20T00:00:00Z, stop: 2018-03-21T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which purchase streams had the largest and smallest single-hour increases during the second half of March?",
+      "gold_query": "maxima = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-16T00:00:00Z, stop: 2018-04-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0)\n  |> max()\n  |> group()\n\nhighest = maxima |> top(n: 1, columns: [\"_value\"])\nlowest = maxima |> bottom(n: 1, columns: [\"_value\"])\n\nunion(tables: [highest, lowest])\n  |> keep(columns: [\"series_id\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At what times did the physical fields still present in April's final recorded hour originally debut, in chronological order?",
+      "gold_query": "starts = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2017-11-01T00:00:00Z, stop: 2018-07-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\")\n  |> group(columns: [\"_field\"])\n  |> first()\n  |> keep(columns: [\"_field\", \"_time\"])\n  |> rename(columns: {_time: \"debut_time\"})\nfinal_hour = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-30T23:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\")\n  |> group(columns: [\"_field\"])\n  |> first()\n  |> keep(columns: [\"_field\"])\njoin(tables: {starts: starts, present: final_hour}, on: [\"_field\"])\n  |> group()\n  |> sort(columns: [\"debut_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "debut_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In what order did the discoverable series identities make their last observation on the first purchase day?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"record_present\")\n  |> group(columns: [\"series_id\", \"signal_type\"])\n  |> last()\n  |> keep(columns: [\"series_id\", \"signal_type\", \"_time\"])\n  |> group()\n  |> sort(columns: [\"_time\", \"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day after the first in the full period shared by purchase-03 and purchase-04, what was purchase-03’s change in daily total from the previous day minus purchase-04’s corresponding change? Express each change in purchases, with increases positive and decreases negative, and label each comparison with the midnight ending that day.",
+      "gold_query": "p3 = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"purchase_03_change\"})\n\np4 = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-04\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"purchase_04_change\"})\n\njoin(tables: {a: p3, b: p4}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, purchase_03_change: r.purchase_03_change, purchase_04_change: r.purchase_04_change, change_gap: r.purchase_03_change - r.purchase_04_change}))\n  |> keep(columns: [\"_time\", \"change_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which day had the widest within-day range of purchase-03 values, and when did that day end?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: spread, createEmpty: false)\n  |> max(column: \"_value\")\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From March 15 through May 5, 2018, rank the anonymous purchase streams by their median daily purchase total, from highest to lowest. For an even number of days, use the lower of the two middle daily totals as the median.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> group(columns: [\"series_id\"])\n  |> quantile(q: 0.5, method: \"exact_selector\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full ecommerce API record, when did the second-largest drop between consecutive daily closing request rates occur, and what was the signed change in requests per second? Use each day’s last recorded rate as its closing rate, and identify the event by the midnight ending the later day.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On March 20, 2018, how did the percentage of the six purchase streams with totals rising from one six-hour period to the next change between successive comparisons, in percentage points? Use periods beginning at midnight, 6 a.m., noon, and 6 p.m., and identify each change by the end of the later period.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-20T00:00:00Z, stop: 2018-03-21T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 6h, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: if r._value > 0 then 1.0 else 0.0})) |> group(columns: [\"_time\"]) |> sum() |> map(fn: (r) => ({r with _value: r._value / 6.0 * 100.0})) |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From March 16 through March 21, 2018, what was each day's signed change from the preceding day in the purchase mix's Euclidean distance from its March 15 profile? Represent the mix by each stream's fraction of all six streams' daily purchases, and use the square root of the sum of squared share differences as the distance. Identify each change by the day's end.",
+      "gold_query": "import \"math\"\nstreamTotals = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-22T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"stream_total\"})\ncombined = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-22T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"combined_total\"}) |> keep(columns: [\"_time\", \"combined_total\"])\nshares = join(tables: {stream: streamTotals, combined: combined}, on: [\"_time\"]) |> filter(fn: (r) => r.combined_total > 0) |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, share: float(v: r.stream_total) / float(v: r.combined_total)}))\nbaseline = shares |> filter(fn: (r) => r._time == 2018-03-16T00:00:00Z) |> rename(columns: {share: \"baseline_share\"}) |> keep(columns: [\"series_id\", \"baseline_share\"])\njoin(tables: {current: shares, baseline: baseline}, on: [\"series_id\"]) |> map(fn: (r) => ({_time: r._time, _value: (r.share - r.baseline_share) * (r.share - r.baseline_share)})) |> group(columns: [\"_time\"]) |> sum() |> map(fn: (r) => ({r with _value: math.sqrt(x: r._value)})) |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During March, which day had the highest combined purchase total across all six anonymous streams?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which six-hour window had a mean ecommerce API rate closest to the active-period mean, and when did that window end?",
+      "gold_query": "base = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\nbaseline = base |> mean(column: \"_value\") |> findRecord(fn: (key) => true, idx: 0)\nbase\n  |> aggregateWindow(every: 6h, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, window_mean: r._value, distance_from_mean: if r._value >= baseline._value then r._value - baseline._value else baseline._value - r._value}))\n  |> sort(columns: [\"distance_from_mean\"])\n  |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the six purchase streams by their mean daily purchase total during April.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> mean()\n  |> rename(columns: {_value: \"mean_daily_total\"})\n  |> group()\n  |> sort(columns: [\"mean_daily_total\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_daily_total",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From March 15 through March 31, 2018, which purchase stream had the lowest coefficient of variation across its six-hour purchase totals, defined as their population standard deviation divided by their mean? Use periods starting at midnight, 6 a.m., noon, and 6 p.m.",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 6h, fn: sum, createEmpty: false)\n  |> group(columns: [\"series_id\"])\n  |> reduce(identity: {n: 0.0, total: 0.0, sumsq: 0.0}, fn: (r, accumulator) => ({n: accumulator.n + 1.0, total: accumulator.total + float(v: r._value), sumsq: accumulator.sumsq + float(v: r._value) * float(v: r._value)}))\n  |> map(fn: (r) => ({series_id: r.series_id, cv: if r.total == 0.0 then 0.0 else math.sqrt(x: r.sumsq / r.n - (r.total / r.n) * (r.total / r.n)) / (r.total / r.n)}))\n  |> group()\n  |> sort(columns: [\"cv\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the last full week of April, rank the purchase streams by the coefficient of variation of their eight-hour totals.",
+      "gold_query": "blocks = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-23T00:00:00Z, stop: 2018-04-30T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 8h, fn: sum, createEmpty: false)\n\nmeans = blocks |> mean() |> rename(columns: {_value: \"block_mean\"})\ndeviations = blocks |> stddev() |> rename(columns: {_value: \"block_stddev\"})\n\njoin(tables: {m: means, s: deviations}, on: [\"series_id\"])\n  |> filter(fn: (r) => r.block_mean > 0.0)\n  |> map(fn: (r) => ({series_id: r.series_id, coefficient_of_variation: r.block_stddev / r.block_mean}))\n  |> group()\n  |> sort(columns: [\"coefficient_of_variation\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "coefficient_of_variation",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the purchase streams by the sum of all positive hourly increases during April's first fortnight.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-04-15T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0)\n  |> sum()\n  |> rename(columns: {_value: \"total_upward_movement\"})\n  |> group()\n  |> sort(columns: [\"total_upward_movement\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "total_upward_movement",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream accumulated the greatest absolute hour-to-hour movement during April?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-31T23:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> sort(columns: [\"_time\"])\n  |> difference()\n  |> filter(fn: (r) => r._time >= 2018-04-01T00:00:00Z)\n  |> map(fn: (r) => ({r with _value: if r._value < 0 then -r._value else r._value}))\n  |> sum()\n  |> rename(columns: {_value: \"accumulated_absolute_hourly_movement\"})\n  |> keep(columns: [\"series_id\", \"accumulated_absolute_hourly_movement\"])\n  |> group()\n  |> sort(columns: [\"accumulated_absolute_hourly_movement\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During April 2018, rank the purchase streams by their largest decrease in purchases between consecutive daily totals, from largest drop to smallest. Measure each drop in purchases rather than as a percentage, comparing only days within April.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> min()\n  |> rename(columns: {_value: \"steepest_daily_drop\"})\n  |> group()\n  |> sort(columns: [\"steepest_daily_drop\"])\n  |> keep(columns: [\"series_id\", \"steepest_daily_drop\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "steepest_daily_drop",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the second-largest percentage increase between consecutive six-hour purchase totals occur, and what was the increase?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({r with previous: r._value}))\n  |> duplicate(column: \"_value\", as: \"current\")\n  |> difference(columns: [\"_value\"], nonNegative: false)\n  |> filter(fn: (r) => r.current - r._value > 0)\n  |> map(fn: (r) => ({_time: r._time, percent_change: 100.0 * float(v: r._value) / float(v: r.current - r._value)}))\n  |> filter(fn: (r) => r.percent_change > 0.0)\n  |> sort(columns: [\"percent_change\"], desc: true)\n  |> limit(n: 1, offset: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the longest run of consecutive declines in combined 12-hour purchase totals end over the full shared period?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 12h, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> stateCount(fn: (r) => r._value < 0, column: \"consecutive_declines\") |> sort(columns: [\"consecutive_declines\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"consecutive_declines\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream moved in the opposite direction from purchase-03 on the greatest number of days over the full shared period?",
+      "gold_query": "reference = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id == \"purchase-03\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"reference_change\"}) |> keep(columns: [\"_time\", \"reference_change\"])\nothers = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and r.series_id != \"purchase-03\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"other_change\"})\njoin(tables: {reference: reference, other: others}, on: [\"_time\"]) |> map(fn: (r) => ({r with _value: if (r.reference_change > 0 and r.other_change < 0) or (r.reference_change < 0 and r.other_change > 0) then 1 else 0})) |> group(columns: [\"series_id\"]) |> sum() |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For six-hour periods starting at midnight, 6 a.m., noon, and 6 p.m. on March 20, 2018, when was the largest absolute difference between successive changes in total purchases across all six streams from one period to the next? Compare only periods within that day and identify the end of the latest period in the comparison.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-20T00:00:00Z, stop: 2018-03-21T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 6h, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_momentum_change: if r._value < 0 then -r._value else r._value})) |> sort(columns: [\"absolute_momentum_change\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between March 16 and March 20, when was the third-largest absolute change between consecutive six-hour closing API rates?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-16T00:00:00Z, stop: 2018-03-21T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, signed_change: r._value, absolute_change: if r._value >= 0.0 then r._value else -r._value}))\n  |> sort(columns: [\"absolute_change\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How did the anonymous purchase streams rank by the change in daily-total variability from the first half of April to the second half?",
+      "gold_query": "first_half = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-04-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> group(columns: [\"series_id\"])\n  |> stddev(column: \"_value\")\n  |> rename(columns: {_value: \"first_half_variability\"})\nsecond_half = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-16T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> group(columns: [\"series_id\"])\n  |> stddev(column: \"_value\")\n  |> rename(columns: {_value: \"second_half_variability\"})\njoin(tables: {first: first_half, second: second_half}, on: [\"series_id\"])\n  |> map(fn: (r) => ({series_id: r.series_id, first_half_variability: r.first_half_variability, second_half_variability: r.second_half_variability, variability_change: r.second_half_variability - r.first_half_variability}))\n  |> group()\n  |> sort(columns: [\"variability_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "variability_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the shared purchase period, rank the streams by the percentage change from their first weekly total to their last.",
+      "gold_query": "weeks = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n\nstarts = weeks |> first() |> rename(columns: {_value: \"first_week_total\"})\nends = weeks |> last() |> rename(columns: {_value: \"last_week_total\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"series_id\"])\n  |> filter(fn: (r) => r.first_week_total > 0)\n  |> map(fn: (r) => ({series_id: r.series_id, percent_change: 100.0 * float(v: r.last_week_total - r.first_week_total) / float(v: r.first_week_total)}))\n  |> group()\n  |> sort(columns: [\"percent_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "percent_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For April 16–30, 2018, rank the purchase streams from highest to lowest by their largest absolute acceleration in twelve-hour purchase totals. Calculate acceleration as the difference between successive changes in totals, using only twelve-hour periods that start at midnight or noon and fall entirely within those dates.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-16T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 12h, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0 then float(v: r._value) else -float(v: r._value)}))\n  |> max()\n  |> rename(columns: {_value: \"largest_absolute_acceleration\"})\n  |> group()\n  |> sort(columns: [\"largest_absolute_acceleration\"], desc: true)\n  |> keep(columns: [\"series_id\", \"largest_absolute_acceleration\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_absolute_acceleration",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On which days from April 2 through April 30, 2018 did total purchases across all six streams and the ecommerce API's daily mean hourly rate move in opposite directions from the preceding day, and what was each signed change? Count only days when one measure rose and the other fell, and identify each day by its end.",
+      "gold_query": "purchases = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"purchase_change\"})\napi = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"api_rate_change\"})\njoin(tables: {purchases: purchases, api: api}, on: [\"_time\"])\n  |> filter(fn: (r) => float(v: r.purchase_change) * r.api_rate_change < 0.0)\n  |> keep(columns: [\"_time\", \"purchase_change\", \"api_rate_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "purchase_change": "purchase_change",
+              "api_rate_change": "api_rate_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From March 15 through May 5, 2018, when did purchase stream 02's share of all six streams' weekly purchases switch from strictly above stream 05's share to strictly below it, or vice versa, compared with the preceding week? Use weeks beginning on Thursday, including the partial final week, and identify each crossing by the end of the observed week.",
+      "gold_query": "weekly = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1w, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, series_total: float(v: r._value)}))\ntotals = weekly\n  |> group(columns: [\"_time\"])\n  |> sum(column: \"series_total\")\n  |> rename(columns: {series_total: \"combined_total\"})\ngaps = join(tables: {series: weekly, totals: totals}, on: [\"_time\"])\n  |> filter(fn: (r) => r.series_id == \"purchase-02\" or r.series_id == \"purchase-05\")\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, share: r.series_total / r.combined_total}))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"series_id\"], valueColumn: \"share\")\n  |> map(fn: (r) => ({_time: r._time, gap: r[\"purchase-02\"] - r[\"purchase-05\"]}))\ngaps\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, direction: if r.gap > 0.0 then 1 else if r.gap < 0.0 then -1 else 0}))\n  |> difference(columns: [\"direction\"], nonNegative: false)\n  |> filter(fn: (r) => r.direction == 2 or r.direction == -2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During April 1–14, 2018, when did the daily ratio of purchase stream 02’s total to purchase stream 05’s total switch from falling to flat or rising, or vice versa, compared with the previous day? Treat the ratio as zero when stream 05’s total is zero, compare only days within this period, and report the end-of-day timestamp for each switch.",
+      "gold_query": "base = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-04-15T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\" and (r.series_id == \"purchase-02\" or r.series_id == \"purchase-05\"))\nleft = base |> filter(fn: (r) => r.series_id == \"purchase-02\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\nright = base |> filter(fn: (r) => r.series_id == \"purchase-05\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\njoin(tables: {left:left,right:right},on:[\"_time\"])\n  |> map(fn:(r)=>({_time:r._time,_value:if r._value_right>0 then float(v:r._value_left)/float(v:r._value_right) else 0.0}))\n  |> difference(nonNegative:false) |> map(fn:(r)=>({r with _value:if r._value>=0.0 then 1.0 else -1.0})) |> difference(nonNegative:false) |> filter(fn:(r)=>r._value!=0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "By the end of each day from March 30 through April 2, 2018, what percentage of the estimated ecommerce API requests over those four days had accumulated since March 30? Estimate each day's requests from its mean hourly request rate sustained over the day's 86,400 seconds.",
+      "gold_query": "daily = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-30T00:00:00Z, stop: 2018-04-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, estimated_requests: r._value * 86400.0, join_key: \"easter_weekend\"}))\nrunning = daily\n  |> sort(columns: [\"_time\"])\n  |> cumulativeSum(columns: [\"estimated_requests\"])\ntotal = daily\n  |> group()\n  |> sum(column: \"estimated_requests\")\n  |> map(fn: (r) => ({r with join_key: \"easter_weekend\"}))\njoin(tables: {running: running, total: total}, on: [\"join_key\"])\n  |> map(fn: (r) => ({_time: r._time, cumulative_percent: 100.0 * r.estimated_requests_running / r.estimated_requests_total}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From March 15 through May 5, 2018, by how many streams did the weekly count of streams with at least one observation increase or decrease from the preceding week, separately for each recorded property and for purchase versus API streams? Include annotations and record-verification markers, use weeks beginning on Thursday including the partial final week, and identify changes by each observed week's end.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\")\n  |> window(every: 1w)\n  |> group(columns: [\"_field\", \"signal_type\", \"_start\", \"_stop\"])\n  |> distinct(column: \"series_id\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._stop, _field: r._field, signal_type: r.signal_type, active_streams: r._value}))\n  |> group(columns: [\"_field\", \"signal_type\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false, columns: [\"active_streams\"])\n  |> keep(columns: [\"_time\", \"_field\", \"signal_type\", \"active_streams\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At the end of each day from May 2 through May 5, 2018, how much did the purchase mix’s Herfindahl concentration change from the previous day (current day minus previous day), with concentration calculated as the sum of the squared shares of total daily purchases contributed by each of the six streams?",
+      "gold_query": "streamTotals = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"stream_total\"})\ncombined = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"combined_total\"}) |> keep(columns: [\"_time\", \"combined_total\"])\njoin(tables: {stream: streamTotals, combined: combined}, on: [\"_time\"]) |> filter(fn: (r) => r.combined_total > 0) |> map(fn: (r) => ({r with _value: (float(v: r.stream_total) / float(v: r.combined_total)) * (float(v: r.stream_total) / float(v: r.combined_total))})) |> group(columns: [\"_time\"]) |> sum() |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How did the Shannon entropy of the six streams’ daily purchase mix change from one day to the next between March 15 and March 21, 2018? Report the signed change at the end of each day from March 16 through March 21 in nats, using natural logarithms and each stream’s fractional share of total daily purchases, with zero shares contributing zero.",
+      "gold_query": "import \"math\"\nstreamTotals = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-22T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"stream_total\"})\ncombined = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-03-22T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"combined_total\"}) |> keep(columns: [\"_time\", \"combined_total\"])\njoin(tables: {stream: streamTotals, combined: combined}, on: [\"_time\"]) |> filter(fn: (r) => r.stream_total > 0 and r.combined_total > 0) |> map(fn: (r) => ({r with _value: -(float(v: r.stream_total) / float(v: r.combined_total)) * math.log(x: float(v: r.stream_total) / float(v: r.combined_total))})) |> group(columns: [\"_time\"]) |> sum() |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream held the largest share of combined purchases on any single April day, and when did that day end?",
+      "gold_query": "daily = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, series_total: float(v: r._value)}))\ntotals = daily |> group(columns: [\"_time\"]) |> sum(column: \"series_total\") |> rename(columns: {series_total: \"combined_total\"})\njoin(tables: {series: daily, totals: totals}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, share_percent: 100.0 * r.series_total / r.combined_total}))\n  |> group()\n  |> sort(columns: [\"share_percent\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream and six-hour window produced the highest standardized purchase total relative to that stream's own active-period mean and standard deviation?",
+      "gold_query": "windows = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 6h, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, _value: float(v: r._value)}))\nmeans = windows |> mean(column: \"_value\") |> rename(columns: {_value: \"stream_mean\"})\ndeviations = windows |> stddev(column: \"_value\") |> rename(columns: {_value: \"stream_sd\"})\nstats = join(tables: {means: means, deviations: deviations}, on: [\"series_id\"])\njoin(tables: {windows: windows, stats: stats}, on: [\"series_id\"])\n  |> filter(fn: (r) => r.stream_sd > 0.0)\n  |> map(fn: (r) => ({_time: r._time, series_id: r.series_id, standardized_total: (r._value - r.stream_mean) / r.stream_sd}))\n  |> group()\n  |> sort(columns: [\"standardized_total\"], desc: true)\n  |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which anonymous stream reached the highest rolling 24-hour purchase total during the first five days of May 2018, and when?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1h, period: 24h, fn: sum, createEmpty: false) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From March 15 through May 5, 2018, how did the recorded properties in each purchase or API stream—including annotations and record-verification markers—rank from highest to lowest by their median number of distinct observed values per day, considering only days when the property had at least one observation in that stream?",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\")\n  |> window(every: 1d)\n  |> group(columns: [\"_field\", \"signal_type\", \"series_id\", \"_start\", \"_stop\"])\n  |> distinct(column: \"_value\")\n  |> count(column: \"_value\")\n  |> rename(columns: {_value: \"daily_distinct_values\"})\n  |> group(columns: [\"_field\", \"signal_type\", \"series_id\"])\n  |> median(column: \"daily_distinct_values\")\n  |> rename(columns: {daily_distinct_values: \"median_daily_distinct_values\"})\n  |> group()\n  |> sort(columns: [\"median_daily_distinct_values\"], desc: true)\n  |> keep(columns: [\"_field\", \"signal_type\", \"series_id\", \"median_daily_distinct_values\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "median_daily_distinct_values",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among purchase streams discoverable at runtime, which three had the lowest median daily totals during April's final fortnight?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_ms_consumer_purchase\", tag: \"series_id\", predicate: (r) => r._measurement == \"retail_activity\" and r.signal_type == \"purchase_count\", start: 2018-04-17T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> rename(columns: {_value: \"series_id\"})\n\nscores = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-17T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> median()\n  |> rename(columns: {_value: \"median_daily_total\"})\n  |> keep(columns: [\"series_id\", \"median_daily_total\"])\n\njoin(tables: {c: catalog, s: scores}, on: [\"series_id\"])\n  |> group()\n  |> sort(columns: [\"median_daily_total\"])\n  |> limit(n: 3)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-073",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During April, which days had both metric and record-presence properties populated for all six purchase streams?",
+      "gold_query": "from(bucket:\"influx2_ms_consumer_purchase\")\n  |> range(start:2018-04-01T00:00:00Z,stop:2018-05-01T00:00:00Z)\n  |> filter(fn:(r)=>r.signal_type==\"purchase_count\" and (r._field==\"purchase_count\" or r._field==\"record_present\"))\n  |> window(every:1d) |> group(columns:[\"_start\",\"_stop\",\"series_id\",\"_field\"]) |> count() |> group(columns:[\"_start\",\"_stop\",\"series_id\"]) |> count() |> filter(fn:(r)=>r._value==2) |> group(columns:[\"_start\",\"_stop\"]) |> count() |> filter(fn:(r)=>r._value==6)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 1, 2018, which purchase stream had the largest absolute change from one recorded hour to the next in its percentage share of total purchases across all six streams, when did it occur, and how many percentage points was the change? Compare only hours within that day.",
+      "gold_query": "streamValues = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> rename(columns: {_value: \"stream_value\"})\ncombined = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"_time\"]) |> sum() |> rename(columns: {_value: \"combined_value\"}) |> keep(columns: [\"_time\", \"combined_value\"])\njoin(tables: {stream: streamValues, combined: combined}, on: [\"_time\"]) |> filter(fn: (r) => r.combined_value > 0) |> map(fn: (r) => ({r with _value: float(v: r.stream_value) / float(v: r.combined_value) * 100.0})) |> group(columns: [\"series_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"series_id\", \"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-075",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream reached half of its own active-period purchase total last, and at what hour did it cross that milestone?",
+      "gold_query": "values = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-03-15T00:00:00Z, stop: 2018-05-06T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"series_id\"])\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\ntotals = values |> sum(column: \"_value\") |> rename(columns: {_value: \"stream_total\"})\nrunning = values |> sort(columns: [\"_time\"]) |> cumulativeSum(columns: [\"_value\"])\njoin(tables: {running: running, totals: totals}, on: [\"series_id\"])\n  |> filter(fn: (r) => 2.0 * r._value >= r.stream_total)\n  |> group(columns: [\"series_id\"])\n  |> sort(columns: [\"_time\"])\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"series_id\", \"_time\", \"_value\", \"stream_total\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-076",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which anonymous purchase stream reached 90% of its five-day purchase total first, and when?",
+      "gold_query": "base = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"])\ntotals = base |> sum() |> rename(columns: {_value: \"period_total\"}) |> keep(columns: [\"series_id\", \"period_total\"])\nprogress = base |> sort(columns: [\"_time\"]) |> cumulativeSum() |> rename(columns: {_value: \"running_total\"})\njoin(tables: {progress: progress, total: totals}, on: [\"series_id\"]) |> filter(fn: (r) => r.period_total > 0 and float(v: r.running_total) >= float(v: r.period_total) * 0.9) |> group(columns: [\"series_id\"]) |> sort(columns: [\"_time\"]) |> limit(n: 1) |> group() |> sort(columns: [\"_time\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"series_id\", \"running_total\", \"period_total\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-077",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In April 2018, which five observations of individual purchase streams had the highest percentage shares of all six streams' purchases in the same hour? Identify their streams and hours, ordered from highest to lowest share; a stream may appear more than once.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_ms_consumer_purchase\", tag: \"series_id\", predicate: (r) => r._measurement == \"retail_activity\" and r.signal_type == \"purchase_count\", start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> rename(columns: {_value: \"series_id\"})\n\npoints = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> rename(columns: {_value: \"stream_count\"})\n  |> keep(columns: [\"series_id\", \"_time\", \"stream_count\"])\n\ntotals = from(bucket: \"influx2_ms_consumer_purchase\")\n  |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\")\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> rename(columns: {_value: \"hour_total\"})\n  |> group()\n\nshares = join(tables: {p: points, t: totals}, on: [\"_time\"])\n  |> filter(fn: (r) => r.hour_total > 0)\n  |> map(fn: (r) => ({series_id: r.series_id, _time: r._time, share_percent: 100.0 * float(v: r.stream_count) / float(v: r.hour_total)}))\n\njoin(tables: {c: catalog, s: shares}, on: [\"series_id\"])\n  |> group()\n  |> sort(columns: [\"share_percent\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"series_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-078",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full snapshot, between which two consecutive recorded days did the number of distinct properties with at least one observation that day—including annotations and record-verification markers—change the most, regardless of direction? By how many properties did the count change, and what was the end timestamp of the later day?",
+      "gold_query": "import \"date\"\n\ncandidates = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"retail_activity\") |> keep(columns: [\"_time\", \"_field\"]) |> group() |> window(every: 1d) |> distinct(column: \"_field\") |> count() |> map(fn: (r) => ({r with _time: r._stop})) |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0 then -r._value else r._value})) \nmaximum = candidates |> max(column: \"absolute_change\") |> findRecord(fn: (key) => true, idx: 0)\ncandidates\n  |> filter(fn: (r) => r.absolute_change == maximum.absolute_change)\n  |> map(fn: (r) => ({previous_day: date.sub(d: 2d, from: r._time), later_day: date.sub(d: 1d, from: r._time), later_day_end: r._time, absolute_change: r.absolute_change}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From March 15 through March 31, 2018, which purchase stream had the largest absolute change from the preceding day in its number of hours with positive purchase counts, how many hours did the count change by, and when did the later day end? Compare only days within these dates.",
+      "gold_query": "from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> map(fn: (r) => ({r with _value: if r._value > 0 then 1 else 0})) |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"series_id\", \"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-080",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Comparing only consecutive days from March 15 through March 31, 2018, which purchase stream had the largest absolute day-to-day change in its daily range of hourly purchase counts (the highest hourly count minus the lowest)? How large was the change, and when did the later day end?",
+      "gold_query": "dailyMax = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: max, createEmpty: false) |> rename(columns: {_value: \"daily_max\"})\ndailyMin = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-03-15T00:00:00Z, stop: 2018-04-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: min, createEmpty: false) |> rename(columns: {_value: \"daily_min\"})\njoin(tables: {maximum: dailyMax, minimum: dailyMin}, on: [\"_time\", \"series_id\"]) |> map(fn: (r) => ({r with _value: r.daily_max - r.daily_min})) |> group(columns: [\"series_id\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"series_id\", \"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-081",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During April 2018, rank the purchase streams by their largest absolute change from one day to the next in daily purchases per million estimated ecommerce API requests, from highest to lowest. Estimate each day's requests from its mean hourly API rate sustained over 86,400 seconds, and compare only days within April.",
+      "gold_query": "api=from(bucket: \"influx2_ms_consumer_purchase\")\n    |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n    |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"api_requests_per_second\") |> group() |> aggregateWindow(every:1d,fn:mean,createEmpty:false)\np=from(bucket: \"influx2_ms_consumer_purchase\")\n    |> range(start: 2018-04-01T00:00:00Z, stop: 2018-05-01T00:00:00Z)\n    |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns:[\"series_id\"]) |> aggregateWindow(every:1d,fn:sum,createEmpty:false)\njoin(tables:{p:p,api:api},on:[\"_time\"]) |> filter(fn:(r)=>r._value_api>0.0) |> map(fn:(r)=>({_time:r._time,series_id:r.series_id,_value:1000000.0*float(v:r._value_p)/(r._value_api*86400.0)})) |> group(columns:[\"series_id\"]) |> difference(nonNegative:false) |> map(fn:(r)=>({r with _value:if r._value<0.0 then -r._value else r._value})) |> group(columns:[\"series_id\"]) |> max() |> group() |> sort(columns:[\"_value\"],desc:true)\n  |> keep(columns: [\"series_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-ms-consumer-purchase-082",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From May 2 through May 5, 2018, which purchase stream had the largest increase from the preceding day in its contribution to the purchase mix's Herfindahl concentration, and when did that day end? Define a stream's contribution as the square of its fraction of total daily purchases across all six streams.",
+      "gold_query": "streamTotals = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group(columns: [\"series_id\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"stream_total\"})\ncombined = from(bucket: \"influx2_ms_consumer_purchase\") |> range(start: 2018-05-01T00:00:00Z, stop: 2018-05-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"retail_activity\" and r._field == \"purchase_count\") |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> rename(columns: {_value: \"combined_total\"}) |> keep(columns: [\"_time\", \"combined_total\"])\njoin(tables: {stream: streamTotals, combined: combined}, on: [\"_time\"]) |> filter(fn: (r) => r.combined_total > 0) |> map(fn: (r) => ({r with _value: (float(v: r.stream_total) / float(v: r.combined_total)) * (float(v: r.stream_total) / float(v: r.combined_total))})) |> group(columns: [\"series_id\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 0.0) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"series_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

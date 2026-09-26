@@ -1,0 +1,245 @@
+{
+  "package": {
+    "id": "cnos_smartwatch",
+    "domain": "IoT",
+    "schema_model": "tagged_timeseries_table",
+    "query_language": "CnosDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "CnosDB SED smoking-event wrist IMU",
+      "description": "Six-axis 50 Hz wrist-IMU samples from all 20 complete Smoking Event Detection (SED) sessions, covering 11 anonymized participants and manually annotated smoking puff cycles.",
+      "engine": {
+        "name": "cnosdb",
+        "version": "2.4.3.4"
+      },
+      "query_language": "CnosDB SQL: DataFusion-inspired SQL over CnosDB TSKV tables. Use ordinary aggregates and numeric expressions such as COUNT, AVG, MIN, MAX, and SQRT; group or filter by both subject and session when a recording identity matters; filter original within-session intervals with time_seconds; and use half-open bounds. The physical time column is a synthetic overlapping axis, not a wall-clock recording time.",
+      "time": {
+        "current_time": null,
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2020-01-01T00:00:00Z",
+            "end": "2020-01-01T00:13:32.400Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "imu_samples",
+          "description": "CnosDB TSKV table containing every 50 Hz sample from the 20 SED wrist recordings, with recording identity in the subject/session tags, six synchronized inertial axes, and puff-cycle ground truth.",
+          "kind": "tskv_table",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP(ns)",
+            "role": "time",
+            "description": "Synthetic benchmark timestamp required by the TSKV model: 2020-01-01T00:00:00Z plus sample_index × 20 milliseconds. sample_index restarts in every subject/session series, so different recordings overlap on this axis; it is not the study's wall-clock time."
+          },
+          "tags": [
+            {
+              "name": "subject",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Anonymized participant identifier from the SED dictionary. It is an indexed string tag and must be paired with session to identify one physical recording.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "Anonymized SED subject 1; this package contains session 1."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Anonymized SED subject 2; this package contains sessions 1 and 2."
+                  },
+                  {
+                    "value": "3",
+                    "description": "Anonymized SED subject 3; this package contains sessions 1 and 2."
+                  },
+                  {
+                    "value": "4",
+                    "description": "Anonymized SED subject 4; this package contains sessions 1 and 2."
+                  },
+                  {
+                    "value": "5",
+                    "description": "Anonymized SED subject 5; this package contains session 1."
+                  },
+                  {
+                    "value": "6",
+                    "description": "Anonymized SED subject 6; this package contains sessions 1, 2, and 3."
+                  },
+                  {
+                    "value": "7",
+                    "description": "Anonymized SED subject 7; this package contains session 1."
+                  },
+                  {
+                    "value": "8",
+                    "description": "Anonymized SED subject 8; this package contains sessions 1 and 2."
+                  },
+                  {
+                    "value": "9",
+                    "description": "Anonymized SED subject 9; this package contains session 1."
+                  },
+                  {
+                    "value": "10",
+                    "description": "Anonymized SED subject 10; this package contains session 1."
+                  },
+                  {
+                    "value": "11",
+                    "description": "Anonymized SED subject 11; this package contains sessions 1, 2, 3, and 4."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "session",
+              "type": "STRING",
+              "role": "tag",
+              "description": "One-based ordinal of a smoking-session recording within the subject's source list. It is an indexed string tag, is not globally unique without subject, and has its own time_seconds axis starting at zero.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "First recorded SED session for a subject; present for all 11 subjects."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Second recorded SED session; present for subjects 2, 3, 4, 6, 8, and 11."
+                  },
+                  {
+                    "value": "3",
+                    "description": "Third recorded SED session; present for subjects 6 and 11."
+                  },
+                  {
+                    "value": "4",
+                    "description": "Fourth recorded SED session; present only for subject 11."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "sample_index",
+              "type": "BIGINT",
+              "role": "field",
+              "description": "Zero-based sample ordinal within one subject/session recording, assigned while flattening the source DataFrame and used to construct the physical time column.",
+              "value_semantics": "Starts at 0 independently for every recording and increments by 1 at the source's fixed 50 Hz sampling rate."
+            },
+            {
+              "name": "time_seconds",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Original source timestamp relative to the beginning of the subject/session recording.",
+              "unit": "s",
+              "value_semantics": "Starts at 0 independently for every recording and advances in 0.02-second steps at 50 Hz; use this field for within-session time filters."
+            },
+            {
+              "name": "acc_x_m_s2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch accelerometer measurement on the source X axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "m/s²",
+              "value_semantics": "A synchronized 50 Hz acceleration sample. The source performs no further preprocessing, so the Earth's gravitational component remains present."
+            },
+            {
+              "name": "acc_y_m_s2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch accelerometer measurement on the source Y axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "m/s²",
+              "value_semantics": "A synchronized 50 Hz acceleration sample. The source performs no further preprocessing, so the Earth's gravitational component remains present."
+            },
+            {
+              "name": "acc_z_m_s2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch accelerometer measurement on the source Z axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "m/s²",
+              "value_semantics": "A synchronized 50 Hz acceleration sample. The source performs no further preprocessing, so the Earth's gravitational component remains present."
+            },
+            {
+              "name": "gyr_x_rad_s",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch gyroscope angular-velocity measurement on the source X axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "rad/s",
+              "value_semantics": "A synchronized 50 Hz rotation-rate sample in the source's standardized smartwatch frame."
+            },
+            {
+              "name": "gyr_y_rad_s",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch gyroscope angular-velocity measurement on the source Y axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "rad/s",
+              "value_semantics": "A synchronized 50 Hz rotation-rate sample in the source's standardized smartwatch frame."
+            },
+            {
+              "name": "gyr_z_rad_s",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Smartwatch gyroscope angular-velocity measurement on the source Z axis after the dataset's common-hand/common-orientation transformation.",
+              "unit": "rad/s",
+              "value_semantics": "A synchronized 50 Hz rotation-rate sample in the source's standardized smartwatch frame."
+            },
+            {
+              "name": "ground_truth",
+              "type": "BIGINT",
+              "role": "field",
+              "description": "Manually annotated SED puff-cycle state aligned with the six inertial axes at each sample.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": -1,
+                    "description": "The sample is outside every manually annotated smoking puff cycle."
+                  },
+                  {
+                    "value": 1,
+                    "description": "The sample is inside a manually annotated smoking puff cycle."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "subject",
+              "session"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Wrist-mounted IMU data towards the investigation of free-living smoking behavior - the Smoking Event Detection (SED) and Free-living Smoking Event Detection (SED-FL) datasets",
+      "uri": "https://zenodo.org/records/4507451",
+      "version": null,
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "cnosdb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:28902",
+      "endpoint": "/api/v1/sql",
+      "database": "cnos_smartwatch",
+      "tables": [
+        "imu_samples"
+      ],
+      "username": "root"
+    }
+  }
+}

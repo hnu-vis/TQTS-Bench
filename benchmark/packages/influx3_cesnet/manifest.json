@@ -1,0 +1,610 @@
+{
+  "package": {
+    "id": "influx3_cesnet",
+    "domain": "Cloud Services",
+    "schema_model": "measurement",
+    "query_language": "InfluxDB 3 SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "CESNET institutional network telemetry on InfluxDB 3",
+      "description": "Ten-minute CESNET3 network-traffic time series for anonymized institutions, institution subnets, and sampled IP addresses, plus their hierarchy and Czech non-working-day metadata.",
+      "engine": {
+        "name": "influxdb_3",
+        "version": "3.9.3"
+      },
+      "query_language": "InfluxDB 3 SQL: query each measurement as a SQL table; tags and fields are columns and the point timestamp is the `time` column. Use standard SQL predicates, grouping, aggregates, ordering, and LIMIT with explicit bounded `time` predicates.",
+      "time": {
+        "current_time": "2024-07-14T21:50:53Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2023-10-09T00:03:49Z",
+            "end": "2024-07-14T21:50:52Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "database",
+          "name": "influx3_cesnet",
+          "description": "InfluxDB 3 database containing the selected ten-minute CESNET-TimeSeries24 traffic data and loader-derived relationship, entity-inventory, and calendar measurements."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "network_traffic",
+          "description": "Ten-minute network-traffic aggregates for every published institution and institution subnet and for the published sample of anonymized IP addresses. Each point identifies its entity scope and anonymized entity ID; IP points additionally carry their institution and subnet IDs.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "UTC start timestamp of the source aggregation interval identified by `id_time`; each traffic point summarizes the following ten minutes.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "entity_scope",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Hierarchy level of the network entity represented by the traffic point.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "institution",
+                    "description": "The point aggregates traffic for one of the 283 anonymized CESNET3 institutions published by the source."
+                  },
+                  {
+                    "value": "institution_subnet",
+                    "description": "The point aggregates traffic for one of the 548 anonymized institution subnets published by the source."
+                  },
+                  {
+                    "value": "ip",
+                    "description": "The point describes one anonymized IP-address time series from the source's published sample."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "entity_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Randomly assigned numeric identifier within `entity_scope`; it is not an IP address, institution name, or subnet address and cannot be reversed without the unpublished mapping.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized entity identifier."
+              }
+            },
+            {
+              "name": "day_type",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Calendar classification of the traffic point's UTC date, derived from the source's Czech weekend-and-public-holiday file; dates not listed there are Weekday.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Weekday",
+                    "description": "The date is absent from the source's Czech weekend-and-holiday list."
+                  },
+                  {
+                    "value": "Weekend",
+                    "description": "The source classifies the date as a weekend in the Czech Republic."
+                  },
+                  {
+                    "value": "Holiday",
+                    "description": "The source classifies the date as a public holiday in the Czech Republic."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "institution_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Anonymized institution identifier linked to the sampled IP entity by `ids_relationship.csv`; present only when `entity_scope` is `ip`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized institution identifier."
+              }
+            },
+            {
+              "name": "subnet_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Anonymized institution-subnet identifier linked to the sampled IP entity by `ids_relationship.csv`; present only when `entity_scope` is `ip`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized institution-subnet identifier."
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "n_flows",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Total number of IP flows observed for the entity during the ten-minute aggregation interval.",
+              "unit": "flows",
+              "nullable": false,
+              "value_semantics": "A nonnegative interval count; institution and institution-subnet points sum the constituent IP flow counts."
+            },
+            {
+              "name": "n_packets",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Total number of network packets represented for the entity during the ten-minute aggregation interval.",
+              "unit": "packets",
+              "nullable": false,
+              "value_semantics": "A nonnegative interval count; institution and institution-subnet points sum the constituent IP packet counts."
+            },
+            {
+              "name": "n_bytes",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Total transmitted data volume represented for the entity during the ten-minute aggregation interval.",
+              "unit": "bytes",
+              "nullable": false,
+              "value_semantics": "A nonnegative interval total; institution and institution-subnet points sum the constituent IP byte counts."
+            },
+            {
+              "name": "sum_n_dest_asn",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Sum, across the entity's constituent IP series, of the numbers of unique destination Autonomous System Numbers contacted during the interval.",
+              "unit": "destination ASNs",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points. It sums per-IP distinct counts and is not a de-duplicated entity-wide ASN count."
+            },
+            {
+              "name": "average_n_dest_asn",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed average of the constituent IP series' numbers of unique destination Autonomous System Numbers during the interval.",
+              "unit": "destination ASNs per constituent IP",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "std_n_dest_asn",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed standard deviation of the constituent IP series' numbers of unique destination Autonomous System Numbers during the interval.",
+              "unit": "destination ASNs",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "sum_n_dest_ports",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Sum, across the entity's constituent IP series, of the numbers of unique destination transport-layer ports contacted during the interval.",
+              "unit": "destination ports",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points. It sums per-IP distinct counts and is not a de-duplicated entity-wide port count."
+            },
+            {
+              "name": "average_n_dest_ports",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed average of the constituent IP series' numbers of unique destination transport-layer ports during the interval.",
+              "unit": "destination ports per constituent IP",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "std_n_dest_ports",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed standard deviation of the constituent IP series' numbers of unique destination transport-layer ports during the interval.",
+              "unit": "destination ports",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "sum_n_dest_ip",
+              "type": "INTEGER",
+              "role": "field",
+              "description": "Sum, across the entity's constituent IP series, of the numbers of unique destination IP addresses contacted during the interval.",
+              "unit": "destination IP addresses",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points. It sums per-IP distinct counts and is not a de-duplicated entity-wide destination-IP count."
+            },
+            {
+              "name": "average_n_dest_ip",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed average of the constituent IP series' numbers of unique destination IP addresses during the interval.",
+              "unit": "destination IP addresses per constituent IP",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "std_n_dest_ip",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source-computed standard deviation of the constituent IP series' numbers of unique destination IP addresses during the interval.",
+              "unit": "destination IP addresses",
+              "nullable": true,
+              "value_semantics": "Present for institution and institution-subnet points produced by source re-aggregation; absent from IP-scope points."
+            },
+            {
+              "name": "n_dest_asn",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Number of unique destination Autonomous System Numbers contacted by the sampled IP address during the interval.",
+              "unit": "destination ASNs",
+              "nullable": true,
+              "value_semantics": "Present only for IP-scope points; absent from institution and institution-subnet points, which expose sum, average, and standard-deviation variants instead."
+            },
+            {
+              "name": "n_dest_ports",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Number of unique destination transport-layer ports contacted by the sampled IP address during the interval.",
+              "unit": "destination ports",
+              "nullable": true,
+              "value_semantics": "Present only for IP-scope points; absent from institution and institution-subnet points, which expose sum, average, and standard-deviation variants instead."
+            },
+            {
+              "name": "n_dest_ip",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Number of unique destination IP addresses contacted by the sampled IP address during the interval.",
+              "unit": "destination IP addresses",
+              "nullable": true,
+              "value_semantics": "Present only for IP-scope points; absent from institution and institution-subnet points, which expose sum, average, and standard-deviation variants instead."
+            },
+            {
+              "name": "tcp_udp_ratio_packets",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "TCP share of TCP-or-UDP packets during the interval: 1 means all such packets use TCP and 0 means all use UDP.",
+              "unit": "ratio",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "value_semantics": "The source calls this a TCP/UDP ratio but explicitly defines it as a bounded share; institution and institution-subnet re-aggregation uses the mean."
+            },
+            {
+              "name": "tcp_udp_ratio_bytes",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "TCP share of bytes carried by TCP-or-UDP traffic during the interval: 1 means all such bytes use TCP and 0 means all use UDP.",
+              "unit": "ratio",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "value_semantics": "The source calls this a TCP/UDP ratio but explicitly defines it as a bounded share; institution and institution-subnet re-aggregation uses the mean."
+            },
+            {
+              "name": "dir_ratio_packets",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Outgoing share of packets for the monitored entity during the interval: 1 means all packets are outgoing and 0 means all are incoming.",
+              "unit": "ratio",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "value_semantics": "A source-declared bounded direction share; institution and institution-subnet re-aggregation uses the mean."
+            },
+            {
+              "name": "dir_ratio_bytes",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Outgoing share of transmitted bytes for the monitored entity during the interval: 1 means all bytes are outgoing and 0 means all are incoming.",
+              "unit": "ratio",
+              "nullable": false,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "value_semantics": "A source-declared bounded direction share; institution and institution-subnet re-aggregation uses the mean."
+            },
+            {
+              "name": "avg_duration",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Average duration of the entity's IP flows during the interval.",
+              "unit": null,
+              "nullable": false,
+              "value_semantics": "The source does not declare a duration unit; institution and institution-subnet re-aggregation uses the mean."
+            },
+            {
+              "name": "avg_ttl",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Average IP Time To Live (TTL) value of the entity's flows during the interval.",
+              "unit": null,
+              "nullable": false,
+              "value_semantics": "The source does not declare an additional unit for the TTL value; institution and institution-subnet re-aggregation uses the mean."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "entity_scope",
+              "entity_id",
+              "day_type",
+              "institution_id",
+              "subnet_id"
+            ]
+          }
+        },
+        {
+          "name": "ip_relationship",
+          "description": "One loader-created marker point for each relationship in the source `ids_relationship.csv`, mapping an anonymized IP identifier to its anonymized institution and institution-subnet identifiers.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Fixed timestamp equal to the first traffic interval; it anchors the static relationship as an InfluxDB point and is not the time when the relationship was created or changed.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "ip_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Randomly assigned anonymized identifier of the IP address on the relationship's many side.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized IP identifier."
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "institution_id",
+              "type": "STRING",
+              "role": "field",
+              "description": "Randomly assigned anonymized identifier of the institution to which the IP address belongs.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized institution identifier."
+              }
+            },
+            {
+              "name": "subnet_id",
+              "type": "STRING",
+              "role": "field",
+              "description": "Randomly assigned anonymized identifier of the institution subnet to which the IP address belongs.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized institution-subnet identifier."
+              }
+            },
+            {
+              "name": "linked",
+              "type": "BOOLEAN",
+              "role": "field",
+              "description": "Marker that the IP-to-institution-and-subnet relationship is present in the source relationship file.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "Native Boolean value meaning the relationship is not declared; the current static loader does not emit such points because absent relationships have no row."
+                  },
+                  {
+                    "value": true,
+                    "description": "The source declares this IP, institution, and institution-subnet relationship; the loader emits no false relationship points."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "ip_id"
+            ]
+          }
+        },
+        {
+          "name": "network_entity",
+          "description": "Loader-created inventory with one point for every identifier published in the institution, institution-subnet, and sampled-IP identifier files, including identifiers whose traffic CSV contains no observations.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Fixed timestamp equal to the first traffic interval; it anchors the static entity inventory as InfluxDB points and is not an entity lifecycle timestamp.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "entity_scope",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Hierarchy level of the identifier represented by the inventory point.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "institution",
+                    "description": "The identifier denotes one anonymized CESNET3 institution."
+                  },
+                  {
+                    "value": "institution_subnet",
+                    "description": "The identifier denotes one anonymized subnet belonging to a CESNET3 institution."
+                  },
+                  {
+                    "value": "ip",
+                    "description": "The identifier denotes one anonymized IP address in the published sample."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "entity_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Randomly assigned numeric identifier within `entity_scope`; it is not an IP address, institution name, or subnet address.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal representation of a source-assigned anonymized entity identifier."
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "has_observations",
+              "type": "BOOLEAN",
+              "role": "field",
+              "description": "Whether the entity's selected ten-minute traffic CSV contains at least one observation row.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The identifier is published, but its selected traffic CSV contains only the header and contributes no `network_traffic` points."
+                  },
+                  {
+                    "value": true,
+                    "description": "The entity contributes at least one point to `network_traffic`."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "entity_scope",
+              "entity_id"
+            ]
+          }
+        },
+        {
+          "name": "calendar_day",
+          "description": "Loader-created marker points for dates listed by the source as weekends or public holidays in the Czech Republic; ordinary weekdays are intentionally absent from this measurement.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Midnight UTC at the start of the listed calendar date.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "day_type",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Non-working-day classification supplied by the source for the listed Czech calendar date.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Weekend",
+                    "description": "The source lists the date as a weekend in the Czech Republic."
+                  },
+                  {
+                    "value": "Holiday",
+                    "description": "The source lists the date as a public holiday in the Czech Republic."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "date",
+              "type": "STRING",
+              "role": "field",
+              "description": "Listed calendar date in the exact source format `YYYY-MM-DD`.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "ISO-like calendar date with four-digit year, two-digit month, and two-digit day."
+              }
+            },
+            {
+              "name": "listed",
+              "type": "BOOLEAN",
+              "role": "field",
+              "description": "Marker that the date occurs in the source weekend-and-holiday file.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "Native Boolean value meaning the date is not listed; the current static loader does not emit such points because unlisted dates have no calendar row."
+                  },
+                  {
+                    "value": true,
+                    "description": "The date is explicitly listed by the source; the loader emits no false calendar points."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "day_type"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "CESNET-TimeSeries24",
+      "uri": "https://doi.org/10.5281/zenodo.13382427",
+      "version": "Zenodo record 13382427, modified 2025-02-26",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "influxdb3_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:18182",
+      "endpoint": "/api/v3/query_sql",
+      "database": "influx3_cesnet"
+    }
+  }
+}

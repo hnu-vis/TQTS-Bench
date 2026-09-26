@@ -1,0 +1,137 @@
+{
+  "package": {
+    "id": "quest_europe_energy",
+    "domain": "Energy",
+    "schema_model": "relational_table",
+    "query_language": "QuestDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "QuestDB Open Power System Data Europe load 2018",
+      "description": "Quarter-hour actual and forecast electricity load for six European country codes during 2018, from the Open Power System Data subset used by the official QuestDB tutorial.",
+      "engine": {
+        "name": "questdb",
+        "version": "9.4.0"
+      },
+      "query_language": "QuestDB SQL: The SQL dialect implemented by QuestDB for relational time-series tables, with QuestDB timestamp functions and SAMPLE BY available.",
+      "time": {
+        "current_time": "2018-12-31T23:45:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2018-01-01T00:00:00Z",
+            "end": "2018-12-31T23:45:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "europe_energy",
+          "description": "Each row is one country's actual and day-ahead forecast electricity load at the start of a 15-minute UTC period in 2018.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "timestamp",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Start of the 15-minute observation period in Coordinated Universal Time; this is the table's designated timestamp.",
+              "nullable": true
+            },
+            {
+              "name": "load_actual",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Total electricity load for the country as published on the ENTSO-E Transparency Platform.",
+              "unit": "MW",
+              "nullable": true,
+              "value_semantics": "A non-negative power level measured in megawatts for the corresponding country and 15-minute period."
+            },
+            {
+              "name": "load_forecast",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Day-ahead forecast of total electricity load for the country as published on the ENTSO-E Transparency Platform.",
+              "unit": "MW",
+              "nullable": true,
+              "value_semantics": "A non-negative forecast power level in megawatts for the corresponding country and 15-minute period."
+            },
+            {
+              "name": "country_code",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Two-letter country code identifying the European country whose load is recorded.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AT",
+                    "description": "Austria."
+                  },
+                  {
+                    "value": "BE",
+                    "description": "Belgium."
+                  },
+                  {
+                    "value": "DE",
+                    "description": "Germany."
+                  },
+                  {
+                    "value": "HU",
+                    "description": "Hungary."
+                  },
+                  {
+                    "value": "LU",
+                    "description": "Luxembourg."
+                  },
+                  {
+                    "value": "NL",
+                    "description": "Netherlands."
+                  }
+                ]
+              }
+            }
+          ],
+          "time_index": {
+            "column": "timestamp"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "timestamp"
+            ],
+            "description": "QuestDB physically partitions the table by calendar month using the designated timestamp."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "QuestDB Quickstart energy_2018.csv",
+      "uri": "https://raw.githubusercontent.com/questdb/questdb-quickstart/main/energy_2018.csv",
+      "version": "d562031edc174ecc4e3db1a0130680bc85a7bbaa",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "Open Power System Data time series package",
+      "uri": "https://doi.org/10.25832/time_series/2020-10-06",
+      "version": "2020-10-06",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "questdb_http",
+    "config": {
+      "base_url": "http://127.0.0.1:19110",
+      "endpoint": "/exec"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "database_id": "opengemini_merra2",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/OpenGemini/opengemini_merra2",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {
+      "role": "build input",
+      "exclude_suffixes": [".aria2", ".tmp"],
+      "exclude_zero_bytes": true
+    },
+    "files": [
+      {
+        "path": "data/raw/merra2_renewables_ninja_eu_weather_1980_2020.csv.gz",
+        "role": "build input; complete Yotahub long-table conversion of the MERRA-2-derived European country aggregation",
+        "bytes": 189787585,
+        "sha256": "4f94a97652ae24ba715da7450126274dc235e0faf481e50a439a33740f7e6cc9"
+      }
+    ]
+  },
+  "transformation": {
+    "mode": "streaming in-memory CSV-to-line-protocol",
+    "mapping": "NAME -> country and variable tags; TIME -> UTC nanosecond timestamp; VALUE -> float field value",
+    "missing_values": "No missing values or sentinels occur in the audited build input; any malformed or non-finite row fails the load.",
+    "persisted_intermediate": false,
+    "retention_policy": "autogen retains data indefinitely with explicit 52-week shard and index durations"
+  },
+  "target": {
+    "tsdb": "openGemini",
+    "version": "1.4.3",
+    "database": "opengemini_merra2",
+    "measurement": "weather",
+    "container": "opengemini-final"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/check_docker_network_safety.py", "--compose", "runtime/opengemini/docker-compose.yml", "--protect-ip", "192.168.71.165", "--forbid-subnet", "192.168.64.0/20", "--check-active", "--check-overlap"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/opengemini/docker-compose.yml",
+      "service": "opengemini-final",
+      "container": "opengemini-final",
+      "wait_seconds": 5
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_opengemini.py", "health", "--base-url", "http://127.0.0.1:24686", "--timeout", "30"],
+      "retries": 24,
+      "retry_delay": 5
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_opengemini.py", "load", "--package", "opengemini_merra2", "--base-url", "http://127.0.0.1:24686", "--timeout", "300", "--batch-rows", "100000", "--reuse-verified"]
+    }
+  ]
+}

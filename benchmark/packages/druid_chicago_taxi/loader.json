@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "database_id": "druid_chicago_taxi",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Apache Druid/druid_chicago_taxi",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {
+      "role": "build input",
+      "exclude_suffixes": [".aria2", ".tmp"],
+      "exclude_zero_bytes": true
+    },
+    "build_input_count": 1,
+    "build_input_bytes": 493508776,
+    "materialized_audit": "data/load-audit.json"
+  },
+  "target": {
+    "tsdb": "Apache Druid",
+    "version": "34.0.0",
+    "datasource": "druid_chicago_taxi",
+    "container": "druid-local"
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/druid/docker-compose.yml", "container": "druid-local", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_druid.py", "health", "--dataset", "druid_chicago_taxi", "--timeout", "10"], "retries": 30, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_druid.py", "load", "--dataset", "druid_chicago_taxi", "--timeout", "3600"]}
+  ]
+}

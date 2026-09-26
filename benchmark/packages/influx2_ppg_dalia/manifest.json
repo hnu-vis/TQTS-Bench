@@ -1,0 +1,180 @@
+{
+  "package": {
+    "id": "influx2_ppg_dalia",
+    "domain": "Healthcare",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {"qa": "qa.json", "loader": "loader.json"}
+  },
+  "model_context": {
+    "database": {
+      "name": "PPG-DaLiA synchronized wearable signals",
+      "description": "Complete synchronized recordings for the locally selected PPG-DaLiA subjects S1 through S8, preserving chest and wrist signals at their native 4, 32, 64, and 700 Hz rates, ECG-derived heart-rate labels and R-peaks, activity labels, and subject questionnaire profiles.",
+      "engine": {"name": "influxdb_2", "version": "2.9.0"},
+      "query_language": "Flux: InfluxDB 2.x's functional query language. Read only from the declared bucket, call range(), filter on _measurement, _field, tags, and _time, and group by subject_id before aggregateWindow() when subjects must remain separate. Use pivot() when a calculation needs multiple fields from the same point. Times are elapsed-experiment tokens rather than real-world instants; range() includes start and excludes stop.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": [
+          {"start": "1970-01-01T00:00:00Z", "end": "1970-01-01T02:35:42.998571428Z"}
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "ppg_dalia_bucket",
+          "kind": "bucket",
+          "name": "influx2_ppg_dalia",
+          "description": "InfluxDB bucket containing seven measurements for the synchronized PPG-DaLiA S1-S8 subset."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "chest_signals",
+          "description": "Synchronized RespiBAN chest acceleration, ECG, and respiration sampled at 700 Hz. Upstream-declared dummy chest EMG, EDA, and temperature channels are excluded.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed experiment time from each subject's recording start, encoded from zero-based sample index i as floor(i*1e9/700) nanoseconds after the synthetic epoch.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier; each subject has an independent elapsed-time series.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of the eight complete locally selected subjects S1 through S8."}}
+          ],
+          "fields": [
+            {"name": "acceleration_x", "type": "float", "role": "field", "description": "First synchronized chest accelerometer axis in the source-provided scale; the README does not assert a physical unit for this pickle field.", "nullable": false, "source_range": {"minimum": -2.347599983215332, "maximum": 4.613800048828125}, "value_semantics": "Raw source-scaled acceleration component sampled at 700 Hz."},
+            {"name": "acceleration_y", "type": "float", "role": "field", "description": "Second synchronized chest accelerometer axis in the source-provided scale; the README does not assert a physical unit for this pickle field.", "nullable": false, "source_range": {"minimum": -2.3457999229431152, "maximum": 3.215400218963623}, "value_semantics": "Raw source-scaled acceleration component sampled at 700 Hz."},
+            {"name": "acceleration_z", "type": "float", "role": "field", "description": "Third synchronized chest accelerometer axis in the source-provided scale; the README does not assert a physical unit for this pickle field.", "nullable": false, "source_range": {"minimum": -4.808799743652344, "maximum": 4.658400058746338}, "value_semantics": "Raw source-scaled acceleration component sampled at 700 Hz."},
+            {"name": "ecg", "type": "float", "role": "field", "description": "Synchronized three-point electrocardiogram signal from the chest device in the source-provided scale.", "nullable": false, "source_range": {"minimum": -1.5, "maximum": 1.4999542236328125}, "value_semantics": "Raw source-scaled ECG waveform sampled at 700 Hz; corrected R-peak events are in ecg_r_peaks."},
+            {"name": "respiration", "type": "float", "role": "field", "description": "Synchronized inductive chest-strap respiration signal in the source-provided scale.", "nullable": false, "source_range": {"minimum": -35.07537841796875, "maximum": 45.06683349609375}, "value_semantics": "Raw source-scaled respiration waveform sampled at 700 Hz."}
+          ],
+          "series_identity": {"tags": ["subject_id"]}
+        },
+        {
+          "name": "wrist_acceleration",
+          "description": "Synchronized Empatica E4 three-axis wrist acceleration sampled at 32 Hz and normalized from the upstream 1/64 g representation.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed experiment time from each subject's recording start at exact 31.25-millisecond intervals.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for the wrist acceleration series.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}}
+          ],
+          "fields": [
+            {"name": "acceleration_x_g", "type": "float", "role": "field", "description": "First wrist accelerometer axis after the source's 1/64 g scaling.", "nullable": false, "unit": "g", "source_range": {"minimum": -2.0, "maximum": 1.984375}, "value_semantics": "Native synchronized E4 acceleration component at 32 Hz."},
+            {"name": "acceleration_y_g", "type": "float", "role": "field", "description": "Second wrist accelerometer axis after the source's 1/64 g scaling.", "nullable": false, "unit": "g", "source_range": {"minimum": -2.0, "maximum": 1.984375}, "value_semantics": "Native synchronized E4 acceleration component at 32 Hz."},
+            {"name": "acceleration_z_g", "type": "float", "role": "field", "description": "Third wrist accelerometer axis after the source's 1/64 g scaling.", "nullable": false, "unit": "g", "source_range": {"minimum": -2.0, "maximum": 1.984375}, "value_semantics": "Native synchronized E4 acceleration component at 32 Hz."}
+          ],
+          "series_identity": {"tags": ["subject_id"]}
+        },
+        {
+          "name": "wrist_bvp",
+          "description": "Synchronized Empatica E4 blood-volume-pulse photoplethysmography waveform sampled at 64 Hz.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed experiment time from each subject's recording start at exact 15.625-millisecond intervals.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for the wrist BVP series.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}}
+          ],
+          "fields": [
+            {"name": "bvp", "type": "float", "role": "field", "description": "Raw synchronized wrist photoplethysmograph amplitude; the upstream README does not state a physical unit.", "nullable": false, "source_range": {"minimum": -1647.39, "maximum": 1557.58}, "value_semantics": "Native source BVP/PPG waveform amplitude sampled at 64 Hz."}
+          ],
+          "series_identity": {"tags": ["subject_id"]}
+        },
+        {
+          "name": "wrist_low_rate",
+          "description": "Aligned 4 Hz Empatica E4 electrodermal activity and temperature observations, tagged with the synchronized activity label at the same elapsed sample.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed experiment time from each subject's recording start at exact 250-millisecond intervals.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for the aligned 4 Hz series.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}},
+            {"name": "activity_id", "type": "STRING", "role": "tag", "description": "Synchronized PPG-DaLiA activity code present at this 4 Hz sample.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "0", "description": "Transient period between defined activities."},
+              {"value": "1", "description": "Sitting still while reading."},
+              {"value": "2", "description": "Ascending and descending stairs."},
+              {"value": "3", "description": "Playing table soccer."},
+              {"value": "4", "description": "Outdoor cycling."},
+              {"value": "5", "description": "Driving a car."},
+              {"value": "6", "description": "Lunch break at the canteen."},
+              {"value": "7", "description": "Walking back to the office."},
+              {"value": "8", "description": "Desk-based working activity."}
+            ]}}
+          ],
+          "fields": [
+            {"name": "eda_microsiemens", "type": "float", "role": "field", "description": "Wrist electrodermal-activity measurement from the Empatica E4.", "nullable": false, "unit": "µS", "source_range": {"minimum": 0.0, "maximum": 29.878771}, "value_semantics": "Native synchronized E4 EDA observation sampled at 4 Hz."},
+            {"name": "temperature_celsius", "type": "float", "role": "field", "description": "Wrist skin-surface temperature measurement from the Empatica E4.", "nullable": false, "unit": "°C", "source_range": {"minimum": 26.27, "maximum": 35.95}, "value_semantics": "Native synchronized E4 temperature observation sampled at 4 Hz."}
+          ],
+          "series_identity": {"tags": ["subject_id", "activity_id"]}
+        },
+        {
+          "name": "heart_rate_labels",
+          "description": "ECG-derived ground-truth mean heart rate for 8-second windows shifted every 2 seconds.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed start time of the corresponding 8-second ECG window; successive labels start two seconds apart.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for the ECG-derived heart-rate labels.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}}
+          ],
+          "fields": [
+            {"name": "heart_rate_bpm", "type": "float", "role": "field", "description": "Mean instantaneous heart rate from manually corrected ECG R-peaks within the source-defined 8-second window.", "nullable": false, "unit": "beats/min", "source_range": {"minimum": 41.86246685820639, "maximum": 187.01542534324474}, "value_semantics": "Ground-truth 8-second-window mean, with a 2-second shift between consecutive labels."}
+          ],
+          "series_identity": {"tags": ["subject_id"]}
+        },
+        {
+          "name": "ecg_r_peaks",
+          "description": "Events for all automatically detected, manually inspected, and corrected ECG R-peaks supplied by PPG-DaLiA.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Elapsed time of the R-peak, derived from its zero-based index in the subject's 700 Hz ECG signal using floor(index*1e9/700) nanoseconds. S6 contains three duplicated source indices; the second occurrence is advanced by one nanosecond so InfluxDB preserves both source events.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for the corrected ECG R-peak event.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}}
+          ],
+          "fields": [
+            {"name": "ecg_sample_index", "type": "integer", "role": "field", "description": "Exact zero-based index of the corrected R-peak in the subject's synchronized 700 Hz ECG array; all source occurrences are retained, including three duplicate indices in S6.", "nullable": false, "unit": "sample", "source_range": {"minimum": 31, "maximum": 6539681}, "value_semantics": "Source-supplied R-peak index; divide by 700 to obtain elapsed seconds before nanosecond quantization. Duplicate occurrences remain separate points via a deterministic one-nanosecond timestamp ordinal."}
+          ],
+          "series_identity": {"tags": ["subject_id"]}
+        },
+        {
+          "name": "subject_profiles",
+          "description": "One static questionnaire profile and recording-duration summary for each complete selected subject.",
+          "container": "ppg_dalia_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Synthetic elapsed-time-zero anchor used only to store the static questionnaire profile.", "nullable": false},
+          "tags": [
+            {"name": "subject_id", "type": "STRING", "role": "tag", "description": "PPG-DaLiA subject identifier for this questionnaire profile.", "nullable": false, "values": {"kind": "pattern", "pattern": "^S[1-8]$", "description": "Exactly one of subjects S1 through S8."}},
+            {"name": "gender", "type": "STRING", "role": "tag", "description": "Gender code recorded in the subject questionnaire, trimmed of source whitespace.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "f", "description": "Female questionnaire code."},
+              {"value": "m", "description": "Male questionnaire code."}
+            ]}}
+          ],
+          "fields": [
+            {"name": "age_years", "type": "integer", "role": "field", "description": "Subject age recorded by the questionnaire.", "nullable": false, "unit": "years", "source_range": {"minimum": 21, "maximum": 43}, "value_semantics": "Age in completed years at data collection."},
+            {"name": "height_cm", "type": "float", "role": "field", "description": "Subject height recorded by the questionnaire.", "nullable": false, "unit": "cm", "source_range": {"minimum": 168.0, "maximum": 189.0}, "value_semantics": "Questionnaire-reported body height."},
+            {"name": "weight_kg", "type": "float", "role": "field", "description": "Subject weight recorded by the questionnaire.", "nullable": false, "unit": "kg", "source_range": {"minimum": 57.0, "maximum": 80.0}, "value_semantics": "Questionnaire-reported body weight."},
+            {"name": "skin_type", "type": "integer", "role": "field", "description": "Questionnaire Fitzpatrick skin-type code observed in the selected subjects.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": 3, "description": "Fitzpatrick skin type III."},
+              {"value": 4, "description": "Fitzpatrick skin type IV."}
+            ]}},
+            {"name": "sport_level", "type": "integer", "role": "field", "description": "Questionnaire fitness level: exercise frequency on the upstream 1-to-6 ordinal scale.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": 1, "description": "Less than once per month."},
+              {"value": 2, "description": "Observed source fitness-level code 2."},
+              {"value": 4, "description": "Observed source fitness-level code 4."},
+              {"value": 5, "description": "Observed source fitness-level code 5."},
+              {"value": 6, "description": "Five to seven times per week."}
+            ]}},
+            {"name": "recording_duration_seconds", "type": "integer", "role": "field", "description": "Duration implied identically by every synchronized signal length for this subject; S6 is shorter because of the disclosed hardware issue.", "nullable": false, "unit": "s", "source_range": {"minimum": 5250, "maximum": 9343}, "value_semantics": "Complete valid synchronized recording duration for the selected subject."}
+          ],
+          "series_identity": {"tags": ["subject_id", "gender"]}
+        }
+      ],
+      "relationships": [
+        {"name": "chest_subject_profile", "kind": "logical_join", "from": {"object": "chest_signals", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every chest sample belongs to exactly one selected subject profile."},
+        {"name": "wrist_acc_subject_profile", "kind": "logical_join", "from": {"object": "wrist_acceleration", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every wrist acceleration sample belongs to exactly one selected subject profile."},
+        {"name": "wrist_bvp_subject_profile", "kind": "logical_join", "from": {"object": "wrist_bvp", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every wrist BVP sample belongs to exactly one selected subject profile."},
+        {"name": "wrist_low_rate_subject_profile", "kind": "logical_join", "from": {"object": "wrist_low_rate", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every 4 Hz wrist/activity sample belongs to exactly one selected subject profile."},
+        {"name": "heart_rate_subject_profile", "kind": "logical_join", "from": {"object": "heart_rate_labels", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every heart-rate window label belongs to exactly one selected subject profile."},
+        {"name": "r_peak_subject_profile", "kind": "logical_join", "from": {"object": "ecg_r_peaks", "fields": ["subject_id"]}, "to": {"object": "subject_profiles", "fields": ["subject_id"]}, "cardinality": "many_to_one", "description": "Every corrected ECG R-peak belongs to exactly one selected subject profile."}
+      ]
+    }
+  },
+  "sources": [
+    {"name": "UCI PPG-DaLiA", "uri": "https://archive.ics.uci.edu/dataset/495/ppg%2Bdalia", "version": "UCI dataset 495, donated 2019-07-29; local synchronized subject-complete subset S1-S8", "license": "CC BY 4.0"},
+    {"name": "PPG-DaLiA Kaggle byte mirror", "uri": "https://www.kaggle.com/datasets/ameersifat53/ppg-dalia-dataset", "version": "dataset version 1", "license": null},
+    {"name": "Deep PPG associated paper", "uri": "https://doi.org/10.3390/s19143079", "version": "Sensors 2019, 19(14), 3079", "license": "CC BY 4.0"}
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {"container": "influxdb2-local", "org": "tsbench", "bucket": "influx2_ppg_dalia"}
+  }
+}

@@ -1,0 +1,416 @@
+{
+  "package": {
+    "id": "influx2_bts_flights_2005_11",
+    "domain": "Shipping",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "November 2005 BTS on-time flights",
+      "description": "U.S. domestic reporting-carrier flight operations for November 2005, with complete airline, airport, city-market, state, and cancellation lookup measurements. This Shipping-domain package represents airline transportation and does not contain maritime, port, or container activity.",
+      "engine": {
+        "name": "influxdb_2",
+        "version": "2.9.0"
+      },
+      "query_language": "Flux: InfluxDB 2.x's functional query language. Read only from the declared bucket, call range(), filter on _measurement, _field, tags, and _time, and use pivot() when conditions or calculations require multiple fields from the same point. range() includes start and excludes stop.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": [
+          {
+            "start": "2005-11-01T00:00:00Z",
+            "end": "2005-11-30T23:59:00.000448507Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "bts_bucket",
+          "kind": "bucket",
+          "name": "influx2_bts_flights_2005_11",
+          "description": "InfluxDB bucket containing the complete November 2005 BTS flight facts and all six supplied lookup dimensions."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "flights",
+          "description": "One point for each Reporting Carrier On-Time Performance flight record in November 2005. The point timestamp is the origin-local scheduled departure civil time encoded as a UTC-shaped calendar token plus a deterministic source-row nanosecond ordinal; it is not a true UTC flight instant.",
+          "container": "bts_bucket",
+          "time": {
+            "name": "_time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Calendar token made from FlightDate and CRSDepTime. Source value 2400 advances to the next calendar day; the source-row number is added as a nanosecond ordinal to preserve every row. Airport clock times are local and no common timezone is asserted.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "reporting_airline",
+              "type": "STRING",
+              "role": "tag",
+              "description": "BTS unique reporting-carrier code used for analysis across years; the November 2005 extract contains twenty codes.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AA", "description": "American Airlines Inc., DOT airline ID 19805."},
+                  {"value": "AS", "description": "Alaska Airlines Inc., DOT airline ID 19930."},
+                  {"value": "B6", "description": "JetBlue Airways, DOT airline ID 20409."},
+                  {"value": "CO", "description": "Continental Air Lines Inc., DOT airline ID 19704."},
+                  {"value": "DH", "description": "Independence Air, DOT airline ID 20404."},
+                  {"value": "DL", "description": "Delta Air Lines Inc., DOT airline ID 19790."},
+                  {"value": "EV", "description": "ExpressJet Airlines LLC, DOT airline ID 20366."},
+                  {"value": "F9", "description": "Frontier Airlines Inc., DOT airline ID 20436."},
+                  {"value": "FL", "description": "AirTran Airways Corporation, DOT airline ID 20437."},
+                  {"value": "HA", "description": "Hawaiian Airlines Inc., DOT airline ID 19690."},
+                  {"value": "HP", "description": "America West Airlines Inc., DOT airline ID 19991."},
+                  {"value": "MQ", "description": "Envoy Air, DOT airline ID 20398."},
+                  {"value": "NW", "description": "Northwest Airlines Inc., DOT airline ID 19386."},
+                  {"value": "OH", "description": "Comair Inc., DOT airline ID 20417."},
+                  {"value": "OO", "description": "SkyWest Airlines Inc., DOT airline ID 20304."},
+                  {"value": "TZ", "description": "ATA Airlines d/b/a ATA, DOT airline ID 20312."},
+                  {"value": "UA", "description": "United Air Lines Inc., DOT airline ID 19977."},
+                  {"value": "US", "description": "US Airways Inc., DOT airline ID 20355."},
+                  {"value": "WN", "description": "Southwest Airlines Co., DOT airline ID 19393."},
+                  {"value": "XE", "description": "ExpressJet Airlines Inc., DOT airline ID 20374."}
+                ]
+              }
+            },
+            {
+              "name": "origin_airport",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Three-character source airport code for the flight origin; the complete lookup is in airport_code_directory.",
+              "nullable": false,
+              "values": {"kind": "pattern", "pattern": "^[0-9A-Z]{3}$", "description": "Three-character BTS airport code; 272 origin codes occur in this extract."}
+            },
+            {
+              "name": "destination_airport",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Three-character source airport code for the flight destination; the complete lookup is in airport_code_directory.",
+              "nullable": false,
+              "values": {"kind": "pattern", "pattern": "^[0-9A-Z]{3}$", "description": "Three-character BTS airport code; 272 destination codes occur in this extract."}
+            },
+            {
+              "name": "departure_time_block",
+              "type": "STRING",
+              "role": "tag",
+              "description": "BTS hourly block containing the scheduled local departure time.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "0001-0559", "description": "Scheduled departure from 00:01 through 05:59 local time."},
+                  {"value": "0600-0659", "description": "Scheduled departure during the 06:00 local hour."},
+                  {"value": "0700-0759", "description": "Scheduled departure during the 07:00 local hour."},
+                  {"value": "0800-0859", "description": "Scheduled departure during the 08:00 local hour."},
+                  {"value": "0900-0959", "description": "Scheduled departure during the 09:00 local hour."},
+                  {"value": "1000-1059", "description": "Scheduled departure during the 10:00 local hour."},
+                  {"value": "1100-1159", "description": "Scheduled departure during the 11:00 local hour."},
+                  {"value": "1200-1259", "description": "Scheduled departure during the 12:00 local hour."},
+                  {"value": "1300-1359", "description": "Scheduled departure during the 13:00 local hour."},
+                  {"value": "1400-1459", "description": "Scheduled departure during the 14:00 local hour."},
+                  {"value": "1500-1559", "description": "Scheduled departure during the 15:00 local hour."},
+                  {"value": "1600-1659", "description": "Scheduled departure during the 16:00 local hour."},
+                  {"value": "1700-1759", "description": "Scheduled departure during the 17:00 local hour."},
+                  {"value": "1800-1859", "description": "Scheduled departure during the 18:00 local hour."},
+                  {"value": "1900-1959", "description": "Scheduled departure during the 19:00 local hour."},
+                  {"value": "2000-2059", "description": "Scheduled departure during the 20:00 local hour."},
+                  {"value": "2100-2159", "description": "Scheduled departure during the 21:00 local hour."},
+                  {"value": "2200-2259", "description": "Scheduled departure during the 22:00 local hour."},
+                  {"value": "2300-2359", "description": "Scheduled departure during the 23:00 local hour."}
+                ]
+              }
+            },
+            {
+              "name": "arrival_time_block",
+              "type": "STRING",
+              "role": "tag",
+              "description": "BTS hourly block containing the scheduled local arrival time.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "0001-0559", "description": "Scheduled arrival from 00:01 through 05:59 local time."},
+                  {"value": "0600-0659", "description": "Scheduled arrival during the 06:00 local hour."},
+                  {"value": "0700-0759", "description": "Scheduled arrival during the 07:00 local hour."},
+                  {"value": "0800-0859", "description": "Scheduled arrival during the 08:00 local hour."},
+                  {"value": "0900-0959", "description": "Scheduled arrival during the 09:00 local hour."},
+                  {"value": "1000-1059", "description": "Scheduled arrival during the 10:00 local hour."},
+                  {"value": "1100-1159", "description": "Scheduled arrival during the 11:00 local hour."},
+                  {"value": "1200-1259", "description": "Scheduled arrival during the 12:00 local hour."},
+                  {"value": "1300-1359", "description": "Scheduled arrival during the 13:00 local hour."},
+                  {"value": "1400-1459", "description": "Scheduled arrival during the 14:00 local hour."},
+                  {"value": "1500-1559", "description": "Scheduled arrival during the 15:00 local hour."},
+                  {"value": "1600-1659", "description": "Scheduled arrival during the 16:00 local hour."},
+                  {"value": "1700-1759", "description": "Scheduled arrival during the 17:00 local hour."},
+                  {"value": "1800-1859", "description": "Scheduled arrival during the 18:00 local hour."},
+                  {"value": "1900-1959", "description": "Scheduled arrival during the 19:00 local hour."},
+                  {"value": "2000-2059", "description": "Scheduled arrival during the 20:00 local hour."},
+                  {"value": "2100-2159", "description": "Scheduled arrival during the 21:00 local hour."},
+                  {"value": "2200-2259", "description": "Scheduled arrival during the 22:00 local hour."},
+                  {"value": "2300-2359", "description": "Scheduled arrival during the 23:00 local hour."}
+                ]
+              }
+            },
+            {
+              "name": "distance_group",
+              "type": "STRING",
+              "role": "tag",
+              "description": "BTS flight-segment distance interval code, grouped in 250-mile bands.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "1", "description": "Flight distance below 250 miles."},
+                  {"value": "2", "description": "Flight distance from 250 through 499 miles."},
+                  {"value": "3", "description": "Flight distance from 500 through 749 miles."},
+                  {"value": "4", "description": "Flight distance from 750 through 999 miles."},
+                  {"value": "5", "description": "Flight distance from 1000 through 1249 miles."},
+                  {"value": "6", "description": "Flight distance from 1250 through 1499 miles."},
+                  {"value": "7", "description": "Flight distance from 1500 through 1749 miles."},
+                  {"value": "8", "description": "Flight distance from 1750 through 1999 miles."},
+                  {"value": "9", "description": "Flight distance from 2000 through 2249 miles."},
+                  {"value": "10", "description": "Flight distance from 2250 through 2499 miles."},
+                  {"value": "11", "description": "Flight distance of at least 2500 miles."}
+                ]
+              }
+            },
+            {
+              "name": "cancelled",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Whether BTS marks the scheduled flight as cancelled.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "false", "description": "The source Cancelled indicator is 0."},
+                {"value": "true", "description": "The source Cancelled indicator is 1."}
+              ]}
+            },
+            {
+              "name": "diverted",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Whether BTS marks the flight as diverted from its scheduled destination.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "false", "description": "The source Diverted indicator is 0."},
+                {"value": "true", "description": "The source Diverted indicator is 1."}
+              ]}
+            },
+            {
+              "name": "cancellation_code",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Source cancellation-reason code. The tag is absent for flights without a cancellation code.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "A", "description": "Cancellation attributed to the carrier."},
+                {"value": "B", "description": "Cancellation attributed to weather."},
+                {"value": "C", "description": "Cancellation attributed to the National Air System."},
+                {"value": "D", "description": "Cancellation attributed to security."}
+              ]}
+            }
+          ],
+          "fields": [
+            {"name": "source_row_number", "type": "integer", "role": "field", "description": "One-based physical row number in the single CSV member; used as a deterministic import audit key and timestamp nanosecond ordinal.", "nullable": false, "unit": "row", "source_range": {"minimum": 1, "maximum": 566138}, "value_semantics": "Stable source order; it is not a BTS business identifier."},
+            {"name": "flight_date", "type": "string", "role": "field", "description": "BTS flight date for the scheduled operation.", "nullable": false, "values": {"kind": "pattern", "pattern": "^2005-11-(0[1-9]|[12][0-9]|30)$", "description": "November 2005 calendar date in YYYY-MM-DD form."}},
+            {"name": "year", "type": "integer", "role": "field", "description": "Calendar year of the BTS flight record.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": 2005, "description": "All records belong to calendar year 2005."}]}},
+            {"name": "quarter", "type": "integer", "role": "field", "description": "Calendar quarter containing November 2005.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": 4, "description": "November is in the fourth calendar quarter."}]}},
+            {"name": "month", "type": "integer", "role": "field", "description": "Calendar month number of the flight record.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": 11, "description": "All records are from November."}]}},
+            {"name": "day_of_month", "type": "integer", "role": "field", "description": "Day number within November on which the flight was scheduled.", "nullable": false, "source_range": {"minimum": 1, "maximum": 30}, "value_semantics": "Gregorian day of month."},
+            {"name": "day_of_week", "type": "integer", "role": "field", "description": "BTS day-of-week code for the flight date, where 1 is Monday and 7 is Sunday.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": 1, "description": "Monday."}, {"value": 2, "description": "Tuesday."}, {"value": 3, "description": "Wednesday."}, {"value": 4, "description": "Thursday."}, {"value": 5, "description": "Friday."}, {"value": 6, "description": "Saturday."}, {"value": 7, "description": "Sunday."}
+            ]}},
+            {"name": "airline_id", "type": "string", "role": "field", "description": "Five-digit US DOT identifier for the reporting airline; it joins to airline_directory.airline_id.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "US DOT airline identifier encoded as a five-digit string."}},
+            {"name": "airline_description", "type": "string", "role": "field", "description": "Carrier description looked up from the complete L_AIRLINE_ID build input by airline_id.", "nullable": false},
+            {"name": "iata_airline_code", "type": "string", "role": "field", "description": "IATA carrier code reported by BTS; unlike reporting_airline, an IATA code is not guaranteed unique across long periods.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9A-Z]{2}$", "description": "Two-character IATA carrier designator."}},
+            {"name": "tail_number", "type": "string", "role": "field", "description": "Aircraft tail number supplied for the flight; missing for 3776 source records.", "nullable": true, "values": {"kind": "pattern", "pattern": "^[0-9A-Z]+$", "description": "Source aircraft tail identifier without normalization."}},
+            {"name": "flight_number", "type": "integer", "role": "field", "description": "Flight number assigned by the reporting airline.", "nullable": false, "source_range": {"minimum": 1, "maximum": 9300}, "value_semantics": "Carrier-local flight number; combine with reporting_airline when identifying a service."},
+            {"name": "origin_airport_id", "type": "string", "role": "field", "description": "US DOT stable identifier for the origin airport; joins to airport_id_directory.airport_id.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit US DOT airport identifier."}},
+            {"name": "origin_airport_id_description", "type": "string", "role": "field", "description": "Origin-airport description looked up by the stable DOT airport identifier.", "nullable": false},
+            {"name": "origin_airport_description", "type": "string", "role": "field", "description": "Origin-airport description looked up by the three-character origin_airport code.", "nullable": false},
+            {"name": "origin_airport_sequence_id", "type": "integer", "role": "field", "description": "BTS airport-sequence identifier for the specific historical origin-airport code assignment.", "nullable": false, "value_semantics": "Source identifier distinguishing airport-code history."},
+            {"name": "origin_city_market_id", "type": "string", "role": "field", "description": "US DOT city-market identifier for the origin; joins to city_market_directory.city_market_id.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit BTS city-market identifier."}},
+            {"name": "origin_city_market_description", "type": "string", "role": "field", "description": "Origin city-market description from the complete L_CITY_MARKET_ID lookup.", "nullable": false},
+            {"name": "origin_city_name", "type": "string", "role": "field", "description": "BTS origin city and state or territory label.", "nullable": false},
+            {"name": "origin_state", "type": "string", "role": "field", "description": "Two-letter state or territory abbreviation for the origin airport.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[A-Z]{2}$", "description": "Two-letter source state or territory abbreviation."}},
+            {"name": "origin_state_fips", "type": "string", "role": "field", "description": "Two-digit origin state or territory FIPS code; joins to state_fips_directory.state_fips.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{2}$", "description": "Two-digit FIPS code with leading zero preserved."}},
+            {"name": "origin_state_fips_description", "type": "string", "role": "field", "description": "State or territory description looked up by origin_state_fips.", "nullable": false},
+            {"name": "origin_state_name", "type": "string", "role": "field", "description": "Full source state or territory name for the origin airport.", "nullable": false},
+            {"name": "origin_world_area_code", "type": "integer", "role": "field", "description": "BTS world-area code for the origin airport.", "nullable": false, "value_semantics": "Geographic classification code from the source flight record."},
+            {"name": "destination_airport_id", "type": "string", "role": "field", "description": "US DOT stable identifier for the destination airport; joins to airport_id_directory.airport_id.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit US DOT airport identifier."}},
+            {"name": "destination_airport_id_description", "type": "string", "role": "field", "description": "Destination-airport description looked up by the stable DOT airport identifier.", "nullable": false},
+            {"name": "destination_airport_description", "type": "string", "role": "field", "description": "Destination-airport description looked up by the destination_airport code.", "nullable": false},
+            {"name": "destination_airport_sequence_id", "type": "integer", "role": "field", "description": "BTS airport-sequence identifier for the specific historical destination-airport code assignment.", "nullable": false, "value_semantics": "Source identifier distinguishing airport-code history."},
+            {"name": "destination_city_market_id", "type": "string", "role": "field", "description": "US DOT city-market identifier for the destination; joins to city_market_directory.city_market_id.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit BTS city-market identifier."}},
+            {"name": "destination_city_market_description", "type": "string", "role": "field", "description": "Destination city-market description from the complete L_CITY_MARKET_ID lookup.", "nullable": false},
+            {"name": "destination_city_name", "type": "string", "role": "field", "description": "BTS destination city and state or territory label.", "nullable": false},
+            {"name": "destination_state", "type": "string", "role": "field", "description": "Two-letter state or territory abbreviation for the destination airport.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[A-Z]{2}$", "description": "Two-letter source state or territory abbreviation."}},
+            {"name": "destination_state_fips", "type": "string", "role": "field", "description": "Two-digit destination state or territory FIPS code; joins to state_fips_directory.state_fips.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{2}$", "description": "Two-digit FIPS code with leading zero preserved."}},
+            {"name": "destination_state_fips_description", "type": "string", "role": "field", "description": "State or territory description looked up by destination_state_fips.", "nullable": false},
+            {"name": "destination_state_name", "type": "string", "role": "field", "description": "Full source state or territory name for the destination airport.", "nullable": false},
+            {"name": "destination_world_area_code", "type": "integer", "role": "field", "description": "BTS world-area code for the destination airport.", "nullable": false, "value_semantics": "Geographic classification code from the source flight record."},
+            {"name": "scheduled_departure_hhmm", "type": "integer", "role": "field", "description": "Computer Reservation System scheduled departure time in origin-airport local HHMM form.", "nullable": false, "unit": "local HHMM", "source_range": {"minimum": 10, "maximum": 2359}, "value_semantics": "Local civil-clock integer; values in this November 2005 payload range from 0010 through 2359."},
+            {"name": "actual_departure_calendar", "type": "string", "role": "field", "description": "Druid-hosted source calendar string derived from FlightDate and actual local departure time; absent where the source contains sentinel 0.", "nullable": true, "values": {"kind": "pattern", "pattern": "^2005-11-[0-9]{2}T[0-9]{2}:[0-9]{2}:00$", "description": "Timezone-free source calendar string, retained as data rather than treated as UTC."}},
+            {"name": "actual_departure_hhmm", "type": "integer", "role": "field", "description": "Actual gate departure time in origin-airport local HHMM form; missing for cancelled flights.", "nullable": true, "unit": "local HHMM", "source_range": {"minimum": 1, "maximum": 2400}, "value_semantics": "Airport-local 24-hour clock integer."},
+            {"name": "departure_delay_minutes_signed", "type": "integer", "role": "field", "description": "Actual departure minus scheduled departure in minutes; early departures are negative.", "nullable": true, "unit": "min", "source_range": {"minimum": -1148, "maximum": 1659}, "value_semantics": "Signed departure delay reported by BTS."},
+            {"name": "departure_delay_minutes_nonnegative", "type": "integer", "role": "field", "description": "Departure delay in minutes with early departures set to zero.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1659}, "value_semantics": "Non-negative BTS departure-delay measure."},
+            {"name": "departure_delayed_15_minutes", "type": "boolean", "role": "field", "description": "Whether departure was delayed by at least 15 minutes; missing where departure data is unavailable.", "nullable": true, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": false, "description": "Departure delay was below 15 minutes."}, {"value": true, "description": "Departure delay was at least 15 minutes."}]}},
+            {"name": "departure_delay_group", "type": "integer", "role": "field", "description": "BTS departure-delay interval code in 15-minute bands from below -15 minutes through above 180 minutes.", "nullable": true, "source_range": {"minimum": -2, "maximum": 12}, "value_semantics": "Ordered BTS delay-group code; consecutive integers represent consecutive 15-minute bands."},
+            {"name": "taxi_out_minutes", "type": "integer", "role": "field", "description": "Minutes from gate departure to wheels-off.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 311}, "value_semantics": "BTS taxi-out duration."},
+            {"name": "wheels_off_hhmm", "type": "integer", "role": "field", "description": "Wheels-off time in origin-airport local HHMM form.", "nullable": true, "unit": "local HHMM", "value_semantics": "Airport-local 24-hour clock integer."},
+            {"name": "wheels_on_hhmm", "type": "integer", "role": "field", "description": "Wheels-on time in destination-airport local HHMM form.", "nullable": true, "unit": "local HHMM", "value_semantics": "Airport-local 24-hour clock integer."},
+            {"name": "taxi_in_minutes", "type": "integer", "role": "field", "description": "Minutes from wheels-on to gate arrival.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 238}, "value_semantics": "BTS taxi-in duration."},
+            {"name": "scheduled_arrival_hhmm", "type": "integer", "role": "field", "description": "Computer Reservation System scheduled arrival time in destination-airport local HHMM form.", "nullable": false, "unit": "local HHMM", "value_semantics": "Destination-airport local 24-hour clock integer."},
+            {"name": "actual_arrival_calendar", "type": "string", "role": "field", "description": "Druid-hosted source calendar string derived from FlightDate and actual local arrival time; absent where the source contains sentinel 0.", "nullable": true, "values": {"kind": "pattern", "pattern": "^2005-11-[0-9]{2}T[0-9]{2}:[0-9]{2}:00$", "description": "Timezone-free source calendar string, retained as data rather than treated as UTC."}},
+            {"name": "actual_arrival_hhmm", "type": "integer", "role": "field", "description": "Actual gate arrival time in destination-airport local HHMM form.", "nullable": true, "unit": "local HHMM", "value_semantics": "Destination-airport local 24-hour clock integer."},
+            {"name": "arrival_delay_minutes_signed", "type": "integer", "role": "field", "description": "Actual arrival minus scheduled arrival in minutes; early arrivals are negative.", "nullable": true, "unit": "min", "source_range": {"minimum": -96, "maximum": 1639}, "value_semantics": "Signed BTS arrival delay."},
+            {"name": "arrival_delay_minutes_nonnegative", "type": "integer", "role": "field", "description": "Arrival delay in minutes with early arrivals set to zero.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1639}, "value_semantics": "Non-negative BTS arrival-delay measure."},
+            {"name": "arrival_delayed_15_minutes", "type": "boolean", "role": "field", "description": "Whether arrival was delayed by at least 15 minutes; missing where arrival data is unavailable.", "nullable": true, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": false, "description": "Arrival delay was below 15 minutes."}, {"value": true, "description": "Arrival delay was at least 15 minutes."}]}},
+            {"name": "arrival_delay_group", "type": "integer", "role": "field", "description": "BTS arrival-delay interval code in 15-minute bands from below -15 minutes through above 180 minutes.", "nullable": true, "source_range": {"minimum": -2, "maximum": 12}, "value_semantics": "Ordered BTS delay-group code; consecutive integers represent consecutive 15-minute bands."},
+            {"name": "cancellation_reason", "type": "string", "role": "field", "description": "Human-readable reason from L_CANCELLATION for flights with a cancellation code.", "nullable": true, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "Carrier", "description": "Cancellation attributed to the carrier."}, {"value": "Weather", "description": "Cancellation attributed to weather."}, {"value": "National Air System", "description": "Cancellation attributed to the National Air System."}, {"value": "Security", "description": "Cancellation attributed to security."}
+            ]}},
+            {"name": "scheduled_elapsed_minutes", "type": "integer", "role": "field", "description": "Computer Reservation System scheduled elapsed time for the flight.", "nullable": false, "unit": "min", "source_range": {"minimum": -30, "maximum": 655}, "value_semantics": "Source value preserved exactly; the observed -30 minimum is a disclosed source anomaly."},
+            {"name": "actual_elapsed_minutes", "type": "integer", "role": "field", "description": "Actual elapsed time from gate departure to gate arrival.", "nullable": true, "unit": "min", "source_range": {"minimum": 2, "maximum": 687}, "value_semantics": "BTS actual elapsed-flight duration."},
+            {"name": "air_time_minutes", "type": "integer", "role": "field", "description": "Time from wheels-off to wheels-on.", "nullable": true, "unit": "min", "source_range": {"minimum": -10, "maximum": 653}, "value_semantics": "Source value preserved exactly; the observed -10 minimum is a disclosed source anomaly."},
+            {"name": "flight_count", "type": "integer", "role": "field", "description": "BTS number-of-flights measure carried by each individual flight record.", "nullable": false, "unit": "flight", "source_range": {"minimum": 1, "maximum": 1}, "value_semantics": "Every physical fact row contributes one flight."},
+            {"name": "distance_miles", "type": "integer", "role": "field", "description": "Non-stop distance between origin and destination airports.", "nullable": false, "unit": "mi", "source_range": {"minimum": 24, "maximum": 4962}, "value_semantics": "BTS airport-to-airport flight-segment distance."},
+            {"name": "carrier_delay_minutes", "type": "integer", "role": "field", "description": "Minutes of arrival delay attributed to the air carrier; populated only where BTS reports delay causes.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1639}, "value_semantics": "Prorated carrier-attributed delay minutes."},
+            {"name": "weather_delay_minutes", "type": "integer", "role": "field", "description": "Minutes of arrival delay attributed to weather; populated only where BTS reports delay causes.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1510}, "value_semantics": "Prorated weather-attributed delay minutes."},
+            {"name": "nas_delay_minutes", "type": "integer", "role": "field", "description": "Minutes of arrival delay attributed to the National Air System; populated only where BTS reports delay causes.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1368}, "value_semantics": "Prorated National-Air-System-attributed delay minutes."},
+            {"name": "security_delay_minutes", "type": "integer", "role": "field", "description": "Minutes of arrival delay attributed to security; populated only where BTS reports delay causes.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 214}, "value_semantics": "Prorated security-attributed delay minutes."},
+            {"name": "late_aircraft_delay_minutes", "type": "integer", "role": "field", "description": "Minutes of arrival delay attributed to the inbound aircraft arriving late; populated only where BTS reports delay causes.", "nullable": true, "unit": "min", "source_range": {"minimum": 0, "maximum": 1116}, "value_semantics": "Prorated late-arriving-aircraft delay minutes."},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic loader-verification marker stored on every fact point; it is not a BTS flight measure.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The complete source row was transformed and stored; true is the only physical value."}]}}
+          ],
+          "series_identity": {
+            "tags": ["reporting_airline", "origin_airport", "destination_airport", "departure_time_block", "arrival_time_block", "distance_group", "cancelled", "diverted", "cancellation_code"]
+          }
+        },
+        {
+          "name": "airline_directory",
+          "description": "Complete L_AIRLINE_ID lookup supplied with the Druid flights example, including historical carriers not present in November 2005 facts.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor used only to store this static lookup in InfluxDB.", "nullable": false},
+          "tags": [{"name": "airline_id", "type": "STRING", "role": "tag", "description": "US DOT airline identifier used as the lookup key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit DOT airline identifier; all 1672 supplied codes are loaded."}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "Carrier name and associated source code text from L_AIRLINE_ID.", "nullable": false},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["airline_id"]}
+        },
+        {
+          "name": "airport_code_directory",
+          "description": "Complete L_AIRPORT lookup from airport code to airport description.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor for the static lookup.", "nullable": false},
+          "tags": [{"name": "airport_code", "type": "STRING", "role": "tag", "description": "Three-character airport lookup key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9A-Z]{3}$", "description": "Three-character source airport code; all 6558 supplied codes are loaded."}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "Airport city, region, and airport-name text supplied by L_AIRPORT.", "nullable": false},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["airport_code"]}
+        },
+        {
+          "name": "airport_id_directory",
+          "description": "Complete L_AIRPORT_ID lookup from stable DOT airport ID to airport description.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor for the static lookup.", "nullable": false},
+          "tags": [{"name": "airport_id", "type": "STRING", "role": "tag", "description": "Stable US DOT airport identifier used as the lookup key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit DOT airport ID; all 6260 supplied IDs are loaded."}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "Airport description supplied by L_AIRPORT_ID.", "nullable": false},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["airport_id"]}
+        },
+        {
+          "name": "city_market_directory",
+          "description": "Complete L_CITY_MARKET_ID lookup from DOT city-market ID to its description.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor for the static lookup.", "nullable": false},
+          "tags": [{"name": "city_market_id", "type": "STRING", "role": "tag", "description": "DOT city-market identifier used as the lookup key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{5}$", "description": "Five-digit city-market ID; all 5914 supplied IDs are loaded."}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "City-market place description supplied by L_CITY_MARKET_ID.", "nullable": false},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["city_market_id"]}
+        },
+        {
+          "name": "state_fips_directory",
+          "description": "Complete L_STATE_FIPS lookup for states, territories, and special BTS state categories.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor for the static lookup.", "nullable": false},
+          "tags": [{"name": "state_fips", "type": "STRING", "role": "tag", "description": "Two-digit state, territory, or special-category FIPS lookup key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[0-9]{2}$", "description": "Two-digit code with leading zero preserved; all 74 supplied codes are loaded."}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "State, territory, or BTS special-category description supplied by L_STATE_FIPS.", "nullable": false},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["state_fips"]}
+        },
+        {
+          "name": "cancellation_reasons",
+          "description": "Complete four-row L_CANCELLATION lookup for the source cancellation codes.",
+          "container": "bts_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Fixed 2005-11-01T00:00:00Z anchor for the static lookup.", "nullable": false},
+          "tags": [{"name": "cancellation_code", "type": "STRING", "role": "tag", "description": "Single-letter cancellation-reason lookup key.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "A", "description": "Carrier."}, {"value": "B", "description": "Weather."}, {"value": "C", "description": "National Air System."}, {"value": "D", "description": "Security."}
+          ]}}],
+          "fields": [
+            {"name": "description", "type": "string", "role": "field", "description": "Cancellation category description supplied by L_CANCELLATION.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "Carrier", "description": "Cancellation attributed to the carrier."}, {"value": "Weather", "description": "Cancellation attributed to weather."}, {"value": "National Air System", "description": "Cancellation attributed to the National Air System."}, {"value": "Security", "description": "Cancellation attributed to security."}
+            ]}},
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "Synthetic verification marker for each lookup row.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "The lookup row is loaded; true is the only physical value."}]}}
+          ],
+          "series_identity": {"tags": ["cancellation_code"]}
+        }
+      ],
+      "relationships": [
+        {"name": "flight_reporting_airline", "kind": "logical_join", "from": {"object": "flights", "fields": ["airline_id"]}, "to": {"object": "airline_directory", "fields": ["airline_id"]}, "cardinality": "many_to_one", "description": "Official Druid example join from each flight's DOT reporting-airline ID to L_AIRLINE_ID."},
+        {"name": "flight_origin_airport_code", "kind": "logical_join", "from": {"object": "flights", "fields": ["origin_airport"]}, "to": {"object": "airport_code_directory", "fields": ["airport_code"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the origin airport code to L_AIRPORT."},
+        {"name": "flight_destination_airport_code", "kind": "logical_join", "from": {"object": "flights", "fields": ["destination_airport"]}, "to": {"object": "airport_code_directory", "fields": ["airport_code"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the destination airport code to L_AIRPORT."},
+        {"name": "flight_origin_airport_id", "kind": "logical_join", "from": {"object": "flights", "fields": ["origin_airport_id"]}, "to": {"object": "airport_id_directory", "fields": ["airport_id"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the origin DOT airport ID to L_AIRPORT_ID."},
+        {"name": "flight_destination_airport_id", "kind": "logical_join", "from": {"object": "flights", "fields": ["destination_airport_id"]}, "to": {"object": "airport_id_directory", "fields": ["airport_id"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the destination DOT airport ID to L_AIRPORT_ID."},
+        {"name": "flight_origin_city_market", "kind": "logical_join", "from": {"object": "flights", "fields": ["origin_city_market_id"]}, "to": {"object": "city_market_directory", "fields": ["city_market_id"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the origin city-market ID to L_CITY_MARKET_ID."},
+        {"name": "flight_destination_city_market", "kind": "logical_join", "from": {"object": "flights", "fields": ["destination_city_market_id"]}, "to": {"object": "city_market_directory", "fields": ["city_market_id"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the destination city-market ID to L_CITY_MARKET_ID."},
+        {"name": "flight_origin_state_fips", "kind": "logical_join", "from": {"object": "flights", "fields": ["origin_state_fips"]}, "to": {"object": "state_fips_directory", "fields": ["state_fips"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the origin state FIPS code to L_STATE_FIPS."},
+        {"name": "flight_destination_state_fips", "kind": "logical_join", "from": {"object": "flights", "fields": ["destination_state_fips"]}, "to": {"object": "state_fips_directory", "fields": ["state_fips"]}, "cardinality": "many_to_one", "description": "Official Druid example join from the destination state FIPS code to L_STATE_FIPS."},
+        {"name": "flight_cancellation_reason", "kind": "logical_join", "from": {"object": "flights", "fields": ["cancellation_code"]}, "to": {"object": "cancellation_reasons", "fields": ["cancellation_code"]}, "cardinality": "many_to_one", "description": "Official Druid example join from a non-empty flight cancellation code to L_CANCELLATION."}
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "BTS Reporting Carrier On-Time Performance, November 2005",
+      "uri": "https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FGJ",
+      "version": "November 2005 monthly extract",
+      "license": null
+    },
+    {
+      "name": "Apache Druid SQL-based ingestion flights example and hosted build inputs",
+      "uri": "https://druid.apache.org/docs/latest/multi-stage-query/examples/",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {
+      "container": "influxdb2-local",
+      "org": "tsbench",
+      "bucket": "influx2_bts_flights_2005_11"
+    }
+  }
+}

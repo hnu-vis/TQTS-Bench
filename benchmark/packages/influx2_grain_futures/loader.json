@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_grain_futures",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/kdb+/kdb_cme_futures",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/grains-and-cereals-futures-v188.zip",
+        "role": "build input selected by the authority queue for the grain-only target",
+        "bytes": 941202,
+        "sha256": "d8bd247b0c9211e14e36eaeee16b9d2192554c3f393869a1a343227fc6c7aef9"
+      }
+    ],
+    "archive_member": "all_grains_data.csv",
+    "excluded_duplicate_members": "individual_data/*.csv",
+    "excluded_out_of_scope_inventory_inputs": [
+      "data/raw/fuels-futures-data-v191.zip",
+      "data/raw/nq-futures-1min-bar-2022-2025-v1.zip",
+      "data/raw/precious-metals-data-v192.zip"
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "org": "tsbench",
+    "bucket": "influx2_grain_futures",
+    "container": "influxdb2-local"
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb2/docker-compose.yml",
+      "container": "influxdb2-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb2-local",
+      "command": [
+        "influx",
+        "ping"
+      ],
+      "retries": 10,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "transform",
+        "--package",
+        "influx2_grain_futures",
+        "--output-dir",
+        "benchmark/packages/influx2_grain_futures/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "reset-bucket",
+        "--package",
+        "influx2_grain_futures"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "load",
+        "--package",
+        "influx2_grain_futures",
+        "--output-dir",
+        "benchmark/packages/influx2_grain_futures/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "verify",
+        "--package",
+        "influx2_grain_futures",
+        "--output-dir",
+        "benchmark/packages/influx2_grain_futures/data/line_protocol"
+      ]
+    }
+  ]
+}

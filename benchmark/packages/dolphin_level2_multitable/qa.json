@@ -1,0 +1,2407 @@
+{
+  "database_id": "dolphin_level2_multitable",
+  "qa": [
+    {
+      "id": "dolphin_level2_multitable-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which were the ten earliest order-queue updates with a recorded price?",
+      "gold_query": "select top 10 * from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where isValid(Price) order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "On each trading day, which ten transactions had the highest monetary value?",
+      "gold_query": "select TradeDate, TradeIndex, TradeMoney from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where isValid(TradeMoney) context by TradeDate having rank(TradeMoney, false) < 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-003",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each trading day, what was the combined queued volume from the latest buy- and sell-side order-queue updates, carrying the last available side forward if necessary?",
+      "gold_query": "select rowSum(ffill(last(Volume))) from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) pivot by TradeDate, Side",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For security 600519 on February 2, 2023, which normally recorded buy-initiated transaction at a price of 1,836 on channel 6 had the highest business sequence number below 16,815,185?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where SecurityID='600519', TradeChan=6, TradeBSFlag='B', DataStatus=0, TradPrice=1836, TradeDate=2023.02.02, BizIndex<16815185 order by BizIndex desc limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "At 9:30:03 on February 1, 2023, which transaction and order-queue records had exactly matching event times?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) a inner join (select * from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where EventTime=2023.02.01T09:30:03.000) b on a.EventTime=b.EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which transactions executed at a price at least as high as every last-traded price reported in the market snapshots?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradPrice >= all(select LastPrice from loadTable(\"dfs://dolphin_level2_multitable\", `market_data))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C9"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which Level-2 market snapshots were recorded in the pre-market startup state two days ago?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=date(now())-2, InstruStatus='START'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 9:30:00 through 9:30:10 a.m. on February 3, 2023, how much volume was displayed at each distinct price across the ten bid and ten ask levels of each Level-2 snapshot, combining levels that shared a price?",
+      "gold_query": "select EventTime, price, sum(volume) as total_volume from ((select EventTime, BidPrice1 as price, BidVolume1 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice2 as price, BidVolume2 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice3 as price, BidVolume3 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice4 as price, BidVolume4 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice5 as price, BidVolume5 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice6 as price, BidVolume6 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice7 as price, BidVolume7 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice8 as price, BidVolume8 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice9 as price, BidVolume9 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, BidPrice10 as price, BidVolume10 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice1 as price, AskVolume1 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice2 as price, AskVolume2 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice3 as price, AskVolume3 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice4 as price, AskVolume4 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice5 as price, AskVolume5 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice6 as price, AskVolume6 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice7 as price, AskVolume7 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice8 as price, AskVolume8 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice9 as price, AskVolume9 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000) union all (select EventTime, AskPrice10 as price, AskVolume10 as volume from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:10.000)) group by EventTime,price",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "1815.549999999999954": "1815.55",
+            "1815.940000000000054": "1815.94",
+            "1816.109999999999899": "1816.11",
+            "1816.190000000000054": "1816.19",
+            "1817.130000000000109": "1817.13",
+            "1818.180000000000063": "1818.18",
+            "1818.279999999999972": "1818.28",
+            "1819.740000000000009": "1819.74",
+            "1820.00999999999999": "1820.01",
+            "1820.049999999999954": "1820.05",
+            "1820.059999999999945": "1820.06",
+            "1820.079999999999927": "1820.08",
+            "1820.480000000000018": "1820.48",
+            "1820.490000000000009": "1820.49",
+            "1820.700000000000045": "1820.7",
+            "1820.799999999999954": "1820.8",
+            "1820.809999999999945": "1820.81",
+            "1821.039999999999963": "1821.04",
+            "1821.130000000000109": "1821.13",
+            "1825.990000000000009": "1825.99",
+            "1826.740000000000009": "1826.74",
+            "1828.349999999999909": "1828.35",
+            "1828.799999999999954": "1828.8",
+            "1829.589999999999918": "1829.59",
+            "1829.680000000000063": "1829.68",
+            "1829.8900000000001": "1829.89",
+            "1829.970000000000027": "1829.97",
+            "1829.980000000000018": "1829.98",
+            "1829.990000000000009": "1829.99"
+          }
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "eventtime"
+            ],
+            "field_columns": [
+              "price"
+            ],
+            "value_columns": {
+              "total_volume": "{field}"
+            },
+            "fields": [
+              {
+                "key": [
+                  "1815.55"
+                ],
+                "output": "1815.55"
+              },
+              {
+                "key": [
+                  "1815.94"
+                ],
+                "output": "1815.94"
+              },
+              {
+                "key": [
+                  "1816"
+                ],
+                "output": "1816"
+              },
+              {
+                "key": [
+                  "1816.11"
+                ],
+                "output": "1816.11"
+              },
+              {
+                "key": [
+                  "1816.19"
+                ],
+                "output": "1816.19"
+              },
+              {
+                "key": [
+                  "1817.13"
+                ],
+                "output": "1817.13"
+              },
+              {
+                "key": [
+                  "1818"
+                ],
+                "output": "1818"
+              },
+              {
+                "key": [
+                  "1818.18"
+                ],
+                "output": "1818.18"
+              },
+              {
+                "key": [
+                  "1818.28"
+                ],
+                "output": "1818.28"
+              },
+              {
+                "key": [
+                  "1819"
+                ],
+                "output": "1819"
+              },
+              {
+                "key": [
+                  "1819.74"
+                ],
+                "output": "1819.74"
+              },
+              {
+                "key": [
+                  "1820"
+                ],
+                "output": "1820"
+              },
+              {
+                "key": [
+                  "1820.01"
+                ],
+                "output": "1820.01"
+              },
+              {
+                "key": [
+                  "1820.05"
+                ],
+                "output": "1820.05"
+              },
+              {
+                "key": [
+                  "1820.06"
+                ],
+                "output": "1820.06"
+              },
+              {
+                "key": [
+                  "1820.08"
+                ],
+                "output": "1820.08"
+              },
+              {
+                "key": [
+                  "1820.48"
+                ],
+                "output": "1820.48"
+              },
+              {
+                "key": [
+                  "1820.49"
+                ],
+                "output": "1820.49"
+              },
+              {
+                "key": [
+                  "1820.7"
+                ],
+                "output": "1820.7"
+              },
+              {
+                "key": [
+                  "1820.8"
+                ],
+                "output": "1820.8"
+              },
+              {
+                "key": [
+                  "1820.81"
+                ],
+                "output": "1820.81"
+              },
+              {
+                "key": [
+                  "1821"
+                ],
+                "output": "1821"
+              },
+              {
+                "key": [
+                  "1821.04"
+                ],
+                "output": "1821.04"
+              },
+              {
+                "key": [
+                  "1821.13"
+                ],
+                "output": "1821.13"
+              },
+              {
+                "key": [
+                  "1824"
+                ],
+                "output": "1824"
+              },
+              {
+                "key": [
+                  "1825"
+                ],
+                "output": "1825"
+              },
+              {
+                "key": [
+                  "1825.99"
+                ],
+                "output": "1825.99"
+              },
+              {
+                "key": [
+                  "1826"
+                ],
+                "output": "1826"
+              },
+              {
+                "key": [
+                  "1826.74"
+                ],
+                "output": "1826.74"
+              },
+              {
+                "key": [
+                  "1827"
+                ],
+                "output": "1827"
+              },
+              {
+                "key": [
+                  "1828"
+                ],
+                "output": "1828"
+              },
+              {
+                "key": [
+                  "1828.35"
+                ],
+                "output": "1828.35"
+              },
+              {
+                "key": [
+                  "1828.8"
+                ],
+                "output": "1828.8"
+              },
+              {
+                "key": [
+                  "1829.59"
+                ],
+                "output": "1829.59"
+              },
+              {
+                "key": [
+                  "1829.68"
+                ],
+                "output": "1829.68"
+              },
+              {
+                "key": [
+                  "1829.89"
+                ],
+                "output": "1829.89"
+              },
+              {
+                "key": [
+                  "1829.97"
+                ],
+                "output": "1829.97"
+              },
+              {
+                "key": [
+                  "1829.98"
+                ],
+                "output": "1829.98"
+              },
+              {
+                "key": [
+                  "1829.99"
+                ],
+                "output": "1829.99"
+              },
+              {
+                "key": [
+                  "1830"
+                ],
+                "output": "1830"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From 9:30:00 through 9:30:05 a.m. on February 3, 2023, how many consecutive immediately preceding transactions had a higher execution price than each transaction?",
+      "gold_query": "select EventTime, TradeIndex, TradPrice, lowRange(TradPrice) as higher_price_streak from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:05.000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For every order-queue update from 9:30 a.m. to just before 9:32 a.m. on February 2, 2023, what was the largest queued volume reported for security 600519 across both queue sides during that same clock minute?",
+      "gold_query": "select EventTime, Side, SeqNo, max(Volume) as minute_max_volume from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where SecurityID='600519', EventTime between 2023.02.02T09:30:00.000 : 2023.02.02T09:31:59.999 context by SecurityID, EventTime.minute()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From 9:30:00 through 9:30:10 a.m. on February 2, 2023, what were the most recent best bid and best ask for the same security available at or before each transaction?",
+      "gold_query": "select SecurityID, EventTime, TradeIndex, BidPrice1, AskPrice1 from aj((select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.02T09:30:00.000 : 2023.02.02T09:30:10.000), loadTable(\"dfs://dolphin_level2_multitable\", `market_data), `SecurityID`EventTime)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For security 600519 on each trading day, what was the average execution price among the lowest-priced 40 percent of its transactions, rounding the number included down to a whole transaction?",
+      "gold_query": "select aggrTopN(avg, funcArgs=TradPrice, sortingCol=TradPrice, top=0.4, ascending=true) as lower_price_avg from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where SecurityID=`600519 group by TradeDate",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the first 30 seconds after 9:30 a.m. on February 3, 2023, what was the 30-second time-based moving average execution price at each transaction?",
+      "gold_query": "select TradeIndex, EventTime, TradPrice, tmavg(EventTime, TradPrice, 30s) as avg_price_30s from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:30.000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Summarize the sell-side order queue for security 600519 from 9:30:00 through 9:35:00 a.m. on February 2, 2023, with its observed time span plus the maximum and average queued volume and displayed order count.",
+      "gold_query": "select min(EventTime) as start_time, max(EventTime) as end_time, max(Volume) as max_volume, avg(Volume) as avg_volume, max(NumOrders) as max_orders, avg(NumOrders) as avg_orders from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.02 and SecurityID=`600519 and Side='S' and EventTime between 2023.02.02T09:30:00.000 : 2023.02.02T09:35:00.000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For buy orders 2034437 and 2077878 on February 1, 2023, when did each first execute and what was its average execution price?",
+      "gold_query": "select first(EventTime) as first_execution, avg(TradPrice) as avg_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBuyNo in [2034437,2077878] group by TradeBuyNo",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "If no order-queue update at a price of 1,830 or above appeared from 9:30:00 through 9:30:05 a.m. on February 3, 2023, which transactions occurred in that interval?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:05.000 and not exists(select * from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where EventTime between 2023.02.03T09:30:00.000 : 2023.02.03T09:30:05.000 and Price>=1830)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 9:30:00 through 9:30:10 a.m. on February 1, 2023, what transaction information, if any, was available for every order-queue update with the same security and exact event time?",
+      "gold_query": "select * from (select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.01T09:30:00.000 : 2023.02.01T09:30:10.000) t right join (select * from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where EventTime between 2023.02.01T09:30:00.000 : 2023.02.01T09:30:10.000) q on t.SecurityID=q.SecurityID and t.EventTime=q.EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which transactions from 9:25 through 9:30 a.m. on February 1, 2023, had a buy/sell classification different from every side represented by full order-queue snapshots during the same interval?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.01T09:25:00.000 : 2023.02.01T09:30:00.000 and TradeBSFlag != all(select Side from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where EventTime between 2023.02.01T09:25:00.000 : 2023.02.01T09:30:00.000 and ImageStatus=1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which Level-2 market snapshots from 2:52:00 through 2:54:00 p.m. on February 1, 2023, had a weighted-average bid price at least as high as one or more transaction prices recorded on February 3, 2023?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.01T14:52:00.000 : 2023.02.01T14:54:00.000 and WAvgBidPri >= any(select TradPrice from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C8",
+        "C9"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What names and data types does the market-data catalog give for the best bid price, best ask price, and exchange trading state used to distinguish continuous trading from auctions?",
+      "gold_query": "select name,typeString from schema(loadTable(\"dfs://dolphin_level2_multitable\", `market_data)).colDefs where name in [`BidPrice1,`AskPrice1,`InstruStatus] order by name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each one-minute interval across the market snapshot history, what is the average quoted spread in basis points, using the midpoint of the best bid and ask as the denominator?",
+      "gold_query": "select windowStart, avg((AskPrice1-BidPrice1)/((AskPrice1+BidPrice1)/2)*10000) as avgSpreadBps from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) group by bar(EventTime, 1m) as windowStart order by windowStart",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which transaction did the longest wait since the preceding transaction end?",
+      "gold_query": "select top 1 EventTime,EventTime-prev(EventTime) as elapsed_since_prior from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) order by elapsed_since_prior desc,EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-023",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the third-largest fall in a queue side's published price from its preceding update on the same trading day occur, and on which side? Count equal-sized falls separately, with earlier updates first.",
+      "gold_query": "select EventTime,Side from (select top 1 EventTime,Side,price_change from (select top 3 EventTime,Side,price_change from (select EventTime,Side,Price-prev(Price) as price_change from (select TradeDate,EventTime,SeqNo,Side,Price from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) order by TradeDate,Side,EventTime,SeqNo) context by TradeDate,Side) where isValid(price_change) and price_change<0 order by price_change,EventTime) order by price_change desc,EventTime desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Among the transaction-side series, which side reported its final transaction latest, and at what time?",
+      "gold_query": "select top 1 TradeBSFlag, EventTime as finalTransactionTime from (select TradeBSFlag, EventTime from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) context by TradeBSFlag csort EventTime desc limit 1) order by finalTransactionTime desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 1, which half-hour periods averaged at least 130 units per transaction?",
+      "gold_query": "select window_start,avg(TradVolume) as average_trade_size from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 group by window_start=bar(EventTime,30m) having avg(TradVolume)>=130 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 2, 2023, what were the total buy-initiated and sell-initiated executed volumes and their buy-to-sell ratio in each ten-minute period with positive sell-initiated volume?",
+      "gold_query": "select window_start,buy_volume,sell_volume,buy_volume*1.0/sell_volume as buy_to_sell_ratio from (select sum(iif(TradeBSFlag==`B,TradVolume,0)) as buy_volume,sum(iif(TradeBSFlag==`S,TradVolume,0)) as sell_volume from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 and (TradeBSFlag=='B' or TradeBSFlag=='S') group by window_start=bar(EventTime,10m)) where sell_volume>0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "buy_volume": "buy_volume",
+              "sell_volume": "sell_volume",
+              "buy_to_sell_ratio": "buy_to_sell_ratio"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the average execution-price premium of buy-initiated over sell-initiated trades change from February 1 to February 3?",
+      "gold_query": "select last_day_premium-first_day_premium as premium_change from cj((select avg(iif(TradeBSFlag==`B,TradPrice,NULL))-avg(iif(TradeBSFlag==`S,TradPrice,NULL)) as first_day_premium from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01),(select avg(iif(TradeBSFlag==`B,TradPrice,NULL))-avg(iif(TradeBSFlag==`S,TradPrice,NULL)) as last_day_premium from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 1, which minutes contained a transition between exchange trading states?",
+      "gold_query": "select distinct bar(EventTime,60000) as trading_minute from (select EventTime, InstruStatus, prev(InstruStatus) as previous_state from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.01) where isNull(previous_state)=false and InstruStatus!=previous_state order by trading_minute",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 2, which five-minute intervals contained a switch between buy-initiated and sell-initiated transactions?",
+      "gold_query": "select distinct bar(EventTime,300000) as five_minute_interval from (select EventTime, TradeBSFlag, prev(TradeBSFlag) as previous_side from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 and TradeBSFlag in ['B','S']) where isNull(previous_side)=false and TradeBSFlag!=previous_side order by five_minute_interval",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-030",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On February 3, 2023, how much did each queue side’s total queued volume change from its first available reading to its last, ranked from largest to smallest change in magnitude regardless of sign?",
+      "gold_query": "select Side,last(Volume)-first(Volume) as endpoint_change from (select Side,EventTime,SeqNo,Volume from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.03 and isValid(Volume) order by Side,EventTime,SeqNo) group by Side order by abs(endpoint_change) desc,Side",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each recorded half-hour period, how much did the average quantity per transaction rise or fall from the preceding period with transactions, including gaps between trading days? Rank the periods by the magnitude of that change, largest first.",
+      "gold_query": "select window_start,average_size-prev(average_size) as size_change from (select avg(TradVolume) as average_size from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by window_start=bar(EventTime,30m) order by window_start) order by abs(size_change) desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each recorded ten-minute period with both transactions and positive best-bid and best-ask quotes, how much did the traded-quantity-weighted mean execution price minus the simple average quoted midpoint rise or fall from the preceding such period?",
+      "gold_query": "select window_start,vwap_midpoint_gap-prev(vwap_midpoint_gap) as gap_change from (select window_start,transaction_vwap-market_midpoint as vwap_midpoint_gap from ej((select sum(TradPrice*TradVolume)/sum(TradVolume) as transaction_vwap from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by window_start=bar(EventTime,10m)),(select avg((BidPrice1+AskPrice1)/2.0) as market_midpoint from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where BidPrice1>0 and AskPrice1>0 group by window_start=bar(EventTime,10m)),`window_start) order by window_start) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-033",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each recorded 15-minute period, how much did the sum of queued volumes reported across its updates rise or fall from the preceding recorded period, separately for the buy and sell sides? Include comparisons across trading-day boundaries.",
+      "gold_query": "select window_start,buy_volume-prev(buy_volume) as buy_change,sell_volume-prev(sell_volume) as sell_change from (select sum(iif(Side==`B,Volume,0)) as buy_volume,sum(iif(Side==`S,Volume,0)) as sell_volume from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) group by window_start=bar(EventTime,15m) order by window_start) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "change": "volume_change"
+          }
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_column": "side",
+            "value_column": "volume_change",
+            "fields": {
+              "B": "buy_change",
+              "S": "sell_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which five-minute interval contained the most transactions?",
+      "gold_query": "select top 1 five_minute_interval, trade_count from (select count(*) as trade_count from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by five_minute_interval=bar(EventTime,300000)) order by trade_count desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the three trading dates rank, highest correlation first, by the Pearson correlation between buy-side and sell-side totals of reported queue volumes across five-minute periods? Each side's period total is the sum across its queue updates.",
+      "gold_query": "select TradeDate,corr(buy_volume,sell_volume) as side_volume_correlation from (select TradeDate,sum(iif(Side==`B,Volume,0)) as buy_volume,sum(iif(Side==`S,Volume,0)) as sell_volume from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) group by TradeDate,window_start=bar(EventTime,5m)) group by TradeDate order by side_volume_correlation desc,TradeDate",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "side_volume_correlation",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the trading dates rank by their intraday execution-price range, expressed in basis points relative to the first trade?",
+      "gold_query": "select TradeDate,10000.0*(max(TradPrice)-min(TradPrice))/first(TradPrice) as intraday_range_bps from (select TradeDate,EventTime,SeqNo,TradPrice from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) order by TradeDate,EventTime,SeqNo) group by TradeDate order by intraday_range_bps desc,TradeDate",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "intraday_range_bps",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On February 3, which ten-minute periods marked the traded-quantity-weighted execution price crossing downward through 1,805?",
+      "gold_query": "select window_start from (select window_start,volume_weighted_price,prev(volume_weighted_price) as prior_price from (select sum(TradPrice*TradVolume)/sum(TradVolume) as volume_weighted_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 group by window_start=bar(EventTime,10m) order by window_start) order by window_start) where volume_weighted_price<1805 and prior_price>=1805 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 1, when did cumulative executed value first reach one billion?",
+      "gold_query": "select top 1 EventTime,cumulative_value from (select EventTime,cumsum(TradeMoney) as cumulative_value from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 order by EventTime,SeqNo) where cumulative_value>=1000000000 order by EventTime",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On February 2, when did the third-largest absolute percentage move from the preceding transaction occur?",
+      "gold_query": "select top 1 EventTime,price_change_pct from (select top 3 EventTime,100.0*(TradPrice-prev(TradPrice))/prev(TradPrice) as price_change_pct from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 order by abs(price_change_pct) desc,EventTime) order by abs(price_change_pct),EventTime desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On February 1, 2023, within each half-hour period, how much did each queue side's best price change from its first to last update? Rank the sides from the largest increase to the largest decrease, using last price minus first price.",
+      "gold_query": "SELECT window_start, Side, last(Price)-first(Price) AS price_change FROM (SELECT bar(EventTime, 30m) AS window_start, Side, EventTime, SeqNo, Price FROM loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) WHERE EventTime >= 2023.02.01T00:00:00.000 AND EventTime < 2023.02.02T00:00:00.000 ORDER BY window_start, Side, EventTime, SeqNo) GROUP BY window_start, Side ORDER BY window_start, price_change DESC, Side",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "window_start"
+          ],
+          "order_by": [
+            {
+              "column": "price_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On February 1, what was the last half-hour containing both buy- and sell-initiated trades, and when did each side's first trade in that interval occur?",
+      "gold_query": "select top 1 a.slot, a.first_trade_time as first_buy_time, b.first_trade_time as first_sell_time from (select min(EventTime) as first_trade_time from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBSFlag=`B group by slot=int(minute(EventTime)/30)) a inner join (select min(EventTime) as first_trade_time from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBSFlag=`S group by slot=int(minute(EventTime)/30)) b on a.slot=b.slot order by a.slot desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From 1 p.m. onward on February 3, 2023, which were the first three five-minute periods containing at least one buy-initiated transaction and, separately, the first three containing at least one sell-initiated transaction?",
+      "gold_query": "select top 3 \"buy initiated\" as trade_side, five_minute_interval from (select distinct bar(EventTime,300000) as five_minute_interval from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and EventTime>=2023.02.03T13:00:00.000 and TradeBSFlag='B') order by five_minute_interval asc union all select top 3 \"sell initiated\" as trade_side, five_minute_interval from (select distinct bar(EventTime,300000) as five_minute_interval from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and EventTime>=2023.02.03T13:00:00.000 and TradeBSFlag='S') order by five_minute_interval asc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "trade_side": {
+              "B": "buy initiated",
+              "S": "sell initiated",
+              "buy": "buy initiated",
+              "sell": "sell initiated"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which recorded five-minute period had the second-largest decrease in traded-quantity-weighted mean execution price from the preceding period with transactions, including gaps between trading days? Count tied decreases separately, with earlier periods first.",
+      "gold_query": "select window_start from (select top 1 window_start,vwap_change from (select top 2 window_start,vwap_change from (select window_start,volume_weighted_price-prev(volume_weighted_price) as vwap_change from (select sum(TradPrice*TradVolume)/sum(TradVolume) as volume_weighted_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by window_start=bar(EventTime,5m) order by window_start)) where isValid(vwap_change) and vwap_change<0 order by vwap_change,window_start) order by vwap_change desc,window_start desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which trading day fell furthest below the highest daily turnover seen up to that point?",
+      "gold_query": "SELECT top 1 TradeDate, daily_turnover, running_peak-daily_turnover AS turnover_drawdown FROM (SELECT TradeDate, daily_turnover, cummax(daily_turnover) AS running_peak FROM (SELECT TradeDate, max(Turnover) AS daily_turnover FROM loadTable(\"dfs://dolphin_level2_multitable\", `market_data) GROUP BY TradeDate ORDER BY TradeDate)) ORDER BY turnover_drawdown DESC, TradeDate",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 15-minute period had the third-largest absolute acceleration in queue-message volume?",
+      "gold_query": "select top 1 window_start,message_acceleration from (select top 3 window_start,message_change-prev(message_change) as message_acceleration from (select window_start,message_count-prev(message_count) as message_change from (select count(*) as message_count from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) group by window_start=bar(EventTime,15m) order by window_start) order by window_start) order by abs(message_acceleration) desc,window_start) order by abs(message_acceleration),window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How do the trading dates rank, highest share first, by the fraction of ten-minute periods in which total buy-initiated and sell-initiated executed volumes both increased or both decreased from the preceding recorded period that day? Exclude each day's first recorded period, and count unchanged volume as neither direction.",
+      "gold_query": "select TradeDate,avg(iif(buy_change*sell_change>0,1.0,0.0)) as same_direction_share from (select TradeDate,window_start,buy_volume-prev(buy_volume) as buy_change,sell_volume-prev(sell_volume) as sell_change from (select TradeDate,sum(iif(TradeBSFlag==`B,TradVolume,0)) as buy_volume,sum(iif(TradeBSFlag==`S,TradVolume,0)) as sell_volume from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by TradeDate,window_start=bar(EventTime,10m) order by TradeDate,window_start) context by TradeDate) where isValid(buy_change) and isValid(sell_change) group by TradeDate order by same_direction_share desc,TradeDate",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "same_direction_share",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 1, 2023, how much did the ratio of total executed quantity to average queued quantity across both queue sides change from the preceding ten-minute period with transactions and positive average queued quantity? Rank the periods by the magnitude of the ratio change, largest first.",
+      "gold_query": "select window_start,volume_ratio-prev(volume_ratio) as ratio_change from (select window_start,executed_volume*1.0/average_queue_quantity as volume_ratio from ej((select sum(TradVolume) as executed_volume from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 group by window_start=bar(EventTime,10m)),(select avg(Volume) as average_queue_quantity from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.01 group by window_start=bar(EventTime,10m)),`window_start) where average_queue_quantity>0 order by window_start) order by abs(ratio_change) desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 2, 2023, how much did the buy-minus-sell difference in traded-quantity-weighted execution prices rise or fall from the preceding recorded half-hour period? Rank the periods by the magnitude of that change, largest first.",
+      "gold_query": "select window_start,price_premium-prev(price_premium) as premium_change from (select window_start,buy_vwap-sell_vwap as price_premium from (select sum(iif(TradeBSFlag==`B,TradPrice*TradVolume,0))/sum(iif(TradeBSFlag==`B,TradVolume,0)) as buy_vwap,sum(iif(TradeBSFlag==`S,TradPrice*TradVolume,0))/sum(iif(TradeBSFlag==`S,TradVolume,0)) as sell_vwap from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 and (TradeBSFlag=='B' or TradeBSFlag=='S') group by window_start=bar(EventTime,30m)) order by window_start) order by abs(premium_change) desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 3, which five-minute periods saw buy-initiated execution volume rise while buy-side published queue volume fell?",
+      "gold_query": "select window_start from (select window_start,buy_trade_volume-prev(buy_trade_volume) as trade_change,buy_queue_volume-prev(buy_queue_volume) as queue_change from ej((select sum(TradVolume) as buy_trade_volume from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and TradeBSFlag=`B group by window_start=bar(EventTime,5m)),(select sum(Volume) as buy_queue_volume from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.03 and Side=`B group by window_start=bar(EventTime,5m)),`window_start) order by window_start) where trade_change>0 and queue_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On February 2, which ten-minute periods saw the quoted spread cross above 0.5 while the quantity-weighted execution price fell from the preceding period?",
+      "gold_query": "select window_start from (select window_start,quote_spread,prev(quote_spread) as prior_spread,transaction_vwap-prev(transaction_vwap) as vwap_change from ej((select sum(TradPrice*TradVolume)/sum(TradVolume) as transaction_vwap from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 group by window_start=bar(EventTime,10m)),(select avg(AskPrice1-BidPrice1) as quote_spread from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.02 and BidPrice1>0 and AskPrice1>0 group by window_start=bar(EventTime,10m)),`window_start) order by window_start) where quote_spread>0.5 and prior_spread<=0.5 and vwap_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 2, 2023, which 15-minute periods had a difference between average total bid quantity and average total ask quantity with the opposite sign to that of the preceding recorded period? Treat zero as neither positive nor negative.",
+      "gold_query": "select window_start from (select window_start,depth_imbalance,prev(depth_imbalance) as prior_imbalance from (select avg(TotalBidVol)-avg(TotalAskVol) as depth_imbalance from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.02 group by window_start=bar(EventTime,15m) order by window_start) order by window_start) where isValid(depth_imbalance) and isValid(prior_imbalance) and ((depth_imbalance>0 and prior_imbalance<0) or (depth_imbalance<0 and prior_imbalance>0)) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "After confirming that the transaction source catalogs time, price and quantity fields, which five-minute periods on February 1 marked average execution price weighted by traded quantity crossing upward through 1,850?",
+      "gold_query": "select window_start from cj((select window_start,volume_weighted_price,prev(volume_weighted_price) as prior_price from (select sum(TradPrice*TradVolume)/sum(TradVolume) as volume_weighted_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 group by window_start=bar(EventTime,5m) order by window_start) order by window_start),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_level2_multitable\", `transactions)).colDefs where name in [`EventTime,`TradPrice,`TradVolume])) where required_fields=3 and volume_weighted_price>=1850 and prior_price<1850 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the total number of orders at the best queue price, cataloged as an integer, which ten-minute periods on February 3, 2023, saw its average across buy- and sell-side updates increase from the preceding recorded period after that preceding period's average had declined?",
+      "gold_query": "select window_start from cj((select window_start,order_change,prev(order_change) as prior_order_change from (select window_start,average_orders-prev(average_orders) as order_change from (select avg(NumOrders) as average_orders from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.03 group by window_start=bar(EventTime,10m) order by window_start) order by window_start) order by window_start),(select count(*) as cataloged_field from schema(loadTable(\"dfs://dolphin_level2_multitable\", `order_queue)).colDefs where name=`NumOrders and typeString=`INT)) where cataloged_field=1 and order_change>0 and prior_order_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 2, which three five-minute periods had the greatest absolute gap between buy-initiated execution share and buy-side published queue share?",
+      "gold_query": "select top 3 window_start from ej((select sum(iif(TradeBSFlag==`B,TradVolume,0))*1.0/sum(TradVolume) as buy_trade_share from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.02 group by window_start=bar(EventTime,5m)),(select sum(iif(Side==`B,Volume,0))*1.0/sum(Volume) as buy_queue_share from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.02 group by window_start=bar(EventTime,5m)),`window_start) order by abs(buy_trade_share-buy_queue_share) desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "After the catalog confirms that transaction and market snapshots share security and timestamp identifiers, which five-minute periods between 10 and 11 a.m. on February 1 had the traded-quantity-weighted average price above the quoted midpoint?",
+      "gold_query": "select window_start from cj((select window_start,transaction_vwap,market_midpoint from ej((select sum(TradPrice*TradVolume)/sum(TradVolume) as transaction_vwap from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where EventTime between 2023.02.01T10:00:00.000 : 2023.02.01T10:59:59.999 group by window_start=bar(EventTime,5m)),(select avg((BidPrice1+AskPrice1)/2.0) as market_midpoint from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where EventTime between 2023.02.01T10:00:00.000 : 2023.02.01T10:59:59.999 and BidPrice1>0 and AskPrice1>0 group by window_start=bar(EventTime,5m)),`window_start)),(select count(*) as shared_identifiers from ((select `transactions as source_name,name from schema(loadTable(\"dfs://dolphin_level2_multitable\", `transactions)).colDefs where name in [`SecurityID,`EventTime]) union all (select `market_data as source_name,name from schema(loadTable(\"dfs://dolphin_level2_multitable\", `market_data)).colDefs where name in [`SecurityID,`EventTime])))) where shared_identifiers=4 and transaction_vwap>market_midpoint order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using the cataloged side and quantity fields, which 15-minute periods on February 3 had a larger sell share of executed volume than of published queue volume?",
+      "gold_query": "select window_start,executed_sell_share,queue_sell_share from cj((select window_start,executed_sell_share,queue_sell_share from ej((select sum(iif(TradeBSFlag==`S,TradVolume,0))*1.0/sum(TradVolume) as executed_sell_share from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 group by window_start=bar(EventTime,15m)),(select sum(iif(Side==`S,Volume,0))*1.0/sum(Volume) as queue_sell_share from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) where TradeDate=2023.02.03 group by window_start=bar(EventTime,15m)),`window_start)),(select count(*) as required_fields from ((select name from schema(loadTable(\"dfs://dolphin_level2_multitable\", `transactions)).colDefs where name in [`TradeBSFlag,`TradVolume]) union all (select name from schema(loadTable(\"dfs://dolphin_level2_multitable\", `order_queue)).colDefs where name in [`Side,`Volume])))) where required_fields=4 and executed_sell_share>queue_sell_share order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During continuous trading on February 2, when did the second-largest widening of the best ask-versus-bid spread occur?",
+      "gold_query": "select top 1 EventTime,spread_change from (select top 2 EventTime,quote_spread-prev(quote_spread) as spread_change from (select EventTime,SeqNo,AskPrice1-BidPrice1 as quote_spread from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.02 and InstruStatus=`TRADE and BidPrice1>0 and AskPrice1>0 order by EventTime,SeqNo) order by spread_change desc,EventTime) order by spread_change,EventTime desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On February 3, what was the latest snapshot among the five largest changes in total bid-versus-ask depth imbalance?",
+      "gold_query": "select top 1 EventTime,imbalance_change from (select top 5 EventTime,depth_imbalance-prev(depth_imbalance) as imbalance_change from (select EventTime,SeqNo,TotalBidVol-TotalAskVol as depth_imbalance from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.03 order by EventTime,SeqNo) order by abs(imbalance_change) desc,EventTime) order by EventTime desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "After confirming that execution price and time are cataloged, when on February 1 did price last cross upward through 1,850, and by how much?",
+      "gold_query": "select top 1 EventTime,TradPrice-1850 as amount_above_threshold from cj((select EventTime,TradPrice,prev(TradPrice) as prior_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 order by EventTime,SeqNo),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_level2_multitable\", `transactions)).colDefs where name in [`EventTime,`TradPrice])) where required_fields=2 and TradPrice>=1850 and prior_price<1850 order by EventTime desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the categories carried by the cataloged transaction-side attribute rank by the absolute percentage change in average execution price from February 1 to February 3?",
+      "gold_query": "select side_name,100.0*(later_price-earlier_price)/earlier_price as price_change_pct from cj(((select `B as side_name,earlier_price,later_price from cj((select avg(TradPrice) as earlier_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBSFlag=`B),(select avg(TradPrice) as later_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and TradeBSFlag=`B))) union all (select `S as side_name,earlier_price,later_price from cj((select avg(TradPrice) as earlier_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBSFlag=`S),(select avg(TradPrice) as later_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and TradeBSFlag=`S))) union all (select `N as side_name,earlier_price,later_price from cj((select avg(TradPrice) as earlier_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 and TradeBSFlag=`N),(select avg(TradPrice) as later_price from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 and TradeBSFlag=`N)))),(select count(*) as side_field from schema(loadTable(\"dfs://dolphin_level2_multitable\", `transactions)).colDefs where name=`TradeBSFlag and typeString=`CHAR)) where side_field=1 order by abs(price_change_pct) desc,side_name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which ten-minute period saw the largest absolute change in the number of transactions per published queue message?",
+      "gold_query": "select top 1 window_start,activity_ratio_change from (select window_start,activity_ratio-prev(activity_ratio) as activity_ratio_change from (select window_start,transaction_count*1.0/queue_message_count as activity_ratio from ej((select count(*) as transaction_count from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) group by window_start=bar(EventTime,10m)),(select count(*) as queue_message_count from loadTable(\"dfs://dolphin_level2_multitable\", `order_queue) group by window_start=bar(EventTime,10m)),`window_start) where queue_message_count>0 order by window_start)) order by abs(activity_ratio_change) desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which recorded 15-minute period had the second-largest change in the average share of total bid-plus-ask quantity located at the best bid and best ask, compared with the preceding recorded period? Average the share across snapshots with positive total quantity, rank changes by magnitude regardless of sign, and count ties separately with earlier periods first.",
+      "gold_query": "select window_start from (select top 1 window_start,depth_share_change from (select top 2 window_start,inside_depth_share-prev(inside_depth_share) as depth_share_change from (select avg((BidVolume1+AskVolume1)*1.0/(TotalBidVol+TotalAskVol)) as inside_depth_share from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TotalBidVol+TotalAskVol>0 group by window_start=bar(EventTime,15m) order by window_start) order by abs(depth_share_change) desc,window_start) order by abs(depth_share_change),window_start desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across the snapshot history, what was the longest sequence of recorded half-hour periods in which average total bid quantity and average total ask quantity both declined from the preceding recorded period, including comparisons across trading days? Which periods did it span? Choose the earliest sequence if tied.",
+      "gold_query": "select first_decline_period,last_decline_period,run_length from (select top 1 min(window_start) as first_decline_period,max(window_start) as last_decline_period,count(*) as run_length from (select window_start,bid_change,ask_change,cumsum(iif(bid_change<0 and ask_change<0,0,1)) as run_group from (select window_start,bid_depth-prev(bid_depth) as bid_change,ask_depth-prev(ask_depth) as ask_change from (select avg(TotalBidVol) as bid_depth,avg(TotalAskVol) as ask_depth from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) group by window_start=bar(EventTime,30m) order by window_start)) order by window_start) where bid_change<0 and ask_change<0 group by run_group order by run_length desc,first_decline_period)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On February 1, 2023, what was the longest sequence of recorded five-minute periods in which the buy-initiated share of all executed quantity rose while the best-bid share of combined average best-bid and best-ask quantities fell, each from the preceding period with both transactions and quotes? Average quote quantities only over snapshots with positive combined best-bid and best-ask quantity. Which periods did the sequence span? Choose the earliest sequence if tied.",
+      "gold_query": "select first_divergence_period,last_divergence_period,run_length from (select top 1 min(window_start) as first_divergence_period,max(window_start) as last_divergence_period,count(*) as run_length from (select window_start,trade_share_change,bid_share_change,cumsum(iif(trade_share_change>0 and bid_share_change<0,0,1)) as run_group from (select window_start,buy_trade_share-prev(buy_trade_share) as trade_share_change,best_bid_share-prev(best_bid_share) as bid_share_change from ej((select sum(iif(TradeBSFlag==`B,TradVolume,0))*1.0/sum(TradVolume) as buy_trade_share from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.01 group by window_start=bar(EventTime,5m)),(select avg(BidVolume1)*1.0/(avg(BidVolume1)+avg(AskVolume1)) as best_bid_share from loadTable(\"dfs://dolphin_level2_multitable\", `market_data) where TradeDate=2023.02.01 and BidVolume1+AskVolume1>0 group by window_start=bar(EventTime,5m)),`window_start) order by window_start) order by window_start) where trade_share_change>0 and bid_share_change<0 group by run_group order by run_length desc,first_divergence_period)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_level2_multitable-qa-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On February 3, when did the second-largest increase in the ten-minute correlation between execution price and transaction size occur?",
+      "gold_query": "select top 1 window_start,correlation_change from (select top 2 window_start,price_size_correlation-prev(price_size_correlation) as correlation_change from (select corr(TradPrice,TradVolume) as price_size_correlation from loadTable(\"dfs://dolphin_level2_multitable\", `transactions) where TradeDate=2023.02.03 group by window_start=bar(EventTime,10m) order by window_start) order by correlation_change desc,window_start) order by correlation_change,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+{
+  "package": {
+    "id": "td_beijing_air",
+    "domain": "Environment",
+    "schema_model": "tagged_timeseries_table",
+    "query_language": "TDengine SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TDengine Beijing multi-site air quality",
+      "description": "Hourly concentrations of six air pollutants and six matched meteorological variables from 12 nationally controlled Beijing air-quality monitoring sites, stored as one TDengine supertable with 12 physical station subtables.",
+      "engine": {
+        "name": "tdengine",
+        "version": "3.4.1.6"
+      },
+      "query_language": "TDengine SQL: Query the air_quality supertable directly; its station tag is a filterable column. Use UTC timestamp literals and half-open predicates (ts >= start AND ts < end). Use PARTITION BY station for per-station aggregates; INTERVAL(...) creates fixed time windows and _wstart returns each window's start timestamp.",
+      "time": {
+        "current_time": "2017-02-28T15:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2013-02-28T16:00:00Z",
+            "end": "2017-02-28T15:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "air_quality",
+          "description": "TDengine supertable containing all 420,768 source rows: 35,064 hourly pollutant and matched-weather observations in each of 12 station subtables.",
+          "kind": "supertable",
+          "time": {
+            "name": "ts",
+            "type": "TIMESTAMP(ms)",
+            "role": "time",
+            "description": "UTC timestamp of the hourly observation. The loader interprets the source year/month/day/hour as Asia/Shanghai local time and stores the corresponding UTC millisecond timestamp; the physical range is 2013-02-28T16:00:00Z through 2017-02-28T15:00:00Z.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "station",
+              "type": "VARCHAR(32)",
+              "role": "tag",
+              "description": "Name of the nationally controlled Beijing air-quality monitoring site. Each complete source value also identifies one physical aq_<station_lowercase_alphanumeric> subtable.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Aotizhongxin",
+                    "description": "Source station name for the nationally controlled Aotizhongxin air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Changping",
+                    "description": "Source station name for the nationally controlled Changping air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Dingling",
+                    "description": "Source station name for the nationally controlled Dingling air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Dongsi",
+                    "description": "Source station name for the nationally controlled Dongsi air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Guanyuan",
+                    "description": "Source station name for the nationally controlled Guanyuan air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Gucheng",
+                    "description": "Source station name for the nationally controlled Gucheng air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Huairou",
+                    "description": "Source station name for the nationally controlled Huairou air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Nongzhanguan",
+                    "description": "Source station name for the nationally controlled Nongzhanguan air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Shunyi",
+                    "description": "Source station name for the nationally controlled Shunyi air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Tiantan",
+                    "description": "Source station name for the nationally controlled Tiantan air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Wanliu",
+                    "description": "Source station name for the nationally controlled Wanliu air-quality monitoring site in Beijing."
+                  },
+                  {
+                    "value": "Wanshouxigong",
+                    "description": "Source station name for the nationally controlled Wanshouxigong air-quality monitoring site in Beijing."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "source_row",
+              "type": "INT COMPOSITE KEY",
+              "role": "field",
+              "description": "Original UCI `No` row number within the station CSV, retained as the non-null second component of the physical key.",
+              "nullable": false
+            },
+            {
+              "name": "pm25",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly PM2.5 fine-particulate concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "pm10",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly PM10 particulate concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "so2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly sulfur dioxide (SO2) concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "no2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly nitrogen dioxide (NO2) concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "co",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly carbon monoxide (CO) concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "o3",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly ozone (O3) concentration measured at the air-quality site.",
+              "unit": "ug/m3",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "temperature_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly air temperature from the nearest matched China Meteorological Administration weather station.",
+              "unit": "degC",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "pressure_hpa",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly atmospheric pressure from the nearest matched China Meteorological Administration weather station.",
+              "unit": "hPa",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "dew_point_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly dew-point temperature from the nearest matched China Meteorological Administration weather station.",
+              "unit": "degC",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "rain_mm",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly precipitation depth from the nearest matched China Meteorological Administration weather station.",
+              "unit": "mm",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "wind_direction",
+              "type": "VARCHAR(4)",
+              "role": "field",
+              "description": "Hourly wind direction from the nearest matched China Meteorological Administration weather station.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "N",
+                    "description": "North."
+                  },
+                  {
+                    "value": "NNE",
+                    "description": "North-northeast."
+                  },
+                  {
+                    "value": "NE",
+                    "description": "Northeast."
+                  },
+                  {
+                    "value": "ENE",
+                    "description": "East-northeast."
+                  },
+                  {
+                    "value": "E",
+                    "description": "East."
+                  },
+                  {
+                    "value": "ESE",
+                    "description": "East-southeast."
+                  },
+                  {
+                    "value": "SE",
+                    "description": "Southeast."
+                  },
+                  {
+                    "value": "SSE",
+                    "description": "South-southeast."
+                  },
+                  {
+                    "value": "S",
+                    "description": "South."
+                  },
+                  {
+                    "value": "SSW",
+                    "description": "South-southwest."
+                  },
+                  {
+                    "value": "SW",
+                    "description": "Southwest."
+                  },
+                  {
+                    "value": "WSW",
+                    "description": "West-southwest."
+                  },
+                  {
+                    "value": "W",
+                    "description": "West."
+                  },
+                  {
+                    "value": "WNW",
+                    "description": "West-northwest."
+                  },
+                  {
+                    "value": "NW",
+                    "description": "Northwest."
+                  },
+                  {
+                    "value": "NNW",
+                    "description": "North-northwest."
+                  }
+                ]
+              },
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            },
+            {
+              "name": "wind_speed_m_s",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Hourly wind speed from the nearest matched China Meteorological Administration weather station.",
+              "unit": "m/s",
+              "nullable": true,
+              "value_semantics": "The source denotes missing observations as NA; the loader stores them as SQL NULL rather than zero."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "station"
+            ]
+          },
+          "instance_layout": {
+            "kind": "subtable",
+            "name_pattern": "aq_<station_lowercase_alphanumeric>",
+            "description": "Each of the 12 complete station tag values is materialized as one query-visible physical subtable named aq_ followed by that station name lowercased with non-alphanumeric characters removed."
+          },
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "ts",
+                "source_row"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "UCI Beijing Multi-Site Air Quality dataset",
+      "uri": "https://archive.ics.uci.edu/dataset/501/beijing+multi+site+air+quality+data",
+      "version": null,
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "tdengine_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:26041",
+      "database": "td_beijing_air",
+      "tables": [
+        "air_quality"
+      ]
+    }
+  }
+}

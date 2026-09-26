@@ -1,0 +1,496 @@
+{
+  "package": {
+    "id": "timescale_bidmc",
+    "domain": "Healthcare",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB BIDMC PPG and respiration",
+      "description": "Fifty-three clinical physiological recordings from PhysioNet BIDMC, retaining WFDB waveforms, numerics, subject metadata, and native breath annotations.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL SQL executed by TimescaleDB, with aggregate FILTER clauses, common table expressions, window functions, and TimescaleDB functions available.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "subjects",
+          "description": "Each row stores fixed metadata and source sampling frequencies for one of the 53 eight-minute BIDMC critical-care recordings.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "subject_id",
+              "type": "INTEGER",
+              "role": "primary_key",
+          "description": "Benchmark identifier from 1 through 53 for the BIDMC subject recording; it is the physical primary key.",
+          "nullable": false
+            },
+            {
+              "name": "age",
+              "type": "INTEGER",
+              "role": "measure",
+          "description": "Patient age in years from the fixed source metadata; non-integer source values such as `90+` and `NaN` are loaded as NULL.",
+          "nullable": true,
+          "unit": "years",
+          "value_semantics": "Only source values that are integer ages are stored numerically; the three `90+` values and one `NaN` value are SQL NULL."
+            },
+            {
+              "name": "sex",
+              "type": "TEXT",
+              "role": "dimension",
+          "description": "Patient sex code from the fixed source metadata.",
+          "nullable": true,
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "F", "description": "Female patient."},
+            {"value": "M", "description": "Male patient."},
+            {"value": "?", "description": "Sex is unknown in the source metadata."}
+          ]}
+            },
+            {
+              "name": "location",
+              "type": "TEXT",
+              "role": "dimension",
+          "description": "Ward-location code for the critical-care recording.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ccu",
+                "description": "Source ward-location code `ccu`; the BIDMC README does not expand the abbreviation."
+                  },
+                  {
+                    "value": "micu",
+                "description": "Source ward-location code `micu`; the BIDMC README does not expand the abbreviation."
+                  },
+                  {
+                    "value": "sicu",
+                "description": "Source ward-location code `sicu`; the BIDMC README does not expand the abbreviation."
+                  }
+                ]
+              }
+            },
+            {
+          "name": "source_url",
+          "type": "TEXT",
+          "role": "metadata",
+          "description": "URL recorded in the WFDB header for the original MIMIC II matched-waveform source.",
+              "nullable": true
+            },
+            {
+          "name": "data_segment",
+          "type": "TEXT",
+          "role": "metadata",
+          "description": "Source data-segment identifier recorded in the WFDB header for this recording.",
+              "nullable": true
+            },
+            {
+              "name": "waveform_frequency_hz",
+              "type": "INTEGER",
+              "role": "measure",
+          "description": "Sampling frequency of physiological waveform signals; the BIDMC source records them at 125 Hz.",
+          "nullable": false,
+          "unit": "Hz",
+          "source_range": {"minimum": 125, "maximum": 125},
+          "value_semantics": "The value is the source-declared number of waveform samples per second."
+            },
+            {
+              "name": "numeric_frequency_hz",
+              "type": "INTEGER",
+              "role": "measure",
+          "description": "Sampling frequency of physiological numeric parameters; the BIDMC source records them at 1 Hz.",
+          "nullable": false,
+          "unit": "Hz",
+          "source_range": {"minimum": 1, "maximum": 1},
+          "value_semantics": "The value is the source-declared number of numeric samples per second."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "subject_id"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "waveform_samples",
+          "description": "Long-form TimescaleDB hypertable containing one decoded physiological waveform channel value per subject and 125-Hz sample index.",
+          "kind": "hypertable",
+          "columns": [
+            {
+          "name": "subject_id",
+          "type": "INTEGER",
+          "role": "primary_key",
+          "description": "Subject-recording identifier; it is part of the composite primary key and physically references `subjects.subject_id`.",
+          "nullable": false
+            },
+            {
+          "name": "sample_index",
+          "type": "BIGINT",
+          "role": "time",
+          "description": "Zero-based waveform sample index; it is both the TimescaleDB partitioning dimension and part of the composite primary key.",
+          "nullable": false,
+          "value_semantics": "Divide this relative sample index by 125 Hz to obtain elapsed recording seconds."
+            },
+            {
+              "name": "elapsed_seconds",
+              "type": "DOUBLE PRECISION",
+              "role": "time",
+              "description": "Elapsed recording time in seconds, computed as sample_index divided by the recording's source sampling frequency.",
+              "nullable": false,
+              "unit": "s",
+              "value_semantics": "This is relative time from the start of each subject recording, not a wall-clock timestamp."
+            },
+            {
+              "name": "channel",
+              "type": "TEXT",
+              "role": "primary_key",
+          "description": "WFDB waveform channel name; channel availability and order vary by recording, and this column is part of the composite primary key.",
+          "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "RESP",
+                "description": "Impedance respiratory waveform signal."
+                  },
+                  {
+                    "value": "PLETH",
+                "description": "Pulse-oximetry photoplethysmogram waveform."
+                  },
+                  {
+                    "value": "V",
+                "description": "Electrocardiogram lead V waveform."
+                  },
+                  {
+                    "value": "AVR",
+                "description": "Electrocardiogram lead aVR waveform."
+                  },
+                  {
+                    "value": "II",
+                "description": "Electrocardiogram lead II waveform."
+                  },
+                  {
+                    "value": "CVP",
+                "description": "Central venous pressure waveform."
+                  },
+                  {
+                    "value": "ABP",
+                "description": "Arterial blood pressure waveform."
+                  },
+                  {
+                    "value": "ART",
+                "description": "Arterial pressure waveform."
+                  },
+                  {
+                    "value": "I",
+                "description": "Electrocardiogram lead I waveform."
+                  },
+                  {
+                    "value": "MCL",
+                "description": "Electrocardiogram MCL lead waveform."
+                  },
+                  {
+                    "value": "III",
+                "description": "Electrocardiogram lead III waveform."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "value",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+          "description": "WFDB digital sample decoded with the channel-specific gain and baseline into the physical unit stored in `unit`; unavailable values are NULL.",
+          "nullable": true,
+          "value_semantics": "Interpret the numeric value together with `channel` and `unit`; waveform channels do not share one common engineering unit."
+            },
+            {
+              "name": "unit",
+              "type": "TEXT",
+              "role": "dimension",
+          "description": "Physical unit from the source WFDB waveform header.",
+          "nullable": false,
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "mV", "description": "Millivolts for electrocardiogram channels."},
+            {"value": "mmHg", "description": "Millimetres of mercury for blood-pressure channels."},
+            {"value": "NU", "description": "Source WFDB literal for the photoplethysmogram's normalized/unspecified unit."},
+            {"value": "pm", "description": "Source WFDB unit literal for the impedance respiratory waveform."}
+          ]}
+            }
+          ],
+          "time_index": {
+            "column": "sample_index"
+          },
+          "partitioning": {
+            "kind": "range",
+            "columns": ["sample_index"],
+            "description": "TimescaleDB chunks the hypertable on the relative `sample_index` dimension."
+          },
+          "keys": [
+            {"kind": "primary", "columns": ["subject_id", "sample_index", "channel"]},
+            {"kind": "index", "name": "waveform_samples_sample_index_idx", "columns": ["sample_index"]},
+            {"kind": "index", "name": "waveform_samples_subject_time_idx", "columns": ["subject_id", "sample_index"]}
+          ]
+        },
+        {
+          "name": "numerics",
+          "description": "Long-form TimescaleDB hypertable containing one decoded physiological numeric parameter per subject and one-Hz sample index.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "subject_id",
+              "type": "INTEGER",
+              "role": "primary_key",
+              "description": "Subject-recording identifier; it is part of the composite primary key and physically references `subjects.subject_id`.",
+              "nullable": false
+            },
+            {
+              "name": "sample_index",
+              "type": "BIGINT",
+              "role": "time",
+              "description": "Zero-based one-Hz numeric sample index; it is both the TimescaleDB partitioning dimension and part of the composite primary key.",
+              "nullable": false,
+              "value_semantics": "At the source-declared 1 Hz frequency, this relative index is numerically equal to elapsed recording seconds."
+            },
+            {
+              "name": "elapsed_seconds",
+              "type": "DOUBLE PRECISION",
+              "role": "time",
+              "description": "Elapsed recording time in seconds, computed as sample_index divided by the recording's source sampling frequency.",
+              "nullable": false,
+              "unit": "s",
+              "value_semantics": "This is relative time from the start of each subject recording, not a wall-clock timestamp."
+            },
+            {
+              "name": "channel",
+              "type": "TEXT",
+              "role": "primary_key",
+              "description": "Physiological numeric-parameter channel name from the WFDB header; it is part of the composite primary key.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "HR",
+                    "description": "Heart rate derived by the monitor from the ECG, in beats per minute."
+                  },
+                  {
+                    "value": "PULSE",
+                    "description": "Pulse rate derived by the monitor from the photoplethysmogram, in beats per minute."
+                  },
+                  {
+                    "value": "RESP",
+                    "description": "Respiratory rate derived by the monitor from the impedance signal, in breaths per minute."
+                  },
+                  {
+                    "value": "SpO2",
+                    "description": "Blood oxygen saturation level, in percent."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "value",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "WFDB numeric sample decoded with channel-specific gain and baseline into the physical unit stored in `unit`; unavailable values are NULL.",
+              "nullable": true,
+              "value_semantics": "Interpret the numeric value together with `channel` and `unit`; the four numeric channels do not share one unit."
+            },
+            {
+              "name": "unit",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Physical unit from the source WFDB numeric header.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "bpm", "description": "Beats per minute for heart rate and pulse rate."},
+                {"value": "pm", "description": "Per-minute source unit for respiratory rate."},
+                {"value": "%", "description": "Percent blood oxygen saturation for SpO2."}
+              ]}
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "subject_id",
+                "sample_index",
+                "channel"
+              ]
+            },
+            {"kind": "index", "name": "numerics_sample_index_idx", "columns": ["sample_index"]},
+            {"kind": "index", "name": "numerics_subject_time_idx", "columns": ["subject_id", "sample_index"]}
+          ],
+          "time_index": {
+            "column": "sample_index"
+          },
+          "partitioning": {
+            "kind": "range",
+            "columns": ["sample_index"],
+            "description": "TimescaleDB chunks the hypertable on the relative `sample_index` dimension."
+          }
+        },
+        {
+          "name": "breath_annotation_files",
+          "description": "Each row preserves one subject recording's native WFDB breath-annotation stream; the source contains manual breath annotations from two independent annotators.",
+          "kind": "table",
+          "columns": [
+            {
+          "name": "subject_id",
+          "type": "INTEGER",
+          "role": "primary_key",
+          "description": "Subject-recording identifier; it is both this table's physical primary key and a physical foreign key to `subjects.subject_id`.",
+          "nullable": false
+            },
+            {
+          "name": "native_wfdb_annotation",
+          "type": "BYTEA",
+          "role": "technical",
+          "description": "Unmodified binary payload of the original `.breath` WFDB annotation stream containing manual breath sample annotations.",
+          "nullable": false
+            },
+            {
+              "name": "byte_length",
+              "type": "INTEGER",
+          "role": "measure",
+          "description": "Length in bytes of the preserved native WFDB annotation payload.",
+          "nullable": false,
+          "unit": "bytes",
+          "value_semantics": "The integer is the exact byte length of native_wfdb_annotation."
+            },
+            {
+              "name": "sha256",
+          "type": "TEXT",
+          "role": "technical",
+          "description": "SHA-256 digest of the preserved native WFDB annotation payload for integrity verification.",
+          "nullable": false,
+              "values": {"kind": "pattern", "pattern": "^[0-9a-f]{64}$", "description": "Lowercase 64-character hexadecimal SHA-256 digest."}
+            },
+            {
+          "name": "format_note",
+          "type": "TEXT",
+          "role": "metadata",
+          "description": "Loader-supplied note stating that the value is the original WFDB annotation stream and can be decoded into annotator/sample positions.",
+          "nullable": false
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "subject_id"
+              ]
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "name": "waveform_subject",
+          "kind": "foreign_key",
+          "from": {
+            "object": "waveform_samples",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "to": {
+            "object": "subjects",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The physical DDL declares waveform_samples.subject_id as a foreign key referencing subjects.subject_id."
+        },
+        {
+          "name": "numerics_subject",
+          "kind": "foreign_key",
+          "from": {
+            "object": "numerics",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "to": {
+            "object": "subjects",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The physical DDL declares numerics.subject_id as a foreign key referencing subjects.subject_id."
+        },
+        {
+          "name": "breath_annotation_subject",
+          "kind": "foreign_key",
+          "from": {
+            "object": "breath_annotation_files",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "to": {
+            "object": "subjects",
+            "fields": [
+              "subject_id"
+            ]
+          },
+          "cardinality": "one_to_one",
+          "description": "The physical DDL declares breath_annotation_files.subject_id as both its primary key and a foreign key referencing subjects.subject_id."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "BIDMC PPG and Respiration Dataset",
+      "uri": "https://physionet.org/content/bidmc/1.0.0/",
+      "version": "1.0.0",
+      "license": "Open Data Commons Attribution License v1.0"
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=180000",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_bidmc",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

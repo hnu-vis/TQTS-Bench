@@ -1,0 +1,168 @@
+{
+  "schema_version": 1,
+  "database_id": "m3db_azure_noise",
+  "source": {
+    "format": "776 UTF-8 Hive-partitioned CSV files plus one schema/sample notebook",
+    "storage": "package data symlink to ${TQTS_STORAGE_ROOT}/benchmark/packages/m3db_azure_noise/data; data/source is a read-only symlink to staging",
+    "inventory": {
+      "path": "data/source/metadata/staging_inventory.tsv",
+      "bytes": 165853,
+      "sha256": "0f4c3af2ced5c7f3db8d88dd579d896e1f1673d38fb8e47d9c16aea98a2db8d4",
+      "selection": "all and only role=build input rows",
+      "expected_build_files": 777,
+      "expected_build_bytes": 290775731,
+      "computed_build_content_digest_sha256": "2251d17cab2f55a238de3b99f67f0c15cb9d6e74e2061545ec3e1173dc8687a9"
+    },
+    "files": [
+      {
+        "path": "data/source/data/raw/vm-noise-data/sample.ipynb",
+        "role": "build input: upstream schema and usage sample; validated but not imported as points",
+        "bytes": 123145,
+        "sha256": "b13cc26db2e2be7454e2485243f1a0882ffd1852bb6147fac23111a66df5405d"
+      },
+      {
+        "path": "data/source/data/raw/vm-noise-data/**/*.csv",
+        "role": "build input: all 776 inventory-listed metric CSV files; exact per-file bytes and computed checksums are written to data/input-checksums.tsv",
+        "files": 776,
+        "bytes": 290652586
+      },
+      {
+        "path": "data/source/data/source_archive/AzurePublicDataset-master.zip",
+        "role": "source archive: provenance and licence only; explicitly excluded from import",
+        "bytes": 114921143,
+        "sha256": "f81b0fd1a2cedabd4e47355ad468dae0b5f497de364739352b29e1fe41f703d9"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "M3DB v1.5.0",
+    "container": "m3db-azure-noise",
+    "database_namespace": "m3db_azure_noise",
+    "data_path": "${TQTS_STORAGE_ROOT}/runtime/m3db/data",
+    "base_url": "http://127.0.0.1:27201",
+    "import_interface": "Prometheus remote write protobuf with Snappy compression; primary cold-write pass, persistence restart, idempotent same-timestamp index reconciliation pass, second persistence restart, exact logical-count verification"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/check_docker_network_safety.py",
+        "--compose", "runtime/m3db/docker-compose.yml",
+        "--protect-ip", "192.168.71.165",
+        "--forbid-subnet", "192.168.64.0/20",
+        "--check-active", "--check-overlap"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "ensure-runtime",
+        "--artifact-dir", "${TQTS_STORAGE_ROOT}/runtime/m3db/artifacts/v1.5.0",
+        "--proxy", "http://127.0.0.1:17890"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "stop",
+        "--container", "m3db-azure-noise", "--timeout", "300"
+      ]
+    },
+    {"type": "docker_container_remove", "container": "m3db-azure-noise", "wait_seconds": 2},
+    {
+      "type": "clean_directory",
+      "target": "${TQTS_STORAGE_ROOT}/runtime/m3db/data",
+      "method": "docker",
+      "image": "ts-t2sbench/m3dbnode:1.5.0-bf871331b718",
+      "user": "0:0",
+      "network": "none"
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/m3db/docker-compose.yml",
+      "service": "m3db-azure-noise",
+      "container": "m3db-azure-noise",
+      "wait_seconds": 5
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "configure",
+        "--base-url", "http://127.0.0.1:27201",
+        "--container", "m3db-azure-noise",
+        "--timeout", "900"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "import",
+        "--source-root", "benchmark/packages/m3db_azure_noise/data/source",
+        "--base-url", "http://127.0.0.1:27201",
+        "--summary-out", "benchmark/packages/m3db_azure_noise/data/import-summary.json",
+        "--checksums-out", "benchmark/packages/m3db_azure_noise/data/input-checksums.tsv",
+        "--timeout", "600"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "wait-index",
+        "--container", "m3db-azure-noise",
+        "--summary", "benchmark/packages/m3db_azure_noise/data/import-summary.json",
+        "--audit-out", "benchmark/packages/m3db_azure_noise/data/index-drain-audit.json",
+        "--timeout", "1800"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "settle",
+        "--base-url", "http://127.0.0.1:27201",
+        "--container", "m3db-azure-noise",
+        "--timeout", "1800"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "import",
+        "--source-root", "benchmark/packages/m3db_azure_noise/data/source",
+        "--base-url", "http://127.0.0.1:27201",
+        "--summary-out", "benchmark/packages/m3db_azure_noise/data/reconciliation-summary.json",
+        "--checksums-out", "benchmark/packages/m3db_azure_noise/data/input-checksums.tsv",
+        "--pass-name", "post-bootstrap-index-reconciliation",
+        "--timeout", "600"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "wait-index",
+        "--container", "m3db-azure-noise",
+        "--summary", "benchmark/packages/m3db_azure_noise/data/reconciliation-summary.json",
+        "--audit-out", "benchmark/packages/m3db_azure_noise/data/reconciliation-index-drain-audit.json",
+        "--timeout", "1800"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "settle",
+        "--base-url", "http://127.0.0.1:27201",
+        "--container", "m3db-azure-noise",
+        "--timeout", "1800"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "benchmark/packages/m3db_azure_noise/import_m3db.py", "verify",
+        "--base-url", "http://127.0.0.1:27201",
+        "--summary", "benchmark/packages/m3db_azure_noise/data/import-summary.json",
+        "--audit-out", "benchmark/packages/m3db_azure_noise/data/import-audit.json",
+        "--timeout", "1800"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_snapshot_2022",
+  "source": {
+    "format": "native_prometheus_blocks_reconstructed_from_selected_chunks",
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_snapshot_2022",
+    "inventory": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_snapshot_2022/metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "expected_file_count": 7},
+    "files": [
+      {
+        "path_pattern": "data/blocks/<selected-ulid>/chunks/000001",
+        "role": "build input",
+        "expected_file_count": 7,
+        "expected_bytes": 2770069252,
+        "inventory_is_authoritative": true
+      },
+      {
+        "path": "data/metadata/selection_manifest.json",
+        "role": "selection metadata",
+        "bytes": 6189,
+        "sha256": "a0f2acf89f46efb076dbde08c77ae0962a71c73d776d0bc0c6d1af955f449d1c"
+      },
+      {
+        "path": "data/source_archive/prometheus_dump_13062022.zip",
+        "role": "source archive for matching index/meta/tombstones only",
+        "bytes": 2760102693,
+        "sha256": "e06263d0b4629c558c88dbd606bd36854b052c04e40cef3435138719aa981b57"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "version": "2.54.1",
+    "image_digest": "sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+    "container": "prometheus-snapshot-2022",
+    "data_path": "runtime/prometheus/data/prom_snapshot_2022",
+    "host_port": 29105
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/prepare_prometheus_perf_snapshot.py",
+        "--dataset", "prometheus_snapshot_2022",
+        "--source-root", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_snapshot_2022",
+        "--inventory", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_snapshot_2022/metadata/staging_inventory.tsv",
+        "--output", "benchmark/packages/prometheus_snapshot_2022/data/blocks",
+        "--work-dir", "benchmark/packages/prometheus_snapshot_2022/data/work",
+        "--stats-out", "benchmark/packages/prometheus_snapshot_2022/data/stats.json"
+      ]
+    },
+    {"type": "docker_container_remove", "container": "prometheus-snapshot-2022", "wait_seconds": 1},
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prom_snapshot_2022",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prom_snapshot_2022",
+      "delete": true,
+      "exclude": ["lock", "wal", "queries.active"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-snapshot-2022",
+      "container": "prometheus-snapshot-2022",
+      "wait_seconds": 12
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/verify_large_prometheus_import.py",
+        "--base-url", "http://127.0.0.1:29105",
+        "--dataset", "prometheus_snapshot_2022",
+        "--stats", "benchmark/packages/prometheus_snapshot_2022/data/stats.json",
+        "--runtime-blocks", "runtime/prometheus/data/prom_snapshot_2022",
+        "--series-out", "benchmark/packages/prometheus_snapshot_2022/data/series-schema.raw.json",
+        "--count-workers", "12",
+        "--ready-retries", "60"
+      ]
+    }
+  ]
+}

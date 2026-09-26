@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "database_id": "crate_clickbench",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CrateDB/crate_clickbench",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": "CounterID mod 8 = 0; complete entity subset; 6,948,094 rows",
+    "files": [
+      {"path": "data/selected/counter_bucket_0_of_8/hits.tsv.gz", "role": "build input; 105-column web-hit fact table", "bytes": 906849545, "sha256": "599102a87535373432e9f6c4509be6d4dc28023b4d23014164ce7a21d3087227"},
+      {"path": "data/selected/counter_bucket_0_of_8/selection_stats.tsv", "role": "build input; deterministic entity-selection control totals", "bytes": 164, "sha256": "5f1139c4bda4d71f7d97e6ade187097931ef69332470cf959d25279b9c5b4b74"}
+    ],
+    "excluded": ["data/source_archive/ClickBench-main.zip", "data/source_archive/hits_full_99997497_rows.tsv.gz"]
+  },
+  "target": {"tsdb": "CrateDB", "version": "6.4.0", "schema": "crate_clickbench", "container": "cratedb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/cratedb/docker-compose.yml", "service": "cratedb-final", "container": "cratedb-final", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "cratedb-final", "command": ["curl", "--fail", "--silent", "http://127.0.0.1:4200/"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cratedb.py", "load", "--package", "crate_clickbench", "--base-url", "http://127.0.0.1:24200", "--timeout", "21600"]}
+  ]
+}

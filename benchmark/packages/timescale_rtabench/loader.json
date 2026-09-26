@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_rtabench",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_rtabench",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path":"data/subset_2024-01-01_through_2024-04-15/customers.csv.gz","role":"build input","bytes":63053,"sha256":"f54e24846a1bf281b4fe5c65fe90cb52ee56fe1d592a8d6e772675bddaaf50ae"},
+      {"path":"data/subset_2024-01-01_through_2024-04-15/products.csv.gz","role":"build input","bytes":650582,"sha256":"2cb993e1ed3880640c4d69eb8d8668b55b0c2bdbff8055b1dbab7bfe74a11be3"},
+      {"path":"data/subset_2024-01-01_through_2024-04-15/orders.csv.gz","role":"build input","bytes":23809578,"sha256":"ba13a5b2ec64c1c6853523761e6471626fd57a82779b38d596af160a1d339313"},
+      {"path":"data/subset_2024-01-01_through_2024-04-15/order_items.csv.gz","role":"build input","bytes":166795536,"sha256":"378aae754d1e65d2f15ba6f8bcf458fb0141d0b7a72338d1a2c5557eda415b1a"},
+      {"path":"data/subset_2024-01-01_through_2024-04-15/order_events.csv.gz","role":"build input","bytes":1849711961,"sha256":"2b5f9053bb3ab08d0938c1c9da697a74174458e85dc154f4036816567b2e0201"}
+    ],
+    "excluded": ["data/source_archive/"],
+    "subset_policy": "Complete order-time interval 2024-01-01 through 2024-04-15 with customer/product/order/item/event foreign-key closure."
+  },
+  "target": {"tsdb":"TimescaleDB","version":"TimescaleDB 2.27.0 on PostgreSQL 18.4","database":"tsbench_timescale_rtabench","container":"timescaledb-local"},
+  "steps": [
+    {"type":"docker_compose_up","compose":"runtime/timescaledb/docker-compose.yml","container":"timescaledb-local","wait_seconds":5},
+    {"type":"docker_exec","container":"timescaledb-local","command":["pg_isready","-U","postgres","-d","postgres"],"retries":12,"retry_delay":2},
+    {"type":"local_exec","command":["python3","scripts/import_final_timescaledb.py","load","--package","timescale_rtabench"]}
+  ]
+}

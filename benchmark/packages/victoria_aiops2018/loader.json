@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "database_id": "victoria_aiops2018",
+  "source": {
+    "format": "outer ZIP containing preliminary CSV and nested finals CSV/HDF ZIP files",
+    "storage": "package data symlink to ${TQTS_STORAGE_ROOT}/benchmark/packages/victoria_aiops2018/data; data/source is a read-only symlink to staging",
+    "files": [
+      {
+        "path": "data/source/data/KPI-Anomaly-Detection-master.zip",
+        "role": "build input: complete preliminary and finals archive",
+        "bytes": 52290791,
+        "sha256": "60cea5c39f09cfb5f0919458ee56ae0adaf383e277fb676f8f57a6c2ef2f5bb7"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "VictoriaMetrics v1.149.0",
+    "container": "victoriametrics-aiops2018",
+    "database_namespace": "dedicated single-node instance and storage path",
+    "data_path": "${TQTS_STORAGE_ROOT}/runtime/victoriametrics/victoria_aiops2018",
+    "base_url": "http://127.0.0.1:28429"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/check_docker_network_safety.py",
+        "--compose",
+        "runtime/victoriametrics/docker-compose.yml",
+        "--protect-ip",
+        "192.168.71.165",
+        "--forbid-subnet",
+        "192.168.64.0/20",
+        "--check-active",
+        "--check-overlap"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_victoriametrics.py",
+        "ensure-runtime",
+        "--artifact-dir",
+        "${TQTS_STORAGE_ROOT}/runtime/victoriametrics/artifacts/v1.149.0",
+        "--dockerfile",
+        "runtime/victoriametrics/Dockerfile",
+        "--image",
+        "ts-t2sbench/victoriametrics:v1.149.0",
+        "--proxy",
+        "http://127.0.0.1:17890"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "env",
+        "HTTP_PROXY=http://127.0.0.1:17890",
+        "HTTPS_PROXY=http://127.0.0.1:17890",
+        "ALL_PROXY=http://127.0.0.1:17890",
+        "NO_PROXY=127.0.0.1,localhost",
+        "uv",
+        "run",
+        "--extra",
+        "victoriametrics",
+        "python",
+        "scripts/import_final_victoriametrics.py",
+        "prepare",
+        "--package",
+        "victoria_aiops2018",
+        "--source-root",
+        "benchmark/packages/victoria_aiops2018/data/source",
+        "--output",
+        "benchmark/packages/victoria_aiops2018/data/import.jsonl.gz",
+        "--stats-out",
+        "benchmark/packages/victoria_aiops2018/data/stats.json"
+      ]
+    },
+    {
+      "type": "docker_container_remove",
+      "container": "victoriametrics-aiops2018",
+      "wait_seconds": 1
+    },
+    {
+      "type": "clean_directory",
+      "target": "${TQTS_STORAGE_ROOT}/runtime/victoriametrics/victoria_aiops2018",
+      "method": "host"
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/victoriametrics/docker-compose.yml",
+      "service": "victoriametrics-aiops2018",
+      "container": "victoriametrics-aiops2018",
+      "wait_seconds": 3
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_victoriametrics.py",
+        "wait",
+        "--base-url",
+        "http://127.0.0.1:28429",
+        "--timeout",
+        "180"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_victoriametrics.py",
+        "import",
+        "--base-url",
+        "http://127.0.0.1:28429",
+        "--input",
+        "benchmark/packages/victoria_aiops2018/data/import.jsonl.gz",
+        "--stats",
+        "benchmark/packages/victoria_aiops2018/data/stats.json",
+        "--timeout",
+        "1800"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_victoriametrics.py",
+        "verify",
+        "--base-url",
+        "http://127.0.0.1:28429",
+        "--stats",
+        "benchmark/packages/victoria_aiops2018/data/stats.json",
+        "--audit-out",
+        "benchmark/packages/victoria_aiops2018/data/import-audit.json"
+      ]
+    }
+  ]
+}

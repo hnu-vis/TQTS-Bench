@@ -1,0 +1,217 @@
+{
+  "package": {
+    "id": "quest_eia_balancing",
+    "domain": "Energy",
+    "schema_model": "relational_table",
+    "query_language": "QuestDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "QuestDB EIA balancing-authority hourly operations",
+      "description": "U.S. Energy Information Administration Form EIA-930 hourly electric-system operating series stored in a QuestDB metadata table and a YEAR-partitioned observation table. The physical data cover balancing-authority and regional demand, day-ahead demand forecast, total and bilateral interchange, total and fuel-specific net generation, and CO2 emissions series in both UTC-hourly and source local-hourly representations.",
+      "engine": {
+        "name": "questdb",
+        "version": "9.4.0"
+      },
+      "query_language": "QuestDB SQL: Query eia_series for one metadata row per EIA series and eia_hourly for observations through QuestDB SQL. Join the tables by series_id when metadata are needed. QuestDB timestamp predicates accept ISO 8601 UTC literals, standard filtering/grouping/aggregation/ordering is available, and the designated timestamp on eia_hourly supports SAMPLE BY for time buckets.",
+      "time": {
+        "current_time": "2026-08-02T07:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2019-01-01T00:00:00Z",
+            "end": "2026-08-02T07:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "eia_series",
+          "description": "Each row is the source metadata record for one of the 3,072 unique EIA electric-system operating series loaded from the fixed bulk archive, including its physical identifier, human-readable title, unit, UTC-versus-local frequency code, source time note, coverage bounds, and publication-update time.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "series_id",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Stable, source-unique EIA series identifier. Its source grammar is EBA.<area-or-directed-pair>.<measure>.<frequency>: an area-wide series uses <area>-ALL, bilateral interchange uses <from-area>-<to-area>, and CO2 series use one area code. Measure codes are D=demand, DF=day-ahead demand forecast, TI=total interchange, ID=actual net interchange from the first area to the second, NG=overall net generation, NG.COL=coal, NG.NG=natural gas, NG.NUC=nuclear, NG.OIL=petroleum, NG.OTH=other, NG.SUN=solar, NG.UNK=unknown, NG.WAT=hydro, and NG.WND=wind. CO2 codes are CO2.CON=consumed, CO2.EXPR=exported, CO2.IMPR=imported, CO2.GER=generated intensity, CO2.CER=consumed intensity, and CO2.EM.<COL|NG|OIL|OTH>=emissions by source. H means UTC hourly and HL means local hourly. Therefore BANC overall UTC-hourly net generation is EBA.BANC-ALL.NG.H and BANC solar UTC-hourly net generation is EBA.BANC-ALL.NG.SUN.H.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^EBA\\.[A-Z0-9]+(?:-[A-Z0-9]+)?\\.(?:D|DF|ID|TI|NG(?:\\.(?:COL|NG|NUC|OIL|OTH|SUN|UNK|WAT|WND))?|CO2\\.(?:CON|EXPR|GER|CER|IMPR|EM\\.(?:COL|NG|OIL|OTH)))\\.(?:H|HL)$",
+                "description": "Complete structural pattern verified against all 3,072 source and live series identifiers; the component meanings are declared in this field's description."
+              }
+            },
+            {
+              "name": "name",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Source-provided human-readable series title. For electric operating series it names the measure, authority or region and code, optional fuel or interchange counterparty, and UTC or local-hourly representation; CO2 titles identify the authority and emissions measure.",
+              "nullable": true
+            },
+            {
+              "name": "units",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exact source unit literal for the observations belonging to this series.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "megawatthours",
+                    "description": "EIA's standard bulk-file unit literal for hourly demand, forecast, generation, and interchange energy observations."
+                  },
+                  {
+                    "value": "MWh",
+                    "description": "Alternative EIA source literal for megawatt-hours used by 44 fixed-archive series."
+                  },
+                  {
+                    "value": "CO2 metric tons",
+                    "description": "EIA source literal for the CO2-series observation values in metric tons."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "frequency",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exact EIA frequency code distinguishing the source's UTC-hourly and local-hourly representation of a series; physical timestamps from both representations are normalized to UTC by the loader.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "H",
+                    "description": "Hourly representation supplied in Universal Time (UTC)."
+                  },
+                  {
+                    "value": "HL",
+                    "description": "Hourly representation supplied in local time for the balancing authority or region; source offsets are converted to physical UTC timestamps."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "description",
+              "type": "VARCHAR",
+              "role": "metadata",
+              "description": "Optional source note about the series' timestamp representation. Operating-series records state whether ISO 8601 hours are supplied in UTC or local time; 700 fixed-archive CO2 metadata rows have no description and are stored as NULL.",
+              "nullable": true
+            },
+            {
+              "name": "start_ts",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Earliest time declared by the EIA metadata record for this series, converted by the loader to a UTC QuestDB timestamp.",
+              "nullable": true
+            },
+            {
+              "name": "end_ts",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Latest time declared by the EIA metadata record for this series, converted by the loader to a UTC QuestDB timestamp.",
+              "nullable": true
+            },
+            {
+              "name": "last_updated",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Publication-update text from the fixed EIA metadata record converted to a QuestDB timestamp; the loader treats the source value, which has no explicit offset, as UTC.",
+              "nullable": true
+            }
+          ]
+        },
+        {
+          "name": "eia_hourly",
+          "description": "Each row is one physical observation from an EIA hourly or local-hourly series. The table contains 152,109,206 source observations, preserves missing numeric observations as NULL, uses timestamp as its QuestDB designated timestamp, and is physically partitioned by calendar year.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "timestamp",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Observation hour normalized to UTC. Source UTC-hourly values are retained in UTC, while offset-bearing local-hourly values are converted to their corresponding UTC hour.",
+              "nullable": true
+            },
+            {
+              "name": "series_id",
+              "type": "SYMBOL",
+              "role": "foreign_key",
+              "description": "Stable EIA identifier of the observed series. Equality with eia_series.series_id retrieves the source title, unit, frequency, time coverage, and update metadata; its component grammar and code meanings are described on eia_series.series_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^EBA\\.[A-Z0-9]+(?:-[A-Z0-9]+)?\\.(?:D|DF|ID|TI|NG(?:\\.(?:COL|NG|NUC|OIL|OTH|SUN|UNK|WAT|WND))?|CO2\\.(?:CON|EXPR|GER|CER|IMPR|EM\\.(?:COL|NG|OIL|OTH)))\\.(?:H|HL)$",
+                "description": "Complete structural pattern verified against all 3,072 identifiers represented in eia_hourly; use the component meanings on eia_series.series_id."
+              }
+            },
+            {
+              "name": "value",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Numeric observation reported for the series and hour; its physical unit and measure semantics are determined by the matching eia_series row.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "Join on series_id or use the source-declared series_id grammar to interpret the measure and unit. The fixed source contains 1,479,080 missing observation values, represented as NULL; continuous observation values are not enumerated in schema."
+            }
+          ],
+          "time_index": {
+            "column": "timestamp"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": ["timestamp"],
+            "description": "QuestDB physically partitions eia_hourly by YEAR on its designated timestamp column."
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "hourly_series_metadata",
+          "kind": "logical_join",
+          "from": {
+            "object": "eia_hourly",
+            "fields": ["series_id"]
+          },
+          "to": {
+            "object": "eia_series",
+            "fields": ["series_id"]
+          },
+          "cardinality": "many_to_one",
+          "description": "The EIA bulk record supplies one metadata object and its complete observation array under the same stable series_id. The loader normalizes that record into many eia_hourly rows and one eia_series row; QuestDB declares no physical foreign-key constraint, so use an equality logical join."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "EIA U.S. Electric System Operating Data (2019-present) bulk file",
+      "uri": "https://www.eia.gov/opendata/bulk/EBA.zip",
+      "version": "fixed archive; source last_updated 2026-08-01T15:04:08Z; SHA-256 cb3cdf4123c62d816d19c9ffa8390948d9f67bf08ffba8df33c7506e7843b348",
+      "license": "U.S. government public domain"
+    },
+    {
+      "name": "EIA Form EIA-930 Hourly Electric Grid Monitor and Open Data route metadata",
+      "uri": "https://www.eia.gov/opendata/browser/electricity/rto/region-data",
+      "version": "Form EIA-930; Hourly Electric Grid Monitor",
+      "license": "U.S. government public domain"
+    }
+  ],
+  "runner": {
+    "type": "questdb_http",
+    "config": {
+      "base_url": "http://127.0.0.1:19100",
+      "endpoint": "/exec"
+    }
+  }
+}

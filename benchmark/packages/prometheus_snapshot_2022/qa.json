@@ -1,0 +1,2863 @@
+{
+  "database_id": "prometheus_snapshot_2022",
+  "qa": [
+    {
+      "id": "prometheus_snapshot_2022-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the monitored nodes, what was the mean five-minute non-idle CPU usage in cores?",
+      "gold_query": "avg without (instance) (instance:node_cpu:rate:sum)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-002",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many replicas are currently specified for each Kubernetes Deployment?",
+      "gold_query": "sum(kube_deployment_spec_replicas) without (instance, pod)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What cumulative HTTP request counts does Prometheus currently report for its metrics endpoint, broken down by response code?",
+      "gold_query": "prometheus_http_requests_total{job=\"kube-prometheus-stack-prometheus\",handler=\"/metrics\"}",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "__name__",
+            "container",
+            "endpoint",
+            "handler",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "code": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each Kubernetes Deployment, is its Available condition currently anything other than false?",
+      "gold_query": "label_replace(clamp_max(kube_deployment_status_condition{condition=\"Available\",status=\"false\"}, 1), \"status\", \"\", \"\", \"\") != bool 1",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "condition",
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "pod",
+            "service"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many scrape-interval quantile series does Prometheus currently expose?",
+      "gold_query": "count(prometheus_target_interval_length_seconds)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many Loki ingester scrape targets exposed through the regular, non-headless service are currently reachable?",
+      "gold_query": "sum(up{job=\"loki-distributed-ingester\",namespace=\"monitoring\"})",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which ChirpStack Application Server scrape target addresses appeared at least once during the preceding five days but are absent now?",
+      "gold_query": "max_over_time(up{job=\"chirpstack-as-api\"}[5d])\nunless\nup{job=\"chirpstack-as-api\"}",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the preceding five minutes, what was Prometheus's per-second HTTP request rate for each handler and response code?",
+      "gold_query": "rate(prometheus_http_requests_total[5m])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "code": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the preceding day, what was the average of the per-second Kubernetes client request rates for consecutive five-minute intervals, broken down by HTTP method and response code?",
+      "gold_query": "avg_over_time((sum(rate(rest_client_requests_total[5m])) by (method, code))[1d:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "code": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each monitored node and CPU mode, what was the average per-core CPU-time rate over the preceding five minutes?",
+      "gold_query": "avg by (job, instance, mode) (rate(node_cpu_seconds_total[5m]))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "job"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which Kubernetes Jobs in the ChirpStack namespace are still registered but currently have no Pod owned by them?",
+      "gold_query": "kube_job_info{namespace=\"chirpstack\"}\nunless on(job_name)\nlabel_replace(kube_pod_owner{namespace=\"chirpstack\",owner_kind=\"Job\"}, \"job_name\", \"$1\", \"owner_name\", \"(.*)\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "__name__",
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the preceding eight hours, what proportion of the five-minute checks was successful for each SSL probe target from each exporter Pod?",
+      "gold_query": "avg_over_time((ssl_probe_success{job=\"ssl-exporter\"} > bool 0)[8h:5m])",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "module",
+            "namespace",
+            "service"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Which Loki index-gateway targets had a positive five-minute resident-memory slope at every five-minute checkpoint during the preceding 15 minutes?",
+      "gold_query": "avg_over_time((deriv(process_resident_memory_bytes{job=\"loki-distributed-index-gateway\"}[5m]) > bool 0)[15m:5m]) == 1",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the preceding five minutes, what was the average CPU utilization percentage for each node?",
+      "gold_query": "100 * avg(1 - rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) by (instance)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each Prometheus rule group, what was the per-second rule-evaluation failure rate over the preceding five minutes?",
+      "gold_query": "rate(prometheus_rule_evaluation_failures_total{job=\"kube-prometheus-stack-prometheus\"}[5m])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the preceding five minutes, what share of total Kubernetes node CPU capacity did all instances of each named container use?",
+      "gold_query": "sum by (container) (\n  rate(container_cpu_usage_seconds_total{container=~\".+\",container!=\"POD\"}[5m])\n  / on() group_left() sum(kube_node_status_capacity_cpu_cores)\n)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During the preceding five minutes, what percentage of its memory limit did each Prometheus container's peak working-set usage reach?",
+      "gold_query": "round(max by (pod) (max_over_time(container_memory_working_set_bytes{namespace=\"monitoring\",container=\"prometheus\"}[5m])) / on (pod) (max by (pod) (kube_pod_container_resource_limits_memory_bytes{namespace=\"monitoring\",container=\"prometheus\"})) * 100, 0.01)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the 99th percentile of Prometheus HTTP request duration over the preceding hour?",
+      "gold_query": "histogram_quantile(0.99, sum(increase(prometheus_http_request_duration_seconds_bucket[1h])) by (le))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each named container, what was its cluster-wide CPU usage over the preceding five minutes, averaged across Kubernetes nodes and expressed as a percentage of one CPU core?",
+      "gold_query": "sum by (container) (\n  rate(container_cpu_usage_seconds_total{container=~\".+\",container!=\"POD\"}[5m]) * 100\n)\n/\nscalar(count(sum by (node) (kube_node_info)))",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "During the preceding five days, at which 30-second checkpoints did Grafana scrape-target availability change, and what state did it change to?",
+      "gold_query": "((changes(up{job=\"kube-prometheus-stack-grafana\"}[60s]) != 0) * up)[5d:30s]",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-021",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What percentage of total Kubernetes node memory capacity is currently occupied by each namespace's container working set?",
+      "gold_query": "sum(container_memory_working_set_bytes{container=\"\",namespace=~\".+\"}) by (namespace)\n/ ignoring (namespace) group_left\nsum(kube_node_status_capacity_memory_bytes) * 100",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-022",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "When was the latest cluster node-count recording-rule observation collected?",
+      "gold_query": "timestamp(:kube_pod_info_node_count:)",
+      "match_policy": {
+        "profile": "prometheus",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "When did each currently firing critical alert enter its stored alert state?",
+      "gold_query": "ALERTS_FOR_STATE{severity=\"critical\"} and on(alertname) (count by(alertname) (ALERTS{severity=\"critical\",alertstate=\"firing\"}) > 0)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "__name__",
+            "severity"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "By how many gibibytes did mean cluster-wide available memory change between the latest two half-hour blocks?",
+      "gold_query": "(avg_over_time(:node_memory_MemAvailable_bytes:sum[30m]) - avg_over_time(:node_memory_MemAvailable_bytes:sum[30m] offset 30m)) / 1073741824",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each container in the monitoring namespace, what fraction of CPU quota enforcement periods were throttled over the past five minutes?",
+      "gold_query": "sum by(namespace,pod,container) (rate(container_cpu_cfs_throttled_periods_total{namespace=\"monitoring\",container!=\"\"}[5m])) / clamp_min(sum by(namespace,pod,container) (rate(container_cpu_cfs_periods_total{namespace=\"monitoring\",container!=\"\"}[5m])), 0.000001)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "namespace"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every 30 minutes from two hours ago through now, at which checkpoints did cluster-wide available memory show a net increase over the preceding 15 minutes?",
+      "gold_query": "group by (window_end) (\n  (label_replace((delta(:node_memory_MemAvailable_bytes:sum[15m] @ 1648051199) > 0), \"window_end\", \"1648051199\", \"\", \".*\") or label_replace((delta(:node_memory_MemAvailable_bytes:sum[15m] @ 1648052999) > 0), \"window_end\", \"1648052999\", \"\", \".*\") or label_replace((delta(:node_memory_MemAvailable_bytes:sum[15m] @ 1648054799) > 0), \"window_end\", \"1648054799\", \"\", \".*\") or label_replace((delta(:node_memory_MemAvailable_bytes:sum[15m] @ 1648056599) > 0), \"window_end\", \"1648056599\", \"\", \".*\") or label_replace((delta(:node_memory_MemAvailable_bytes:sum[15m] @ 1648058399) > 0), \"window_end\", \"1648058399\", \"\", \".*\"))\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "value"
+          ]
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every 15 minutes from one hour ago through now, what was the signed net change in each Flux Helm operator container's working-set memory over the preceding ten minutes?",
+      "gold_query": "(label_replace(delta(container_memory_working_set_bytes{namespace=\"flux\",container=\"flux-helm-operator\"}[10m] @ 1648054799), \"window_end\", \"1648054799\", \"\", \".*\") or label_replace(delta(container_memory_working_set_bytes{namespace=\"flux\",container=\"flux-helm-operator\"}[10m] @ 1648055699), \"window_end\", \"1648055699\", \"\", \".*\") or label_replace(delta(container_memory_working_set_bytes{namespace=\"flux\",container=\"flux-helm-operator\"}[10m] @ 1648056599), \"window_end\", \"1648056599\", \"\", \".*\") or label_replace(delta(container_memory_working_set_bytes{namespace=\"flux\",container=\"flux-helm-operator\"}[10m] @ 1648057499), \"window_end\", \"1648057499\", \"\", \".*\") or label_replace(delta(container_memory_working_set_bytes{namespace=\"flux\",container=\"flux-helm-operator\"}[10m] @ 1648058399), \"window_end\", \"1648058399\", \"\", \".*\"))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "endpoint",
+            "id",
+            "image",
+            "instance",
+            "job",
+            "metrics_path",
+            "name",
+            "namespace",
+            "node",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every 45 minutes from three hours ago through now, at which checkpoints did each disk on node 10.120.132.52 show a positive net change in cumulative disk busy time over the preceding twenty minutes?",
+      "gold_query": "group by (instance, device, window_end) (\n  (label_replace((delta(node_disk_io_time_seconds_total{job=\"node-exporter\",instance=\"10.120.132.52:9100\"}[20m] @ 1648047599) > 0), \"window_end\", \"1648047599\", \"\", \".*\") or label_replace((delta(node_disk_io_time_seconds_total{job=\"node-exporter\",instance=\"10.120.132.52:9100\"}[20m] @ 1648050299) > 0), \"window_end\", \"1648050299\", \"\", \".*\") or label_replace((delta(node_disk_io_time_seconds_total{job=\"node-exporter\",instance=\"10.120.132.52:9100\"}[20m] @ 1648052999) > 0), \"window_end\", \"1648052999\", \"\", \".*\") or label_replace((delta(node_disk_io_time_seconds_total{job=\"node-exporter\",instance=\"10.120.132.52:9100\"}[20m] @ 1648055699) > 0), \"window_end\", \"1648055699\", \"\", \".*\") or label_replace((delta(node_disk_io_time_seconds_total{job=\"node-exporter\",instance=\"10.120.132.52:9100\"}[20m] @ 1648058399) > 0), \"window_end\", \"1648058399\", \"\", \".*\"))\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ]
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among nodes with an ext4 root filesystem, which had the greatest change in space available to non-root users from just before 6 p.m. on March 21 to just before 6 p.m. on March 23, with gains counted as positive and losses as negative?",
+      "gold_query": "group by (instance) (\n  topk(1, max by(instance) (node_filesystem_avail_bytes{fstype=\"ext4\",mountpoint=\"/\"} @ 1648058399) - max by(instance) (node_filesystem_avail_bytes{fstype=\"ext4\",mountpoint=\"/\"} @ 1647885599))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three monitoring containers had the largest working-set memory increase over the last hour?",
+      "gold_query": "topk(3, container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"} - container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"} offset 1h)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "endpoint",
+            "id",
+            "image",
+            "instance",
+            "job",
+            "metrics_path",
+            "name",
+            "namespace",
+            "node",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How far above or below the fleet-average change was each Redis target’s net change in 15-minute mean memory use over the past day, based on 15-minute checkpoints?",
+      "gold_query": "delta(avg_over_time(redis_memory_used_bytes[15m])[1d:15m]) - scalar(avg(delta(avg_over_time(redis_memory_used_bytes[15m])[1d:15m])))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At ten-minute checkpoints during the final hour, which two Loki request handlers had the highest rolling 15-minute average number of in-flight requests?",
+      "gold_query": "(topk(2, avg_over_time(loki_inflight_requests[15m])))[1h:10m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At each 15-minute checkpoint over the final two hours of the snapshot, which three nodes had the highest rolling 30-minute average one-minute load?",
+      "gold_query": "(topk(3, avg_over_time(node_load1[30m])))[2h:15m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At 15-minute checkpoints during the final 90 minutes, which monitored processes had a rolling 20-minute average number of open file descriptors no greater than that of the second-lowest process at each checkpoint?",
+      "gold_query": "(group by (job, instance) ((avg_over_time(process_open_fds[20m])) <= scalar(max(bottomk(2, avg_over_time(process_open_fds[20m]))))))[90m:15m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-035",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which three nodes had the highest mean available memory over the last hour?",
+      "gold_query": "topk(3, avg_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[1h]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three namespaces had the lowest mean aggregate container CPU rate over the last half hour?",
+      "gold_query": "bottomk(3, avg_over_time((sum by(namespace) (rate(container_cpu_usage_seconds_total{container!=\"\"}[5m])))[30m:5m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which Redis instances were in the top three, counting all ties at the cutoff, for commands processed per mean connected client over the past two hours? Use five-minute command rates checked every five minutes, and treat mean client counts below one as one.",
+      "gold_query": "group by (instance) (\n  (((avg_over_time((sum by(instance)(rate(redis_commands_processed_total[5m])))[2h:5m]))/clamp_min((avg by(instance)(avg_over_time(redis_connected_clients[2h]))),1)) >= scalar(min(topk(3, (avg_over_time((sum by(instance)(rate(redis_commands_processed_total[5m])))[2h:5m]))/clamp_min((avg by(instance)(avg_over_time(redis_connected_clients[2h]))),1)))))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At half-hour checkpoints during the final three hours, which monitored processes fell in the bottom two by signed 45-minute change in goroutine count, including every process tied at the cutoff?",
+      "gold_query": "(group by (job, instance) ((delta(go_goroutines[45m])) <= scalar(max(bottomk(2, delta(go_goroutines[45m]))))))[3h:30m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "metrics_path",
+            "namespace",
+            "node",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which container had the largest working-set memory rise over the latest fifteen-minute window, and when was it last observed?",
+      "gold_query": "max by(namespace,pod,container) (timestamp(container_memory_working_set_bytes{container!=\"\"})) and on(namespace,pod,container) topk(1, delta(container_memory_working_set_bytes{container!=\"\"}[15m]))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which node and CPU core accumulated the least idle CPU time over the past ten minutes, and when was its idle-time counter last observed?",
+      "gold_query": "timestamp(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}) and on(instance,cpu) bottomk(1, increase(node_cpu_seconds_total{job=\"node-exporter\",mode=\"idle\"}[10m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "mode",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "cpu": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which containers recorded the maximum number of restarts over the past thirty minutes, in which Pods, and when was each container's restart counter last observed?",
+      "gold_query": "max by(namespace,pod,container) (timestamp(kube_pod_container_status_restarts_total)) and on(namespace,pod,container) ((increase(kube_pod_container_status_restarts_total[30m])) >= scalar(max(increase(kube_pod_container_status_restarts_total[30m]))))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every ten minutes from half an hour ago through now, how much higher or lower was the Flux namespace’s total five-minute container CPU usage rate than in the preceding five-minute window?",
+      "gold_query": "(label_replace(sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648056599)) - sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648056599 offset 5m)), \"window_end\", \"1648056599\", \"\", \".*\") or label_replace(sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648057199)) - sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648057199 offset 5m)), \"window_end\", \"1648057199\", \"\", \".*\") or label_replace(sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648057799)) - sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648057799 offset 5m)), \"window_end\", \"1648057799\", \"\", \".*\") or label_replace(sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648058399)) - sum(rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m] @ 1648058399 offset 5m)), \"window_end\", \"1648058399\", \"\", \".*\"))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every 15 minutes from one hour ago through now, what was the signed change in the number of warning alert instances, including both pending and firing alerts, compared with 15 minutes earlier?",
+      "gold_query": "(label_replace(count(ALERTS{severity=\"warning\"} @ 1648054799) - count(ALERTS{severity=\"warning\"} @ 1648054799 offset 15m), \"window_end\", \"1648054799\", \"\", \".*\") or label_replace(count(ALERTS{severity=\"warning\"} @ 1648055699) - count(ALERTS{severity=\"warning\"} @ 1648055699 offset 15m), \"window_end\", \"1648055699\", \"\", \".*\") or label_replace(count(ALERTS{severity=\"warning\"} @ 1648056599) - count(ALERTS{severity=\"warning\"} @ 1648056599 offset 15m), \"window_end\", \"1648056599\", \"\", \".*\") or label_replace(count(ALERTS{severity=\"warning\"} @ 1648057499) - count(ALERTS{severity=\"warning\"} @ 1648057499 offset 15m), \"window_end\", \"1648057499\", \"\", \".*\") or label_replace(count(ALERTS{severity=\"warning\"} @ 1648058399) - count(ALERTS{severity=\"warning\"} @ 1648058399 offset 15m), \"window_end\", \"1648058399\", \"\", \".*\"))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the increase or decrease in 30-minute average container CPU usage, measured from five-minute CPU rates at half-hour checkpoints, compare over the past six hours between the monitoring and ingress-nginx namespaces?",
+      "gold_query": "avg(delta(avg_over_time(rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m])[30m:5m])[6h:30m])) - avg(delta(avg_over_time(rate(container_cpu_usage_seconds_total{namespace=\"ingress-nginx\",container!=\"\"}[5m])[30m:5m])[6h:30m]))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three containers in the monitoring namespace had the highest mean CPU usage over the past hour, in cores, based on five-minute CPU rates checked every five minutes?",
+      "gold_query": "topk(3, avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{container!=\"\",namespace=\"monitoring\"}[5m])))[1h:5m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "namespace"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which current critical alert has spent the longest in its stored state, how old is that state, and when did it begin?",
+      "gold_query": "label_replace(topk(1, 1648058399 - ALERTS_FOR_STATE{severity=\"critical\"}), \"measure\", \"state_age_seconds\", \"\", \".*\") or label_replace(bottomk(1, ALERTS_FOR_STATE{severity=\"critical\"}), \"measure\", \"state_entry_unix\", \"\", \".*\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "__name__",
+            "severity"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "__name__",
+              "severity"
+            ],
+            "field_columns": [
+              "measure"
+            ],
+            "fields": {
+              "state_age_seconds": "state_age_seconds",
+              "state_entry_unix": "state_entry_unix"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "alertname",
+              "endpoint",
+              "instance",
+              "job",
+              "metrics_path",
+              "namespace",
+              "node",
+              "persistentvolumeclaim",
+              "service"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among nodes below 3 GiB available memory, which two had the largest half-hour memory rise?",
+      "gold_query": "topk(2, (delta(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[30m])) and on(instance) (node_memory_MemAvailable_bytes{job=\"node-exporter\"} < 3221225472))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among currently reachable Redis instances whose cumulative outbound byte count increased between their last two samples in the past half hour, which instances had an increase in cumulative inbound bytes between their last two samples in that period at least as large as that of the third-highest qualifying instance?",
+      "gold_query": "group by (instance) (\n  (((idelta(redis_net_input_bytes_total{job=\"chirpstack-redis-metrics\"}[30m])) and on(instance) ((idelta(redis_net_output_bytes_total{job=\"chirpstack-redis-metrics\"}[30m])) > 0) and on(instance) (max by(instance)(redis_up) == 1)) >= scalar(min(topk(3, (idelta(redis_net_input_bytes_total{job=\"chirpstack-redis-metrics\"}[30m])) and on(instance) ((idelta(redis_net_output_bytes_total{job=\"chirpstack-redis-metrics\"}[30m])) > 0) and on(instance) (max by(instance)(redis_up) == 1)))))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three monitoring containers had the largest fifteen-minute fall in working-set memory?",
+      "gold_query": "bottomk(3, delta(container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"}[15m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "endpoint",
+            "id",
+            "image",
+            "instance",
+            "job",
+            "metrics_path",
+            "name",
+            "namespace",
+            "node",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-050",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Using each node's most recent available-memory reading from the past half hour, which two nodes had the most available memory, and when was this comparison evaluated?",
+      "gold_query": "timestamp(last_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[30m])) and on(instance) topk(2, last_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[30m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-051",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Using each ChirpStack Deployment's most recent available-replica count from the past twenty minutes, which two had the fewest available replicas, and when was this comparison evaluated?",
+      "gold_query": "timestamp(last_over_time(kube_deployment_status_replicas_available{namespace=\"chirpstack\"}[20m])) and on(namespace,deployment) bottomk(2, last_over_time(kube_deployment_status_replicas_available{namespace=\"chirpstack\"}[20m]))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among alert rules observed firing at one-minute checkpoints during the past half hour, which three had the earliest stored state-entry times in their most recent firing observations, and when was this comparison evaluated?",
+      "gold_query": "timestamp(\n  bottomk(3,\n    min by (alertname) (\n      last_over_time(\n        (ALERTS_FOR_STATE and ignoring (alertstate) ALERTS{alertstate=\"firing\"})[30m:1m]\n      )\n    )\n  )\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Checking every twenty minutes from one hour ago through now, when did mean cluster-wide available memory increase the most from one twenty-minute window to the next?",
+      "gold_query": "group by (window_end) (\n  topk(1, (label_replace(avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648054799) - avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648054799 offset 20m), \"window_end\", \"1648054799\", \"\", \".*\") or label_replace(avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648055999) - avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648055999 offset 20m), \"window_end\", \"1648055999\", \"\", \".*\") or label_replace(avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648057199) - avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648057199 offset 20m), \"window_end\", \"1648057199\", \"\", \".*\") or label_replace(avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648058399) - avg_over_time(:node_memory_MemAvailable_bytes:sum[20m] @ 1648058399 offset 20m), \"window_end\", \"1648058399\", \"\", \".*\")))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which two nodes had the largest increase in available-memory variability from the preceding hour?",
+      "gold_query": "topk(2, stddev_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[1h]) - stddev_over_time(node_memory_MemAvailable_bytes{job=\"node-exporter\"}[1h] offset 1h))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service",
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which two Flux containers had the largest increase in mean CPU usage from the preceding fifteen-minute block to the latest fifteen-minute block, based on five-minute CPU rates checked every five minutes?",
+      "gold_query": "group by (namespace, pod, container) (\n  topk(2, avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m])))[15m:5m]) - avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"flux\",container!=\"\"}[5m])))[15m:5m] offset 15m))\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "namespace",
+            "value"
+          ]
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which sampled quarter-hour checkpoints, and by how many percentage points, did each node-exporter target’s mean memory headroom increase or decrease over the previous fifteen-minute block during the last forty-five minutes, using five-minute samples and expressing available memory as a share of total usable memory?",
+      "gold_query": "(label_replace((avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648055699) - avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648055699 offset 15m)) * 100, \"window_end\", \"1648055699\", \"\", \".*\") or label_replace((avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648056599) - avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648056599 offset 15m)) * 100, \"window_end\", \"1648056599\", \"\", \".*\") or label_replace((avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648057499) - avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648057499 offset 15m)) * 100, \"window_end\", \"1648057499\", \"\", \".*\") or label_replace((avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648058399) - avg_over_time((node_memory_MemAvailable_bytes{job=\"node-exporter\"} / node_memory_MemTotal_bytes{job=\"node-exporter\"})[15m:5m] @ 1648058399 offset 15m)) * 100, \"window_end\", \"1648058399\", \"\", \".*\"))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "window_end": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among currently reachable Redis instances, which three had the highest combined mean inbound and outbound bytes per second divided by mean commands per second over the past two hours, based on five-minute rates checked every five minutes, and when was each instance's inbound-byte counter last observed?",
+      "gold_query": "(max by(instance)(timestamp(redis_net_input_bytes_total))) and on(instance) topk(3,(((avg_over_time((sum by(instance)(rate(redis_net_input_bytes_total[5m])))[2h:5m]))+(avg_over_time((sum by(instance)(rate(redis_net_output_bytes_total[5m])))[2h:5m])))/clamp_min((avg_over_time((sum by(instance)(rate(redis_commands_processed_total[5m])))[2h:5m])),0.000001)) and on(instance) (max by(instance)(redis_up) == 1))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three namespaces containing named containers had the highest mean total container CPU usage over the past half hour, based on five-minute CPU rates checked every five minutes, and when was CPU telemetry last observed in each namespace?",
+      "gold_query": "max by(namespace) (timestamp(container_cpu_usage_seconds_total{container!=\"\"})) and on(namespace) topk(3, avg_over_time((sum by(namespace) (rate(container_cpu_usage_seconds_total{container!=\"\"}[5m])))[30m:5m]))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three Kubernetes API resource types had the most API-server requests over the past two hours, and when was each type's request counter last observed?",
+      "gold_query": "max by(resource) (timestamp(apiserver_request_total{resource!=\"\"})) and on(resource) topk(3, sum by(resource) (increase(apiserver_request_total{resource!=\"\"}[2h])))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At two-hour checkpoints over the final twelve hours, how did the counts of monitoring node-CPU and node-memory telemetry series compare?",
+      "gold_query": "(count by (metric_family) (label_replace(node_cpu_seconds_total{namespace=\"monitoring\"}, \"metric_family\", \"$1\", \"__name__\", \"(.+)\") or label_replace(node_memory_MemAvailable_bytes{namespace=\"monitoring\"}, \"metric_family\", \"$1\", \"__name__\", \"(.+)\")))[12h:2h] @ 1648058399",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric_family"
+            ],
+            "fields": {
+              "node_cpu_seconds_total": "node_cpu_count",
+              "node_memory_MemAvailable_bytes": "node_memory_count"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "timestamp"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using five-minute observations over the latest ninety minutes, what was each reachable Redis exporter’s mean active Redis catalog size as a share of its current catalog, and when was this comparison evaluated? Count a measurement type as active whenever at least one of its time series was present.",
+      "gold_query": "label_replace((((avg_over_time((count by(instance)(count by(instance,__name__)({__name__=~\"redis_.*\"})))[90m:5m]))/clamp_min((count by(instance)(count by(instance,__name__)({__name__=~\"redis_.*\"}))),1)) and on(instance) (max by(instance)(redis_up) == 1)),\"result\",\"mean_catalog_share\",\"\",\".*\")\nor\nlabel_replace(\n  timestamp(\n    count by (instance) ({__name__=~\"redis_.*\"})\n    and on (instance) (max by (instance) (redis_up) == 1)\n  ),\n  \"result\", \"evaluation_time\", \"\", \".*\"\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "instance"
+            ],
+            "field_columns": [
+              "result"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "mean_catalog_share": "mean_catalog_share",
+              "evaluation_time": "evaluation_time"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At half-hour checkpoints over the final two hours, how many more or fewer distinct observable node-network measurement types were there than node-disk measurement types?",
+      "gold_query": "(count(count by (__name__) ({__name__=~\"node_network_.*\"})) - count(count by (__name__) ({__name__=~\"node_disk_.*\"})))[2h:30m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-063",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Including any Deployments tied at the cutoff, which monitoring Deployments ranked in the top three for the absolute change over the past hour in available replicas as a proportion of desired replicas, using the desired count at each time, and when was this comparison evaluated?",
+      "gold_query": "timestamp(((abs((kube_deployment_status_replicas_available{namespace=\"monitoring\"} / clamp_min(kube_deployment_spec_replicas{namespace=\"monitoring\"}, 1)) - (kube_deployment_status_replicas_available{namespace=\"monitoring\"} offset 1h / clamp_min(kube_deployment_spec_replicas{namespace=\"monitoring\"} offset 1h, 1)))) >= scalar(min(topk(3, abs((kube_deployment_status_replicas_available{namespace=\"monitoring\"} / clamp_min(kube_deployment_spec_replicas{namespace=\"monitoring\"}, 1)) - (kube_deployment_status_replicas_available{namespace=\"monitoring\"} offset 1h / clamp_min(kube_deployment_spec_replicas{namespace=\"monitoring\"} offset 1h, 1))))))))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using five-minute CPU rates and measuring displacement as the square root of the sum of the squared fractional changes from fifteen minutes ago, which monitoring container had the largest combined relative fifteen-minute displacement in CPU rate and working-set memory, and when was its memory last observed?",
+      "gold_query": "max by(namespace,pod,container) (timestamp(container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"})) and on(namespace,pod,container) topk(1, sqrt((abs(sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m])) - sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m] offset 15m))) / clamp_min(abs(sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m] offset 15m))), 0.000001)) ^ 2 + (abs(avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"}) - avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"} offset 15m)) / clamp_min(abs(avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"} offset 15m)), 1)) ^ 2))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "namespace"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using five-minute request rates, at the latest checkpoint, when and which three monitoring Loki routes had the largest absolute change in their share of total requests per second from one hour earlier?",
+      "gold_query": "timestamp(topk(3, abs((sum by (route) (rate(loki_request_duration_seconds_count{namespace=\"monitoring\"}[5m])) / scalar(sum(rate(loki_request_duration_seconds_count{namespace=\"monitoring\"}[5m])))) - (sum by (route) (rate(loki_request_duration_seconds_count{namespace=\"monitoring\"}[5m] offset 1h)) / scalar(sum(rate(loki_request_duration_seconds_count{namespace=\"monitoring\"}[5m] offset 1h)))))))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among the monitoring, messaging, ChirpStack, Istio, and cert-manager namespaces with at least one Kubernetes Service, which two currently have the fewest Services, and when were those namespaces created?",
+      "gold_query": "kube_namespace_created{namespace=~\"monitoring|messaging|chirpstack|istio-system|cert-manager\"} @ 1648058400 and on (namespace) bottomk(2, count by (namespace) (kube_service_info{namespace=~\"monitoring|messaging|chirpstack|istio-system|cert-manager\"} @ 1648058400))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "__name__",
+            "container",
+            "endpoint",
+            "instance",
+            "job",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At the latest checkpoint, which of the Prometheus, API-server, Loki querier, and Loki query-frontend scrape jobs exposed at least as many active target addresses as the third-highest job, and when did the processes behind those jobs start?",
+      "gold_query": "process_start_time_seconds{job=~\"kube-prometheus-stack-prometheus|apiserver|loki-distributed-querier|loki-distributed-query-frontend\"} @ 1648058400 and on (job) ((count by (job) (up{job=~\"kube-prometheus-stack-prometheus|apiserver|loki-distributed-querier|loki-distributed-query-frontend\"} @ 1648058400)) >= scalar(min(topk(3, count by (job) (up{job=~\"kube-prometheus-stack-prometheus|apiserver|loki-distributed-querier|loki-distributed-query-frontend\"} @ 1648058400)))))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "__name__",
+            "container",
+            "endpoint",
+            "namespace",
+            "pod",
+            "service"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-068",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At the end of the snapshot, which monitoring container instances were among the top three—including all cutoff ties—for the absolute difference between the numbers of CPU-time and working-set-memory telemetry series, and when was this comparison evaluated?",
+      "gold_query": "timestamp((abs(count by(namespace,pod,container) (container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\",pod!=\"\"}) - count by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\",pod!=\"\"}))) >= scalar(min(topk(3, abs(count by(namespace,pod,container) (container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\",pod!=\"\"}) - count by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\",pod!=\"\"}))))))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "namespace"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which Kubernetes API resource types had the highest share of requests with response codes outside 200 through 299 over the past ten minutes, and when was each type's request counter last observed?",
+      "gold_query": "max by(resource) (timestamp(apiserver_request_total{resource!=\"\"})) and on(resource) ((sum by(resource) (rate(apiserver_request_total{resource!=\"\",code!~\"2..\"}[10m])) / clamp_min(sum by(resource) (rate(apiserver_request_total{resource!=\"\"}[10m])), 0.000001)) >= scalar(max(sum by(resource) (rate(apiserver_request_total{resource!=\"\",code!~\"2..\"}[10m])) / clamp_min(sum by(resource) (rate(apiserver_request_total{resource!=\"\"}[10m])), 0.000001))))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-070",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Checking every two minutes during the final day, what was the most recent checkpoint with the largest gap between the highest and lowest signed one-hour changes in memory use among the ChirpStack Redis replicas?",
+      "gold_query": "last_over_time(timestamp((max(delta(redis_memory_used_bytes{pod=~\"chirpstack-redis-slave-.+\"}[1h])) - min(delta(redis_memory_used_bytes{pod=~\"chirpstack-redis-slave-.+\"}[1h])) == max_over_time((max(delta(redis_memory_used_bytes{pod=~\"chirpstack-redis-slave-.+\"}[1h])) - min(delta(redis_memory_used_bytes{pod=~\"chirpstack-redis-slave-.+\"}[1h])))[1d:2m] @ 1648058399)))[1d:2m] @ 1648058399)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across five-minute checkpoints over the past two hours, which measurement types had a difference between their highest and lowest observable time-series counts at least as large as that of the third-ranked type, and when was this comparison evaluated?",
+      "gold_query": "timestamp(\n  ((max_over_time((count by(metric_family)(label_replace({__name__=~\".+\"},\"metric_family\",\"$1\",\"__name__\",\"(.*)\")))[2h:5m])-min_over_time((count by(metric_family)(label_replace({__name__=~\".+\"},\"metric_family\",\"$1\",\"__name__\",\"(.*)\")))[2h:5m])) >= scalar(min(topk(3, max_over_time((count by(metric_family)(label_replace({__name__=~\".+\"},\"metric_family\",\"$1\",\"__name__\",\"(.*)\")))[2h:5m])-min_over_time((count by(metric_family)(label_replace({__name__=~\".+\"},\"metric_family\",\"$1\",\"__name__\",\"(.*)\")))[2h:5m])))))\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At 20-minute checkpoints during the final two hours, which two Kubernetes API request verbs had the largest absolute 30-minute change in five-minute p90 response latency?",
+      "gold_query": "(topk(2, abs(delta((histogram_quantile(0.9, sum by (le, verb) (rate(apiserver_request_duration_seconds_bucket[5m]))))[30m:5m]))))[2h:20m] @ 1648058400",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-073",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which mounted filesystem had the largest decrease over the past hour in the fraction of its space available to non-root users, and when was its available-space reading last observed?",
+      "gold_query": "max by(instance,mountpoint) (timestamp(node_filesystem_avail_bytes{job=\"node-exporter\"})) and on(instance,mountpoint) bottomk(1, avg by(instance,mountpoint) (node_filesystem_avail_bytes{job=\"node-exporter\"} / node_filesystem_size_bytes{job=\"node-exporter\"}) - avg by(instance,mountpoint) ((node_filesystem_avail_bytes{job=\"node-exporter\"} offset 1h) / (node_filesystem_size_bytes{job=\"node-exporter\"} offset 1h)))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which Deployments made the top three, with all cutoff ties retained, for the absolute difference between the least-squares linear slopes of their desired and available replica counts over the past two hours, based on five-minute checkpoints?",
+      "gold_query": "group by (namespace, deployment) (\n  ((abs((deriv((max by(namespace,deployment)(kube_deployment_spec_replicas))[2h:5m]))-(deriv((max by(namespace,deployment)(kube_deployment_status_replicas_available))[2h:5m])))) >= scalar(min(topk(3, abs((deriv((max by(namespace,deployment)(kube_deployment_spec_replicas))[2h:5m]))-(deriv((max by(namespace,deployment)(kube_deployment_status_replicas_available))[2h:5m])))))))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-075",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three Loki component groups had the largest gap between the fractional movements in RED request rate and mean duration from the preceding hour to the latest hour, with each movement measured relative to the preceding hour?",
+      "gold_query": "group by (job) (\n  topk(3,abs((((sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h])))-(sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h] offset 1h))))/clamp_min(abs(sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h] offset 1h))),0.000001))-((((sum by(job)(rate(loki_request_duration_seconds_sum{job=~\"loki-distributed-.*\"}[1h])))/clamp_min((sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h]))),0.000001))-((sum by(job)(rate(loki_request_duration_seconds_sum{job=~\"loki-distributed-.*\"}[1h] offset 1h)))/clamp_min((sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h] offset 1h))),0.000001)))/clamp_min(abs((sum by(job)(rate(loki_request_duration_seconds_sum{job=~\"loki-distributed-.*\"}[1h] offset 1h)))/clamp_min((sum by(job)(rate(loki_request_duration_seconds_count{job=~\"loki-distributed-.*\"}[1h] offset 1h))),0.000001)),0.000001))))\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-076",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did aminer most recently complete a Kubernetes rollout step by gaining an available replica?",
+      "gold_query": "max_over_time(timestamp((max by(deployment) (kube_deployment_status_replicas_available{namespace=\"aminer\",deployment=\"aminer\"}) > max by(deployment) (kube_deployment_status_replicas_available{namespace=\"aminer\",deployment=\"aminer\"} offset 5m)))[5d:1m] @ 1648058399)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "deployment"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Using five-minute checkpoints and CPU rates, which monitoring container had the largest relative change in mean CPU usage per GiB of working-set memory between the latest two fifteen-minute blocks, measured against the earlier block’s ratio, and when was its memory last observed?",
+      "gold_query": "max by(namespace,pod,container) (timestamp(container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"})) and on(namespace,pod,container) topk(1, abs((avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m])))[15m:5m]) / clamp_min(avg_over_time((avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"}))[15m:5m]) / 1073741824, 0.000001)) - (avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m])))[15m:5m] offset 15m) / clamp_min(avg_over_time((avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"}))[15m:5m] offset 15m) / 1073741824, 0.000001))) / clamp_min(abs(avg_over_time((sum by(namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"monitoring\",container!=\"\"}[5m])))[15m:5m] offset 15m) / clamp_min(avg_over_time((avg by(namespace,pod,container) (container_memory_working_set_bytes{namespace=\"monitoring\",container!=\"\"}))[15m:5m] offset 15m) / 1073741824, 0.000001)), 0.000001))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "namespace"
+          ]
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-078",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among currently reachable Redis instances, which three had the largest sum of the absolute changes in cumulative inbound and outbound byte counts between their last two samples collected within the past half hour, and when was each instance's inbound-byte counter last observed?",
+      "gold_query": "(max by(instance)(timestamp(redis_net_input_bytes_total))) and on(instance) topk(3,(abs(idelta(redis_net_input_bytes_total{job=\"chirpstack-redis-metrics\"}[30m]))+abs(idelta(redis_net_output_bytes_total{job=\"chirpstack-redis-metrics\"}[30m]))) and on(instance) (max by(instance)(redis_up) == 1))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "prometheus_snapshot_2022-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "Among telemetry jobs with at least one currently successful scrape target, which had the largest absolute change from the preceding hour to the latest hour in mean observable measurement-type count divided by mean monitored target count, using five-minute checkpoints, and when was this comparison evaluated? Count distinct measurement types across all targets of each job, and include both successful and failed targets in the target count.",
+      "gold_query": "timestamp(\n  topk(1,(abs(((avg_over_time((count by(job)(count by(job,__name__)({__name__=~\".+\",job!=\"\"})))[1h:5m]))/clamp_min((avg_over_time((count by(job)(up))[1h:5m])),1))-((avg_over_time((count by(job)(count by(job,__name__)({__name__=~\".+\",job!=\"\"})))[1h:5m] offset 1h))/clamp_min((avg_over_time((count by(job)(up))[1h:5m] offset 1h)),1)))) and on(job) (sum by(job)(up) > 0))\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "prometheus",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

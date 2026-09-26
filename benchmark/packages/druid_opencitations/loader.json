@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "database_id": "druid_opencitations",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Apache Druid/druid_opencitations",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {
+      "role": "build input",
+      "exclude_suffixes": [".aria2", ".tmp"],
+      "exclude_zero_bytes": true
+    },
+    "build_input_count": 2559,
+    "build_input_bytes": 5520526,
+    "inventory_tree_sha256": "db4b0cbef1b6552af7735aef6f65cc78779433f441dc89e49458315278952335",
+    "materialized_audit": "data/load-audit.json"
+  },
+  "target": {
+    "tsdb": "Apache Druid",
+    "version": "34.0.0",
+    "datasource": "druid_opencitations",
+    "container": "druid-local"
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/druid/docker-compose.yml", "container": "druid-local", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_druid.py", "health", "--dataset", "druid_opencitations", "--timeout", "10"], "retries": 30, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_druid.py", "load", "--dataset", "druid_opencitations", "--timeout", "1800"]}
+  ]
+}

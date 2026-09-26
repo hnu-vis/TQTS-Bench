@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "database_id": "openmldb_nyc_taxi",
+  "source": {"staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/OpenMLDB/openmldb_nyc_taxi", "inventory": "metadata/staging_inventory.tsv", "selection": "the one non-empty build-input ZIP; its single NYC.csv member is transformed streamingly without row sampling", "files": [{"path": "data/raw/nyc-taxi-trip-duration-v1.zip", "role": "build input", "bytes": 66968032, "sha256": "56e7627ec6fc070bf4656df4bd0554c61a84b173c06e9941a31cd99ca57e6729", "archive_members": ["NYC.csv"]}]},
+  "target": {"tsdb": "OpenMLDB 0.9.2", "database": "tsbench_openmldb_nyc_taxi", "container": "openmldb-local"},
+  "steps": [
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "bootstrap"]},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "prepare", "--package", "openmldb_nyc_taxi"]},
+    {"type": "docker_compose_up", "compose": "runtime/openmldb/docker-compose.yml", "service": "openmldb-local", "container": "openmldb-local", "wait_seconds": 10},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "load", "--package", "openmldb_nyc_taxi"]}
+  ]
+}

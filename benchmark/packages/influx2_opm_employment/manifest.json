@@ -1,0 +1,503 @@
+{
+  "package": {
+    "id": "influx2_opm_employment",
+    "domain": "Workforce",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "OPM federal workforce employment and personnel actions",
+      "description": "Record-level U.S. Office of Personnel Management federal workforce data for twelve selected monthly files from June 2025 through May 2026, combining active-employment snapshots, accessions, and separations while retaining the actual snapshot or personnel-action effective month.",
+      "engine": {
+        "name": "influxdb_2",
+        "version": "2.9.0"
+      },
+      "query_language": "Flux: InfluxDB 2.x's functional query language; read from the declared bucket, apply range(), and filter on _measurement, _field, tags, and _time before grouping or aggregation. Aggregations retain Flux group keys, so use group() before a global sort or limit; pivot() can align record_type series by event_month; range() includes start and excludes stop.",
+      "time": {
+        "current_time": "2026-06-01T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2023-06-01T00:00:00.000000080Z",
+            "end": "2026-05-01T00:00:00.002025992Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "bucket",
+          "name": "influx2_opm_employment",
+          "description": "InfluxDB bucket containing the isolated OPM workforce record measurement."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "opm_workforce_records",
+          "description": "One point per selected OPM Employment, Accessions, or Separations Parquet row. The record_type tag distinguishes the three source datasets; fields that do not apply to a record type are absent rather than filled with invented values.",
+          "container": "container_1",
+          "time": {
+            "name": "_time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Midnight UTC on snapshot_yyyymm for employment records or personnel_action_effective_date_yyyymm for accession/separation records, plus the zero-based source-file row ordinal in nanoseconds to retain every deidentified record without point collisions.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "record_type",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Source record class: monthly active-employment snapshot, accession into federal civilian employment, or separation from federal civilian employment.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "employment", "description": "An active-employee row from an OPM Employment month-end snapshot."},
+                  {"value": "accession", "description": "A personnel action for an individual entering federal civilian employment."},
+                  {"value": "separation", "description": "A personnel action for an individual leaving federal civilian employment."}
+                ]
+              }
+            },
+            {
+              "name": "dataset_month",
+              "type": "STRING",
+              "role": "tag",
+              "description": "YYYYMM month encoded in the selected OPM source filename; for personnel actions this identifies the monthly source file and can differ from event_month when an action was processed retroactively.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "202506", "description": "June 2025 selected source files."},
+                  {"value": "202507", "description": "July 2025 selected source files."},
+                  {"value": "202508", "description": "August 2025 selected source files."},
+                  {"value": "202509", "description": "September 2025 selected source files."},
+                  {"value": "202510", "description": "October 2025 selected source files."},
+                  {"value": "202511", "description": "November 2025 selected source files."},
+                  {"value": "202512", "description": "December 2025 selected source files."},
+                  {"value": "202601", "description": "January 2026 selected source files."},
+                  {"value": "202602", "description": "February 2026 selected source files."},
+                  {"value": "202603", "description": "March 2026 selected source files."},
+                  {"value": "202604", "description": "April 2026 selected source files."},
+                  {"value": "202605", "description": "May 2026 selected source files."}
+                ]
+              }
+            },
+            {
+              "name": "event_month",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Actual YYYYMM snapshot month for employment or effective month for an accession/separation action; this tag is also the calendar basis of _time.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "202306", "description": "June 2023 action-effective month observed in the selected files."},
+                  {"value": "202307", "description": "July 2023 action-effective month observed in the selected files."},
+                  {"value": "202308", "description": "August 2023 action-effective month observed in the selected files."},
+                  {"value": "202309", "description": "September 2023 action-effective month observed in the selected files."},
+                  {"value": "202310", "description": "October 2023 action-effective month observed in the selected files."},
+                  {"value": "202311", "description": "November 2023 action-effective month observed in the selected files."},
+                  {"value": "202312", "description": "December 2023 action-effective month observed in the selected files."},
+                  {"value": "202401", "description": "January 2024 action-effective month observed in the selected files."},
+                  {"value": "202402", "description": "February 2024 action-effective month observed in the selected files."},
+                  {"value": "202403", "description": "March 2024 action-effective month observed in the selected files."},
+                  {"value": "202404", "description": "April 2024 action-effective month observed in the selected files."},
+                  {"value": "202405", "description": "May 2024 action-effective month observed in the selected files."},
+                  {"value": "202406", "description": "June 2024 action-effective month observed in the selected files."},
+                  {"value": "202407", "description": "July 2024 action-effective month observed in the selected files."},
+                  {"value": "202408", "description": "August 2024 action-effective month observed in the selected files."},
+                  {"value": "202409", "description": "September 2024 action-effective month observed in the selected files."},
+                  {"value": "202410", "description": "October 2024 action-effective month observed in the selected files."},
+                  {"value": "202411", "description": "November 2024 action-effective month observed in the selected files."},
+                  {"value": "202412", "description": "December 2024 action-effective month observed in the selected files."},
+                  {"value": "202501", "description": "January 2025 action-effective month observed in the selected files."},
+                  {"value": "202502", "description": "February 2025 action-effective month observed in the selected files."},
+                  {"value": "202503", "description": "March 2025 action-effective month observed in the selected files."},
+                  {"value": "202504", "description": "April 2025 action-effective month observed in the selected files."},
+                  {"value": "202505", "description": "May 2025 action-effective month observed in the selected files."},
+                  {"value": "202506", "description": "June 2025 snapshot or action-effective month."},
+                  {"value": "202507", "description": "July 2025 snapshot or action-effective month."},
+                  {"value": "202508", "description": "August 2025 snapshot or action-effective month."},
+                  {"value": "202509", "description": "September 2025 snapshot or action-effective month."},
+                  {"value": "202510", "description": "October 2025 snapshot or action-effective month."},
+                  {"value": "202511", "description": "November 2025 snapshot or action-effective month."},
+                  {"value": "202512", "description": "December 2025 snapshot or action-effective month."},
+                  {"value": "202601", "description": "January 2026 snapshot or action-effective month."},
+                  {"value": "202602", "description": "February 2026 snapshot or action-effective month."},
+                  {"value": "202603", "description": "March 2026 snapshot or action-effective month."},
+                  {"value": "202604", "description": "April 2026 snapshot or action-effective month."},
+                  {"value": "202605", "description": "May 2026 snapshot or action-effective month."}
+                ]
+              }
+            },
+            {
+              "name": "agency_code",
+              "type": "STRING",
+              "role": "tag",
+              "description": "OPM code for the high-level employing agency. Full audit observed 130 two-letter codes across the selected records.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[A-Z]{2}$",
+                "description": "A two-uppercase-letter OPM employing-agency code; the selected rows contain 130 distinct codes."
+              }
+            },
+            {
+              "name": "agency",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Source text for the high-level employing organization. Audit observed 132 code-name pairs because two codes each have a historical name variant across months.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^.+$",
+                "description": "A non-empty OPM agency description; values are source text rather than normalized names."
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "accession_category",
+              "type": "string",
+              "role": "field",
+              "description": "Text description of the personnel action that onboarded a new employee; present only on accession records.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "NEW HIRE - COMPETITIVE SERVICE APPOINTMENT", "description": "New hire under a competitive-service appointment."},
+                  {"value": "NEW HIRE - EXCEPTED SERVICE APPOINTMENT", "description": "New hire under an excepted-service appointment."},
+                  {"value": "NEW HIRE - SENIOR EXECUTIVE SERVICE (SES) APPT", "description": "New hire under a Senior Executive Service appointment."},
+                  {"value": "TRANSFER IN - INDIVIDUAL TRANSFER", "description": "An individual transfer into the reporting workforce."},
+                  {"value": "TRANSFER IN - MASS TRANSFER", "description": "A mass transfer into the reporting workforce."}
+                ]
+              }
+            },
+            {
+              "name": "accession_category_code",
+              "type": "string",
+              "role": "field",
+              "description": "OPM code for the accession personnel-action category; present only on accession records.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AA", "description": "OPM accession category AA."},
+                  {"value": "AB", "description": "OPM accession category AB."},
+                  {"value": "AC", "description": "OPM accession category AC."},
+                  {"value": "AD", "description": "OPM accession category AD."},
+                  {"value": "AE", "description": "OPM accession category AE."}
+                ]
+              }
+            },
+            {
+              "name": "age_bracket",
+              "type": "string",
+              "role": "field",
+              "description": "OPM age range for the deidentified employee record.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "LESS THAN 20", "description": "Employee age below 20 years."},
+                  {"value": "20-24", "description": "Employee age from 20 through 24 years."},
+                  {"value": "25-29", "description": "Employee age from 25 through 29 years."},
+                  {"value": "30-34", "description": "Employee age from 30 through 34 years."},
+                  {"value": "35-39", "description": "Employee age from 35 through 39 years."},
+                  {"value": "40-44", "description": "Employee age from 40 through 44 years."},
+                  {"value": "45-49", "description": "Employee age from 45 through 49 years."},
+                  {"value": "50-54", "description": "Employee age from 50 through 54 years."},
+                  {"value": "55-59", "description": "Employee age from 55 through 59 years."},
+                  {"value": "60-64", "description": "Employee age from 60 through 64 years."},
+                  {"value": "65 OR MORE", "description": "Employee age of 65 years or more."}
+                ]
+              }
+            },
+            {"name": "agency_subelement", "type": "string", "role": "field", "description": "Source text for an administrative subdivision of the high-level employing agency.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A non-empty OPM agency-subelement description."}},
+            {"name": "agency_subelement_code", "type": "string", "role": "field", "description": "OPM code for the administrative subdivision of the employing agency.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[A-Z0-9* ]+$", "description": "A source agency-subelement code retained as text, including leading zeroes where present."}},
+            {
+              "name": "annualized_adjusted_basic_pay",
+              "type": "float",
+              "role": "field",
+              "description": "Annualized sum of basic pay and applicable basic-pay supplement after any pay cap. Source REDACTED and NULL values are omitted, not converted to zero.",
+              "unit": "USD per year when the source pay basis is annual; otherwise the source still publishes an annualized adjusted amount",
+              "nullable": true,
+              "value_semantics": "A non-negative source-published annualized adjusted basic-pay amount. Across all selected rows, 13,538,525 values are numeric, 12,107,108 are REDACTED, and 118,616 are NULL.",
+              "source_range": {"minimum": 0.0, "maximum": 547285.0}
+            },
+            {"name": "appointment_type", "type": "string", "role": "field", "description": "Text description of the appointment's permanence and competitive-service status.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "One of 18 complete appointment descriptions observed in the selected OPM files, including the explicit INVALID source value."}},
+            {
+              "name": "bargaining_unit_status",
+              "type": "string",
+              "role": "field",
+              "description": "Employee eligibility and membership status for federal labor-union representation.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "ELIGIBLE_IN_BU", "description": "Eligible and in a bargaining unit."},
+                {"value": "ELIGIBLE_NOT_IN_BU", "description": "Eligible but not in a bargaining unit."},
+                {"value": "NOT_ELIGIBLE", "description": "Not eligible for bargaining-unit representation."},
+                {"value": "UNKNOWN", "description": "Source reports bargaining-unit status as unknown."}
+              ]}
+            },
+            {
+              "name": "cfo_act_agency_indicator",
+              "type": "string",
+              "role": "field",
+              "description": "Source indicator of whether the employing agency is subject to the Chief Financial Officers Act.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "CFO ACT AGENCY", "description": "Agency is subject to the CFO Act."},
+                {"value": "OTHER AGENCY", "description": "Agency is not classified as a CFO Act agency."}
+              ]}
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "role": "field",
+              "description": "Source integer value 1 on every row, intended for counting and aggregation.",
+              "unit": "records",
+              "nullable": false,
+              "value_semantics": "Summing count yields the number of deidentified source records represented by the selected rows.",
+              "source_range": {"minimum": 1, "maximum": 1}
+            },
+            {"name": "department", "type": "string", "role": "field", "description": "Source department name used for organizational classification of the employee.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A non-empty OPM department description."}},
+            {"name": "department_code", "type": "string", "role": "field", "description": "Source code for the department to which the employee belongs.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[A-Z]{2,3}$", "description": "A two- or three-uppercase-letter department code; 127 distinct codes were observed."}},
+            {
+              "name": "drp_indicator",
+              "type": "string",
+              "role": "field",
+              "description": "Whether a separation occurred under the deferred resignation program; present only on separation records.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "N", "description": "Separation was not under the deferred resignation program."},
+                {"value": "Y", "description": "Separation was under the deferred resignation program."}
+              ]}
+            },
+            {"name": "duty_station_city", "type": "string", "role": "field", "description": "City text for the employee's official worksite; source NULL and REDACTED values are retained as absent or literal source text respectively.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A source city name, REDACTED sentinel, or other non-empty published text."}},
+            {"name": "duty_station_country", "type": "string", "role": "field", "description": "Country text for the employee's official worksite; source redaction and exceptional published text are not normalized.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A source country description or redaction/exception sentinel; 168 distinct non-NULL strings were observed."}},
+            {"name": "duty_station_state", "type": "string", "role": "field", "description": "State text for the employee's official worksite when applicable.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A U.S. state description, source sentinel, or other non-empty published text."}},
+            {"name": "duty_station_state_abbreviation", "type": "string", "role": "field", "description": "Source abbreviation for the employee's duty-station state when applicable.", "nullable": true, "values": {"kind": "pattern", "pattern": "^[A-Z* ]+$", "description": "A source state abbreviation or explicit source sentinel retained without normalization."}},
+            {"name": "education_level", "type": "string", "role": "field", "description": "Detailed source description of the employee's highest accredited educational attainment.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A non-empty OPM education-level description."}},
+            {
+              "name": "education_level_bracket",
+              "type": "string",
+              "role": "field",
+              "description": "Simplified category for the employee's highest educational attainment.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "HIGH SCHOOL OR LESS", "description": "High-school-level attainment or less."},
+                {"value": "SOME COLLEGE OR ASSOCIATES DEGREE", "description": "Some college or an associate degree."},
+                {"value": "BACHELORS DEGREE", "description": "Bachelor's-degree attainment."},
+                {"value": "MASTERS OR PROFESSIONAL DEGREE", "description": "Master's or professional-degree attainment."},
+                {"value": "DOCTORATE DEGREE", "description": "Doctorate-degree attainment."},
+                {"value": "NO DATA REPORTED", "description": "No education level was reported by the source."}
+              ]}
+            },
+            {
+              "name": "flsa_category",
+              "type": "string",
+              "role": "field",
+              "description": "Federal employee status under the Fair Labor Standards Act exemption authority.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "EXEMPT EMPLOYEE", "description": "Employee classified as exempt under FLSA."},
+                {"value": "NONEXEMPT EMPLOYEE", "description": "Employee classified as nonexempt under FLSA."},
+                {"value": "NO DATA REPORTED", "description": "No FLSA category was reported."},
+                {"value": "INVALID", "description": "Source explicitly marks the category invalid."}
+              ]}
+            },
+            {"name": "grade", "type": "string", "role": "field", "description": "Source grade or analogous level within the applicable pay plan; it is text because the 228 observed values include alphanumeric bands and source sentinels.", "nullable": true, "values": {"kind": "pattern", "pattern": "^[A-Z0-9* ]+$", "description": "A numeric or alphanumeric source grade, REDACTED, or other explicit source sentinel."}},
+            {
+              "name": "length_of_service_years",
+              "type": "float",
+              "role": "field",
+              "description": "Years of creditable federal civilian, military, and other legislatively creditable service as published by OPM.",
+              "unit": "years",
+              "nullable": true,
+              "value_semantics": "A source-derived duration in years. Negative source values down to -0.6 and values up to 125.5 are retained without repair.",
+              "source_range": {"minimum": -0.6, "maximum": 125.5}
+            },
+            {
+              "name": "nsftp_indicator",
+              "type": "string",
+              "role": "field",
+              "description": "Whether the employee is non-seasonal, full-time, and permanent.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "N", "description": "Employee does not meet all NSFTP conditions."},
+                {"value": "Y", "description": "Employee is non-seasonal, full-time, and permanent."}
+              ]}
+            },
+            {
+              "name": "occupational_category",
+              "type": "string",
+              "role": "field",
+              "description": "Highest-level OPM grouping of occupational series.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "PROFESSIONAL", "description": "Professional occupational category."},
+                {"value": "ADMINISTRATIVE", "description": "Administrative occupational category."},
+                {"value": "TECHNICAL", "description": "Technical occupational category."},
+                {"value": "CLERICAL", "description": "Clerical occupational category."},
+                {"value": "OTHER WHITE COLLAR", "description": "Other white-collar occupational category."},
+                {"value": "BLUE COLLAR", "description": "Blue-collar occupational category."},
+                {"value": "NO DATA REPORTED", "description": "No occupational category was reported."},
+                {"value": "INVALID", "description": "Source explicitly marks the occupational category invalid."}
+              ]}
+            },
+            {"name": "occupational_group", "type": "string", "role": "field", "description": "Source description of a grouping of related federal occupational series.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A non-empty occupational-group description when published."}},
+            {"name": "occupational_series", "type": "string", "role": "field", "description": "Source job-series description based on position duties and qualification requirements.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A non-empty OPM occupational-series description when published."}},
+            {"name": "occupational_series_code", "type": "string", "role": "field", "description": "Source code for the employee's occupational series, retained as text to preserve leading zeroes.", "nullable": false, "values": {"kind": "pattern", "pattern": "^[A-Z0-9* ]+$", "description": "An OPM occupational-series code or explicit source sentinel."}},
+            {
+              "name": "pathways_group",
+              "type": "string",
+              "role": "field",
+              "description": "Pathways-program classification; this column exists only on accession and separation records and is frequently NULL.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "INTERN", "description": "Intern Pathways group."},
+                {"value": "PMF", "description": "Presidential Management Fellows group."},
+                {"value": "RECENT GRAD", "description": "Recent Graduates Pathways group."},
+                {"value": "STUDENT TRAINEE", "description": "Student Trainee Pathways group."}
+              ]}
+            },
+            {"name": "pay_basis", "type": "string", "role": "field", "description": "Principal time, production, or other basis used with salary rate to determine compensation.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "One of eight complete source descriptions: annual, daily, hourly, piece-work, school-year, without-compensation, no-data, or invalid."}},
+            {"name": "pay_plan", "type": "string", "role": "field", "description": "Source description of the legally or administratively established pay-rate table or system.", "nullable": true, "values": {"kind": "pattern", "pattern": "^.+$", "description": "A source pay-plan description; 178 distinct non-NULL descriptions were observed."}},
+            {"name": "personnel_action_effective_date_yyyymm", "type": "string", "role": "field", "description": "Source YYYYMM month in which an accession or separation action became effective; absent on employment snapshot records and equal to event_month when present.", "nullable": true, "values": {"kind": "pattern", "pattern": "^20[0-9]{4}$", "description": "A six-digit source action-effective year and month from 202306 through 202605."}},
+            {"name": "position_occupied", "type": "string", "role": "field", "description": "Competitive, excepted, or Senior Executive Service classification of the employee's position.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "COMPETITIVE SERVICE", "description": "Competitive Service position."},
+              {"value": "EXCEPTED SERVICE", "description": "Excepted Service position."},
+              {"value": "SES CAREER RESERVED", "description": "Senior Executive Service career-reserved position."},
+              {"value": "SES GENERAL", "description": "Senior Executive Service general position."},
+              {"value": "NO DATA REPORTED", "description": "No position classification was reported."},
+              {"value": "INVALID", "description": "Source explicitly marks the position classification invalid."}
+            ]}},
+            {
+              "name": "record_present",
+              "type": "boolean",
+              "role": "field",
+              "description": "Synthetic loader-verification marker stored on every transformed source row; it is not an OPM workforce attribute.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": true, "description": "The corresponding Parquet row was transformed and written; true is the only physical value."}
+              ]}
+            },
+            {
+              "name": "separation_category",
+              "type": "string",
+              "role": "field",
+              "description": "Text description of the personnel action that separated an employee; present only on separation records.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "OTHER SEPARATION", "description": "Other separation action."},
+                {"value": "QUIT", "description": "Employee quit."},
+                {"value": "REDUCTION IN FORCE (RIF)", "description": "Reduction-in-force separation."},
+                {"value": "RETIREMENT - EARLY OUT", "description": "Early-out retirement."},
+                {"value": "RETIREMENT - OTHER", "description": "Other retirement category."},
+                {"value": "RETIREMENT - VOLUNTARY", "description": "Voluntary retirement."},
+                {"value": "TERMINATION (EXPIRED APPT/OTHER)", "description": "Termination due to expired appointment or another termination cause."},
+                {"value": "TRANSFER OUT - INDIVIDUAL TRANSFER", "description": "Individual transfer out."},
+                {"value": "TRANSFER OUT - MASS TRANSFER", "description": "Mass transfer out."}
+              ]}
+            },
+            {
+              "name": "separation_category_code",
+              "type": "string",
+              "role": "field",
+              "description": "OPM code for the separation personnel-action category; present only on separation records.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "SA", "description": "OPM separation category SA."},
+                {"value": "SB", "description": "OPM separation category SB."},
+                {"value": "SC", "description": "OPM separation category SC."},
+                {"value": "SD", "description": "OPM separation category SD."},
+                {"value": "SE", "description": "OPM separation category SE."},
+                {"value": "SG", "description": "OPM separation category SG."},
+                {"value": "SH", "description": "OPM separation category SH."},
+                {"value": "SJ", "description": "OPM separation category SJ."},
+                {"value": "SL", "description": "OPM separation category SL."}
+              ]}
+            },
+            {"name": "snapshot_yyyymm", "type": "string", "role": "field", "description": "Source YYYYMM month of the active-workforce snapshot; present only on employment records and equal to event_month.", "nullable": true, "values": {"kind": "pattern", "pattern": "^20[0-9]{4}$", "description": "A six-digit selected snapshot year and month from 202506 through 202605."}},
+            {
+              "name": "stem_occupation",
+              "type": "string",
+              "role": "field",
+              "description": "Top-level source classification for STEM, health, or other occupations.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "STEM OCCUPATIONS", "description": "Position classified as a STEM occupation."},
+                {"value": "HEALTH OCCUPATIONS", "description": "Position classified as a health occupation."},
+                {"value": "ALL OTHER OCCUPATIONS", "description": "Position is outside the source STEM and health groups."},
+                {"value": "UNSPECIFIED", "description": "Source STEM grouping is unspecified."}
+              ]}
+            },
+            {
+              "name": "stem_occupation_type",
+              "type": "string",
+              "role": "field",
+              "description": "Detailed component of the source STEM/health occupation classification.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "SCIENCE OCCUPATIONS", "description": "Science occupation component."},
+                {"value": "TECHNOLOGY OCCUPATIONS", "description": "Technology occupation component."},
+                {"value": "ENGINEERING OCCUPATIONS", "description": "Engineering occupation component."},
+                {"value": "MATHEMATICS OCCUPATIONS", "description": "Mathematics occupation component."},
+                {"value": "HEALTH OCCUPATIONS", "description": "Health occupation component."},
+                {"value": "ALL OTHER OCCUPATIONS", "description": "Occupation outside the detailed STEM and health components."},
+                {"value": "UNSPECIFIED", "description": "Detailed source occupation component is unspecified."}
+              ]}
+            },
+            {"name": "supervisory_status", "type": "string", "role": "field", "description": "Source description of managerial, supervisory, leader, or non-supervisory responsibility assigned to the position.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "One of eight complete source supervisory-status descriptions, including no-data and invalid sentinels."}},
+            {"name": "tenure", "type": "string", "role": "field", "description": "Source reduction-in-force retention group determined from appointment type.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "One of six complete OPM tenure descriptions, including no-data and invalid sentinels."}},
+            {
+              "name": "veteran_indicator",
+              "type": "string",
+              "role": "field",
+              "description": "OPM veteran indicator derived from veteran preference, military service, reemployed-annuitant, and veteran appointment fields.",
+              "nullable": false,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "N", "description": "Source veteran indicator is no."},
+                {"value": "Y", "description": "Source veteran indicator is yes."}
+              ]}
+            },
+            {"name": "work_schedule", "type": "string", "role": "field", "description": "Source description of the time basis on which the employee is scheduled to work.", "nullable": false, "values": {"kind": "pattern", "pattern": "^.+$", "description": "One of twelve complete work-schedule descriptions, including seasonal, intermittent, phased, no-data, and invalid values."}}
+          ],
+          "series_identity": {
+            "tags": ["record_type", "dataset_month", "event_month", "agency_code", "agency"]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "U.S. Office of Personnel Management Fedscope Workforce Data raw files",
+      "uri": "https://data.opm.gov/explore-data/data/data-downloads",
+      "version": "Selected Employment, Accessions, and Separations files for 2025-06 through 2026-05; per-file versions 1 through 4 are fixed in opm_selection.json and loader.json",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {
+      "container": "influxdb2-local",
+      "org": "tsbench",
+      "bucket": "influx2_opm_employment"
+    }
+  }
+}

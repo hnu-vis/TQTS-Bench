@@ -1,0 +1,1945 @@
+{
+  "database_id": "timescale_bidmc",
+  "qa": [
+    {
+      "id": "timescale_bidmc-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What numeric monitoring records were captured after 7 minutes and 59 seconds into the recordings?",
+      "gold_query": "SELECT * FROM numerics WHERE elapsed_seconds > 479;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Can you summarize the recorded subject ages as an approximate percentile sketch with no more than 100 buckets and a maximum relative error of 1%?",
+      "gold_query": "SELECT uddsketch(100, 0.01, age) FROM subjects;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many subject recordings are included in the dataset?",
+      "gold_query": "SELECT COUNT(*) FROM subjects;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Can you summarize the recorded subject ages as a t-digest with 100 buckets for approximate percentile analysis?",
+      "gold_query": "SELECT tdigest(100, age) FROM subjects;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each subject recording, how far into the recording does the final numeric observation occur?",
+      "gold_query": "SELECT DISTINCT ON (subject_id) subject_id, elapsed_seconds FROM numerics ORDER BY subject_id, elapsed_seconds DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across all subject recordings, what is the slope of the linear trend between elapsed time and each numeric vital-sign channel over the full eight minutes?",
+      "gold_query": "SELECT channel, time_bucket(481::bigint, sample_index) AS bucket, slope(stats_agg(value, elapsed_seconds)) AS summary FROM numerics GROUP BY channel, time_bucket(481::bigint, sample_index);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each subject, what was the cumulative absolute change in monitored heart rate from one second to the next over the full recording?",
+      "gold_query": "SELECT subject_id, timevector(to_timestamp(elapsed_seconds), value) -> toolkit_experimental.sort() -> delta() -> toolkit_experimental.abs() -> sum() AS total_variation FROM numerics WHERE channel = 'HR' GROUP BY subject_id;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across all subject recordings, what is the covariance between elapsed time and each numeric vital-sign channel over the full eight minutes?",
+      "gold_query": "SELECT channel, time_bucket(481::bigint, sample_index) AS bucket, covariance(stats_agg(value, elapsed_seconds)) AS summary FROM numerics GROUP BY channel, time_bucket(481::bigint, sample_index);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across all subject recordings, what starting value does a linear fit estimate for each numeric vital-sign channel over the full eight minutes?",
+      "gold_query": "SELECT channel, time_bucket(481::bigint, sample_index) AS bucket, intercept(stats_agg(value, elapsed_seconds)) AS summary FROM numerics GROUP BY channel, time_bucket(481::bigint, sample_index);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show me the last complete heart-rate record for subject 1.",
+      "gold_query": "SELECT * FROM numerics WHERE subject_id = 1 AND channel = 'HR' ORDER BY sample_index DESC LIMIT 1;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first four minutes of subject 1's recording, what were the minute-end heart and pulse rates?",
+      "gold_query": "SELECT (sample_index/60)*60 AS minute_start,last(value,sample_index) FILTER (WHERE channel='HR') AS heart_rate,last(value,sample_index) FILTER (WHERE channel='PULSE') AS pulse_rate FROM numerics WHERE subject_id=1 AND sample_index<240 GROUP BY minute_start ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "minute_start"
+            ],
+            "field_column": "channel",
+            "value_column": "value",
+            "fields": {
+              "HR": "heart_rate",
+              "PULSE": "pulse_rate"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From minute two through minute six of subject 2's recording, what were the minute-opening respiratory rate and oxygen saturation?",
+      "gold_query": "SELECT (sample_index/60)*60 AS minute_start,first(value,sample_index) FILTER (WHERE channel='RESP') AS respiratory_rate,first(value,sample_index) FILTER (WHERE channel='SpO2') AS oxygen_saturation FROM numerics WHERE subject_id=2 AND sample_index>=120 AND sample_index<420 GROUP BY minute_start ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "minute_start"
+            ],
+            "field_column": "channel",
+            "value_column": "value",
+            "fields": {
+              "RESP": "respiratory_rate",
+              "SpO2": "oxygen_saturation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At which elapsed seconds in the first two minutes did subject 41's heart rate exceed the simultaneously recorded pulse rate?",
+      "gold_query": "SELECT h.elapsed_seconds FROM numerics h JOIN numerics p ON p.subject_id=h.subject_id AND p.sample_index=h.sample_index WHERE h.subject_id=41 AND h.channel='HR' AND p.channel='PULSE' AND h.sample_index < 120 AND h.value > p.value ORDER BY h.sample_index",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When in subject 4's recording were respiratory rate at least 18 per minute and oxygen saturation at most 93% at the same time?",
+      "gold_query": "SELECT r.elapsed_seconds FROM numerics r JOIN numerics s USING (subject_id, sample_index) WHERE r.subject_id = 4 AND r.channel = 'RESP' AND s.channel = 'SpO2' AND r.value >= 18 AND s.value <= 93 ORDER BY r.elapsed_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the cohort, how did average heart rate and pulse rate compare at each one-minute position in the recordings?",
+      "gold_query": "SELECT (sample_index/60)*60 AS minute_start,avg(value) FILTER (WHERE channel='HR') AS mean_heart_rate,avg(value) FILTER (WHERE channel='PULSE') AS mean_pulse_rate FROM numerics GROUP BY minute_start ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "minute_start"
+            ],
+            "field_column": "channel",
+            "value_column": "value",
+            "fields": {
+              "HR": "mean_heart_rate",
+              "PULSE": "mean_pulse_rate"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How does the database represent the numeric measurements, and for each vital-sign channel and elapsed minute, what fraction of its recorded samples had a non-missing value?",
+      "gold_query": "SELECT (SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'numerics' AND column_name = 'value') AS registered_value_type, channel, LEAST(sample_index / 60, 7) * 60 AS window_start_seconds, COUNT(value)::DOUBLE PRECISION / COUNT(*) AS present_fraction FROM numerics GROUP BY channel, window_start_seconds ORDER BY channel, window_start_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "registered_value_type",
+              "window_start_seconds"
+            ],
+            "field_column": "channel",
+            "value_column": "present_fraction",
+            "fields": {
+              "HR": "HR",
+              "PULSE": "PULSE",
+              "RESP": "RESP",
+              "SpO2": "SpO2"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the mean cardiac R-R interval in seconds for each subject and elapsed minute?",
+      "gold_query": "SELECT subject_id, LEAST(sample_index / 60, 7) * 60 AS window_start_seconds, AVG(60.0 / NULLIF(value, 0)) FILTER (WHERE channel = 'HR') AS mean_rr_interval_seconds FROM numerics GROUP BY subject_id, window_start_seconds ORDER BY subject_id, window_start_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For subjects 32 and 49, which one-minute intervals had mean blood oxygen saturation below 90 percent?",
+      "gold_query": "SELECT subject_id, elapsed_minute FROM (SELECT subject_id,\n       FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute,\n       AVG(value) AS mean_oxygen_saturation_percent\nFROM numerics\nWHERE subject_id IN (32, 49)\n  AND channel = 'SpO2'\n  AND value IS NOT NULL\nGROUP BY subject_id, FLOOR(elapsed_seconds / 60)\nHAVING AVG(value) < 90\nORDER BY subject_id, elapsed_minute) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "subject_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For recordings 6, 22 and 24 in the first 15,000 waveform samples, compare physical TimescaleDB chunks by source segment, returning recording identifier, distinct channel count and stored row count.",
+      "gold_query": "SELECT w.tableoid::regclass::text physical_chunk, s.data_segment, w.subject_id, COUNT(DISTINCT w.channel) channel_count, COUNT(*) stored_rows FROM waveform_samples w JOIN subjects s USING(subject_id) WHERE w.subject_id IN (6,22,24) AND w.sample_index>=0 AND w.sample_index<15000 GROUP BY w.tableoid::regclass::text,s.data_segment,w.subject_id ORDER BY w.subject_id,physical_chunk;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In TimescaleDB, where and in what numeric form are subject 4's arterial-pressure and plethysmogram waveforms stored, and how strongly are their full traces correlated?",
+      "gold_query": "SELECT (SELECT hypertable_name FROM timescaledb_information.hypertables WHERE hypertable_schema = 'public' AND hypertable_name = 'waveform_samples') AS registered_hypertable, (SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'waveform_samples' AND column_name = 'value') AS registered_value_type, CORR(a.value, p.value) AS waveform_correlation FROM waveform_samples a JOIN waveform_samples p USING (subject_id, sample_index) WHERE a.subject_id = 4 AND a.channel = 'ABP' AND p.channel = 'PLETH'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do subject 1's first four minute-end heart rates rank by their change from the preceding minute?",
+      "gold_query": "SELECT minute_start,closing_hr-lag(closing_hr) OVER (ORDER BY minute_start) AS change FROM (SELECT (sample_index/60)*60 AS minute_start,last(value,sample_index) AS closing_hr FROM numerics WHERE subject_id=1 AND channel='HR' AND sample_index<240 GROUP BY minute_start) q ORDER BY change DESC NULLS LAST,minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During subject 15's first four minutes, which 20-second intervals ended with a lower heart rate than they began?",
+      "gold_query": "WITH buckets AS ( SELECT time_bucket(20::bigint,sample_index) AS interval_start, first(value,sample_index) AS starting_rate, last(value,sample_index) AS ending_rate FROM numerics WHERE subject_id=15 AND channel='HR' AND sample_index < 240 GROUP BY 1) SELECT interval_start FROM buckets WHERE ending_rate < starting_rate ORDER BY interval_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "interval_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which minutes did subject 1's minute-end respiratory rate fall from the preceding minute?",
+      "gold_query": "SELECT minute_start FROM (SELECT minute_start,closing_value-lag(closing_value) OVER (ORDER BY minute_start) AS change FROM (SELECT (sample_index/60)*60 AS minute_start,last(value,sample_index) AS closing_value FROM numerics WHERE subject_id=1 AND channel='RESP' GROUP BY minute_start) a) b WHERE change<0 ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "minute_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During subject 1's first four minutes, which monitor series crossed upward through 91 beats per minute first, heart rate or pulse rate?",
+      "gold_query": "WITH ordered AS (SELECT channel, sample_index, value, LAG(value) OVER (PARTITION BY channel ORDER BY sample_index) AS previous_value FROM numerics WHERE subject_id = 1 AND sample_index < 240 AND channel IN ('HR','PULSE')), crossings AS (SELECT channel, MIN(sample_index) AS first_crossing FROM ordered WHERE value >= 91 AND previous_value < 91 GROUP BY channel) SELECT channel FROM crossings ORDER BY first_crossing LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among waveform types with usable values from every patient, when does each type first appear in a recording?",
+      "gold_query": "WITH common_channels AS (SELECT channel FROM waveform_samples WHERE value IS NOT NULL GROUP BY channel HAVING count(DISTINCT subject_id) = (SELECT count(*) FROM subjects)) SELECT w.channel AS waveform_type, min(w.elapsed_seconds) AS first_available_second FROM waveform_samples w JOIN common_channels c ON c.channel = w.channel WHERE w.value IS NOT NULL GROUP BY w.channel ORDER BY waveform_type",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For subject 19, which usable numeric parameter ends earliest?",
+      "gold_query": "WITH ends AS (SELECT channel, MAX(sample_index) AS last_second FROM numerics WHERE subject_id=19 AND value IS NOT NULL GROUP BY channel) SELECT channel FROM ends WHERE last_second=(SELECT MIN(last_second) FROM ends) ORDER BY channel",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which patient and elapsed minute had the highest mean heart rate across the entire collection?",
+      "gold_query": "SELECT subject_id, elapsed_minute FROM (SELECT subject_id, FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute, AVG(value) AS mean_heart_rate_bpm\nFROM numerics\nWHERE channel = 'HR' AND value IS NOT NULL\nGROUP BY subject_id, FLOOR(elapsed_seconds / 60)\nORDER BY mean_heart_rate_bpm DESC\nLIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "subject_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which one-minute position across the recordings did the respiratory-rate readings have the largest sample standard deviation?",
+      "gold_query": "WITH b AS (SELECT floor(elapsed_seconds / 60)::int * 60 AS period_start, stddev_samp(value) AS respiratory_rate_sd FROM numerics WHERE channel = 'RESP' GROUP BY floor(elapsed_seconds / 60)::int * 60) SELECT period_start FROM b WHERE respiratory_rate_sd = (SELECT MAX(respiratory_rate_sd) FROM b) ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which one-minute position has the fewest usable numeric values across the cohort?",
+      "gold_query": "SELECT elapsed_minute FROM (SELECT FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute, COUNT(value) AS usable_numeric_value_count\nFROM numerics\nGROUP BY FLOOR(elapsed_seconds / 60)\nORDER BY usable_numeric_value_count, elapsed_minute\nLIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which one-minute position spans the longest interval between its first and last numeric reading?",
+      "gold_query": "WITH minute_spans AS (\n  SELECT FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute,\n         MIN(elapsed_seconds) AS first_numeric_elapsed_seconds,\n         MAX(elapsed_seconds) AS last_numeric_elapsed_seconds,\n         MAX(elapsed_seconds) - MIN(elapsed_seconds) AS numeric_reading_span_seconds\n  FROM numerics\n  WHERE value IS NOT NULL\n  GROUP BY FLOOR(elapsed_seconds / 60)\n), targeted_result AS (SELECT *\nFROM minute_spans\nWHERE numeric_reading_span_seconds = (SELECT MAX(numeric_reading_span_seconds) FROM minute_spans)\nORDER BY elapsed_minute) SELECT elapsed_minute FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For subject 32, which elapsed minutes had a higher mean blood oxygen saturation than the preceding minute?",
+      "gold_query": "WITH buckets AS ( SELECT time_bucket(60::bigint,sample_index) AS minute_start, avg(value) AS mean_saturation FROM numerics WHERE subject_id=32 AND channel='SpO2' GROUP BY 1), changes AS ( SELECT minute_start, mean_saturation-lag(mean_saturation) OVER (ORDER BY minute_start) AS saturation_change FROM buckets) SELECT minute_start FROM changes WHERE saturation_change > 0 ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "minute_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For subject 1, how did the observed photoplethysmogram-to-heart-rate sample-count ratio in each minute compare with the ratio implied by the source sampling frequencies?",
+      "gold_query": "WITH pleth_counts AS (\n  SELECT FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute, COUNT(value) AS pleth_sample_count\n  FROM waveform_samples\n  WHERE subject_id = 1 AND channel = 'PLETH'\n  GROUP BY FLOOR(elapsed_seconds / 60)\n), heart_rate_counts AS (\n  SELECT FLOOR(elapsed_seconds / 60)::integer AS elapsed_minute, COUNT(value) AS heart_rate_sample_count\n  FROM numerics\n  WHERE subject_id = 1 AND channel = 'HR'\n  GROUP BY FLOOR(elapsed_seconds / 60)\n), targeted_result AS (SELECT p.elapsed_minute, p.pleth_sample_count, h.heart_rate_sample_count,\n       p.pleth_sample_count::numeric / NULLIF(h.heart_rate_sample_count, 0) AS observed_pleth_to_hr_ratio,\n       s.waveform_frequency_hz::numeric / s.numeric_frequency_hz AS source_implied_ratio\nFROM pleth_counts AS p\nJOIN heart_rate_counts AS h USING (elapsed_minute)\nCROSS JOIN (SELECT waveform_frequency_hz, numeric_frequency_hz FROM subjects WHERE subject_id = 1) AS s\nORDER BY p.elapsed_minute) SELECT elapsed_minute, observed_pleth_to_hr_ratio, source_implied_ratio FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "elapsed_minute"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "observed_pleth_to_hr_ratio": "observed_pleth_to_hr_ratio",
+              "source_implied_ratio": "source_implied_ratio"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From the registered waveform hypertable, how strongly did subject 1's respiratory waveform and plethysmogram correlate in each 30-second segment?",
+      "gold_query": "SELECT a.sample_index / 3750 * 30 AS window_start_seconds, CORR(a.value, p.value) AS waveform_correlation FROM waveform_samples a JOIN waveform_samples p USING (subject_id, sample_index) WHERE a.subject_id = 1 AND a.sample_index < 60000 AND a.channel = 'RESP' AND p.channel = 'PLETH' GROUP BY window_start_seconds ORDER BY window_start_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "window_start_seconds": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For recording 6’s first three minutes, compare ABP and CVP by sample count, mean, standard deviation, range and signed endpoint movement, ranked by pressure range.",
+      "gold_query": "SELECT channel,COUNT(value) sample_count,AVG(value) mean_mmhg,STDDEV_SAMP(value) stddev_mmhg,MAX(value)-MIN(value) range_mmhg,(ARRAY_AGG(value ORDER BY sample_index DESC))[1]-(ARRAY_AGG(value ORDER BY sample_index))[1] endpoint_change_mmhg FROM waveform_samples WHERE subject_id=6 AND elapsed_seconds>=0 AND elapsed_seconds<180 AND channel IN ('ABP','CVP') GROUP BY channel ORDER BY range_mmhg DESC,channel;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "range_mmhg",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For subject 1, which increased more in sample standard deviation from the first four minutes of the recording to the final four minutes: heart rate or pulse rate?",
+      "gold_query": "WITH changes AS (SELECT channel,stddev_samp(value) FILTER (WHERE sample_index>=240)-stddev_samp(value) FILTER (WHERE sample_index<240) AS variability_change FROM numerics WHERE subject_id=1 AND channel IN ('HR','PULSE') GROUP BY channel) SELECT channel FROM changes WHERE variability_change = (SELECT MAX(variability_change) FROM changes) ORDER BY channel",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which subject, 1 or 2, had the larger absolute change in mean oxygen saturation from the opening minute to the closing minute?",
+      "gold_query": "SELECT subject_id FROM (SELECT subject_id, ABS(AVG(value) FILTER (WHERE sample_index >= 420) - AVG(value) FILTER (WHERE sample_index < 60)) AS endpoint_mean_change FROM numerics WHERE subject_id IN (1,2) AND channel = 'SpO2' GROUP BY subject_id) ranked ORDER BY endpoint_mean_change DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of subject 1's heart or pulse streams first closed a minute at or above 92 bpm during the first four minutes, and when?",
+      "gold_query": "SELECT channel,(sample_index/60)*60 AS minute_start FROM numerics WHERE subject_id=1 AND channel IN ('HR','PULSE') AND sample_index<240 GROUP BY channel,minute_start HAVING last(value,sample_index)>=92 ORDER BY minute_start,channel LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "minute_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of subject 2's heart or pulse streams had the lowest minute-opening rate during minutes two through six, and when?",
+      "gold_query": "SELECT channel,minute_start FROM (SELECT channel,(sample_index/60)*60 AS minute_start,first(value,sample_index) AS opening_rate FROM numerics WHERE subject_id=2 AND channel IN ('HR','PULSE') AND sample_index>=120 AND sample_index<420 GROUP BY channel,minute_start ORDER BY opening_rate,channel,minute_start LIMIT 1) answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "minute_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which elapsed minute had the largest absolute change from the preceding minute in the cohort's average fraction of non-missing numeric values per recording, and what was that signed change?",
+      "gold_query": "WITH per_subject AS (SELECT subject_id, LEAST(sample_index / 60, 7) * 60 AS window_start_seconds, COUNT(value)::DOUBLE PRECISION / COUNT(*) AS present_fraction FROM numerics GROUP BY subject_id, window_start_seconds), cohort AS (SELECT window_start_seconds, AVG(present_fraction) AS mean_present_fraction FROM per_subject GROUP BY window_start_seconds), changes AS (SELECT window_start_seconds, mean_present_fraction - LAG(mean_present_fraction) OVER (ORDER BY window_start_seconds) AS fraction_change FROM cohort) SELECT window_start_seconds, fraction_change FROM changes WHERE ABS(fraction_change) = (SELECT MAX(ABS(fraction_change)) FROM changes) ORDER BY window_start_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During subject 21's recording, which 30-second interval had the steepest fall in mean heart rate from the preceding interval?",
+      "gold_query": "WITH buckets AS ( SELECT time_bucket(30::bigint,sample_index) AS interval_start,avg(value) AS mean_rate FROM numerics WHERE subject_id=21 AND channel='HR' GROUP BY 1), changes AS ( SELECT interval_start,mean_rate-lag(mean_rate) OVER (ORDER BY interval_start) AS rate_change FROM buckets) SELECT interval_start FROM changes WHERE rate_change<0 AND rate_change=(SELECT MIN(rate_change) FROM changes) ORDER BY interval_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "interval_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which minute of subject 1's recording had the largest absolute change from the preceding minute in the within-minute oxygen-saturation range, and what was the signed change?",
+      "gold_query": "SELECT minute_start,change FROM (SELECT minute_start,value_range-lag(value_range) OVER (ORDER BY minute_start) AS change FROM (SELECT (sample_index/60)*60 AS minute_start,max(value)-min(value) AS value_range FROM numerics WHERE subject_id=1 AND channel='SpO2' GROUP BY minute_start) a) b ORDER BY abs(change) DESC NULLS LAST,minute_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During subject 41's first four minutes, what was the signed change in heart-rate versus pulse-rate correlation whose absolute magnitude was largest between consecutive one-minute intervals?",
+      "gold_query": "WITH paired AS ( SELECT sample_index,max(value) FILTER (WHERE channel='HR') AS heart_rate, max(value) FILTER (WHERE channel='PULSE') AS pulse_rate FROM numerics WHERE subject_id=41 AND sample_index<240 GROUP BY sample_index), buckets AS ( SELECT time_bucket(60::bigint,sample_index) AS interval_start,corr(heart_rate,pulse_rate) AS rate_correlation FROM paired GROUP BY 1), changes AS ( SELECT interval_start,rate_correlation-lag(rate_correlation) OVER (ORDER BY interval_start) AS correlation_change FROM buckets) SELECT correlation_change AS largest_change FROM changes WHERE ABS(correlation_change) = (SELECT MAX(ABS(correlation_change)) FROM changes)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do subjects 1 through 5 rank by the change from their first-minute to last-minute mean respiratory rate?",
+      "gold_query": "SELECT subject_id,last(mean_rate,minute_start)-first(mean_rate,minute_start) AS endpoint_change FROM (SELECT subject_id,(sample_index/60)*60 AS minute_start,avg(value) AS mean_rate FROM numerics WHERE subject_id BETWEEN 1 AND 5 AND channel='RESP' GROUP BY subject_id,minute_start) q GROUP BY subject_id ORDER BY endpoint_change DESC,subject_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "endpoint_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For subject 4, which pair changed more in the share of same-direction minute-to-minute movements between the first three transitions, ending at minutes 1 through 3, and the last three transitions, ending at minutes 5 through 7: heart rate with pulse rate, or heart rate with respiratory rate?",
+      "gold_query": "WITH minute_means AS (SELECT LEAST(h.sample_index / 60, 7) * 60 AS window_start_seconds, AVG(h.value) AS hr, AVG(p.value) AS pulse, AVG(r.value) AS resp FROM numerics h JOIN numerics p USING (subject_id, sample_index) JOIN numerics r USING (subject_id, sample_index) WHERE h.subject_id = 4 AND h.channel = 'HR' AND p.channel = 'PULSE' AND r.channel = 'RESP' GROUP BY window_start_seconds), changes AS (SELECT window_start_seconds, hr - LAG(hr) OVER (ORDER BY window_start_seconds) AS hr_change, pulse - LAG(pulse) OVER (ORDER BY window_start_seconds) AS pulse_change, resp - LAG(resp) OVER (ORDER BY window_start_seconds) AS resp_change FROM minute_means), shifts AS (SELECT 'heart/pulse' AS relationship, ABS(AVG(CASE WHEN hr_change * pulse_change > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE window_start_seconds <= 180) - AVG(CASE WHEN hr_change * pulse_change > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE window_start_seconds >= 300)) AS agreement_shift FROM changes WHERE hr_change IS NOT NULL UNION ALL SELECT 'heart/respiration' AS relationship, ABS(AVG(CASE WHEN hr_change * resp_change > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE window_start_seconds <= 180) - AVG(CASE WHEN hr_change * resp_change > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE window_start_seconds >= 300)) AS agreement_shift FROM changes WHERE hr_change IS NOT NULL) SELECT relationship FROM shifts WHERE agreement_shift = (SELECT MAX(agreement_shift) FROM shifts) ORDER BY relationship",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the final four minutes, at which elapsed minutes did the absolute difference between the mean blood oxygen saturation of subjects 32 and 49 shrink from the preceding minute?",
+      "gold_query": "WITH buckets AS ( SELECT subject_id,LEAST(sample_index / 60, 7) * 60 AS minute_start,avg(value) AS mean_saturation FROM numerics WHERE subject_id IN (32,49) AND channel='SpO2' AND sample_index>=180 AND sample_index<=480 GROUP BY subject_id,minute_start), aligned AS ( SELECT minute_start,abs(max(mean_saturation) FILTER (WHERE subject_id=32)-max(mean_saturation) FILTER (WHERE subject_id=49)) AS saturation_gap FROM buckets GROUP BY minute_start), changes AS ( SELECT minute_start,saturation_gap-lag(saturation_gap) OVER (ORDER BY minute_start) AS gap_change FROM aligned) SELECT minute_start FROM changes WHERE minute_start>=240 AND minute_start<480 AND gap_change<0 ORDER BY minute_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For patients aged 65 or older, at which one-minute positions did the female-minus-male difference in average heart rate increase from the preceding minute?",
+      "gold_query": "WITH b AS (SELECT s.sex, floor(n.elapsed_seconds / 60)::int * 60 AS period_start, avg(n.value) AS mean_hr FROM numerics n JOIN subjects s ON s.subject_id = n.subject_id WHERE n.channel = 'HR' AND s.age >= 65 AND s.sex IN ('F', 'M') GROUP BY s.sex, floor(n.elapsed_seconds / 60)::int * 60), diffs AS (SELECT f.period_start, f.mean_hr - m.mean_hr AS female_minus_male FROM b f JOIN b m ON m.period_start = f.period_start WHERE f.sex = 'F' AND m.sex = 'M'), changes AS (SELECT period_start, female_minus_male - lag(female_minus_male) OVER (ORDER BY period_start) AS difference_change FROM diffs) SELECT period_start FROM changes WHERE difference_change > 0 ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For recording 15 from 120 through 125 elapsed seconds, compare ECG leads I, II and MCL by returning each lead’s three sample-times with the largest 25-sample trailing RMS voltage.",
+      "gold_query": "WITH r AS (SELECT channel,sample_index,elapsed_seconds,SQRT(AVG(value*value) OVER (PARTITION BY channel ORDER BY sample_index ROWS BETWEEN 24 PRECEDING AND CURRENT ROW)) rolling_rms_mv FROM waveform_samples WHERE subject_id=15 AND elapsed_seconds>=120 AND elapsed_seconds<125 AND channel IN ('I','II','MCL')), ranked AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY channel ORDER BY rolling_rms_mv DESC,elapsed_seconds) within_lead_rank FROM r) SELECT channel,elapsed_seconds FROM ranked WHERE within_lead_rank<=3 ORDER BY channel,within_lead_rank;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_seconds": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first four minutes, when was the first one-minute interval in which subjects 21 and 25 both averaged above 120 beats per minute?",
+      "gold_query": "WITH buckets AS ( SELECT subject_id,time_bucket(60::bigint,sample_index) AS minute_start,avg(value) AS mean_rate FROM numerics WHERE subject_id IN (21,25) AND channel='HR' AND sample_index<240 GROUP BY subject_id,minute_start), aligned AS ( SELECT minute_start,max(mean_rate) FILTER (WHERE subject_id=21) AS subject_21_mean, max(mean_rate) FILTER (WHERE subject_id=25) AS subject_25_mean FROM buckets GROUP BY minute_start) SELECT minute_start FROM aligned WHERE subject_21_mean>120 AND subject_25_mean>120 ORDER BY minute_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which 30-second segment of subject 1's recording had the strongest absolute correlation between the respiratory waveform and plethysmogram?",
+      "gold_query": "SELECT a.sample_index / 3750 * 30 AS window_start_seconds, ABS(CORR(a.value,p.value)) AS absolute_correlation FROM waveform_samples a JOIN waveform_samples p USING (subject_id, sample_index) WHERE a.subject_id = 1 AND a.sample_index < 60000 AND a.channel = 'RESP' AND p.channel = 'PLETH' GROUP BY window_start_seconds ORDER BY absolute_correlation DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For subject 19, which elapsed minutes had photoplethysmogram coverage but no blood-oxygen saturation samples, relative to the source-declared sampling rates?",
+      "gold_query": "WITH pleth_by_minute AS (\n  SELECT FLOOR(w.elapsed_seconds / 60)::integer AS elapsed_minute,\n         COUNT(*) AS pleth_sample_count\n  FROM waveform_samples AS w\n  WHERE w.subject_id = 19\n    AND w.channel = 'PLETH'\n    AND w.value IS NOT NULL\n  GROUP BY FLOOR(w.elapsed_seconds / 60)\n), spo2_by_minute AS (\n  SELECT FLOOR(n.elapsed_seconds / 60)::integer AS elapsed_minute,\n         COUNT(*) AS spo2_sample_count\n  FROM numerics AS n\n  WHERE n.subject_id = 19\n    AND n.channel = 'SpO2'\n    AND n.value IS NOT NULL\n  GROUP BY FLOOR(n.elapsed_seconds / 60)\n), targeted_result AS (SELECT p.elapsed_minute,\n       p.pleth_sample_count,\n       s.waveform_frequency_hz * 60 AS declared_pleth_samples_per_full_minute,\n       COALESCE(o.spo2_sample_count, 0) AS spo2_sample_count,\n       s.numeric_frequency_hz * 60 AS declared_spo2_samples_per_full_minute\nFROM pleth_by_minute AS p\nCROSS JOIN subjects AS s\nLEFT JOIN spo2_by_minute AS o ON o.elapsed_minute = p.elapsed_minute\nWHERE s.subject_id = 19\n  AND COALESCE(o.spo2_sample_count, 0) = 0\nORDER BY p.elapsed_minute) SELECT elapsed_minute FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_minute": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each MICU recording, define the relative decline as the drop in oxygen saturation from 0 to 480 seconds minus the rise in pulse rate over the same endpoints. Which patient had the largest relative decline, and when did that patient's lowest oxygen saturation occur?",
+      "gold_query": "WITH paired AS (SELECT o.subject_id, o.elapsed_seconds, o.value AS spo2, p.value AS pulse_rate FROM numerics o JOIN numerics p ON p.subject_id = o.subject_id AND p.elapsed_seconds = o.elapsed_seconds JOIN subjects s ON s.subject_id = o.subject_id WHERE o.channel = 'SpO2' AND p.channel = 'PULSE' AND s.location = 'micu'), endpoint_changes AS (SELECT subject_id, max(spo2) FILTER (WHERE elapsed_seconds = 0) - max(spo2) FILTER (WHERE elapsed_seconds = 480) - (max(pulse_rate) FILTER (WHERE elapsed_seconds = 480) - max(pulse_rate) FILTER (WHERE elapsed_seconds = 0)) AS relative_decline, MIN(spo2) AS lowest_spo2 FROM paired GROUP BY subject_id), winner AS (SELECT subject_id, lowest_spo2 FROM endpoint_changes WHERE relative_decline = (SELECT MAX(relative_decline) FROM endpoint_changes)) SELECT p.subject_id, p.elapsed_seconds FROM paired p JOIN winner w ON w.subject_id = p.subject_id WHERE p.spo2 = w.lowest_spo2 ORDER BY p.subject_id, p.elapsed_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first four minutes, when did subjects 1 and 2's heart rates move in opposite directions with the largest absolute product of their one-second changes?",
+      "gold_query": "WITH paired AS (SELECT a.sample_index, a.elapsed_seconds, a.value AS subject_1_hr, b.value AS subject_2_hr FROM numerics a JOIN numerics b ON a.sample_index = b.sample_index WHERE a.subject_id = 1 AND b.subject_id = 2 AND a.sample_index < 240 AND a.channel = 'HR' AND b.channel = 'HR'), changes AS (SELECT elapsed_seconds, subject_1_hr - LAG(subject_1_hr) OVER (ORDER BY sample_index) AS subject_1_change, subject_2_hr - LAG(subject_2_hr) OVER (ORDER BY sample_index) AS subject_2_change FROM paired) SELECT elapsed_seconds FROM changes WHERE subject_1_change * subject_2_change < 0 AND ABS(subject_1_change * subject_2_change) = (SELECT MAX(ABS(subject_1_change * subject_2_change)) FROM changes WHERE subject_1_change * subject_2_change < 0) ORDER BY elapsed_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using the clinical pulse-deficit convention of heart rate minus photoplethysmographic pulse rate, compare recordings 41 and 45 over all eight minutes; locate each recording’s largest absolute deficit and return its elapsed time, both rates and signed deficit.",
+      "gold_query": "WITH a AS (SELECT subject_id,sample_index,elapsed_seconds,AVG(value) FILTER (WHERE channel='HR') hr_bpm,AVG(value) FILTER (WHERE channel='PULSE') pulse_bpm FROM numerics WHERE subject_id IN (41,45) AND elapsed_seconds>=0 AND elapsed_seconds<=480 AND channel IN ('HR','PULSE') GROUP BY subject_id,sample_index,elapsed_seconds), d AS (SELECT *,hr_bpm-pulse_bpm pulse_deficit_bpm FROM a WHERE hr_bpm IS NOT NULL AND pulse_bpm IS NOT NULL), r AS (SELECT *,ROW_NUMBER() OVER (PARTITION BY subject_id ORDER BY ABS(pulse_deficit_bpm) DESC,elapsed_seconds) rn FROM d) SELECT subject_id,elapsed_seconds,hr_bpm,pulse_bpm,pulse_deficit_bpm FROM r WHERE rn=1 ORDER BY ABS(pulse_deficit_bpm) DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "subject_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "elapsed_seconds": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "subject_id",
+              "elapsed_seconds"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "hr_bpm": "hr_bpm",
+              "pulse_bpm": "pulse_bpm",
+              "pulse_deficit_bpm": "pulse_deficit_bpm"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which elapsed minute had the largest absolute change from the preceding minute in the population-average absolute difference between heart rate and pulse rate, and what was the signed change?",
+      "gold_query": "WITH window_gaps AS (SELECT LEAST(h.sample_index / 60, 7) * 60 AS window_start_seconds, AVG(ABS(h.value - p.value)) AS population_mean_gap FROM numerics h JOIN numerics p USING (subject_id, sample_index) WHERE h.channel = 'HR' AND p.channel = 'PULSE' GROUP BY window_start_seconds), changes AS (SELECT window_start_seconds, population_mean_gap - LAG(population_mean_gap) OVER (ORDER BY window_start_seconds) AS gap_change FROM window_gaps) SELECT window_start_seconds, gap_change FROM changes WHERE gap_change IS NOT NULL ORDER BY ABS(gap_change) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bidmc-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During subject 1's first six minutes, when did the ratio of minute-average heart rate to minute-average pulse rate change the most in absolute terms from the preceding minute, and what was the signed change?",
+      "gold_query": "SELECT minute_start,ratio_change FROM (SELECT minute_start,rate_ratio-lag(rate_ratio) OVER (ORDER BY minute_start) AS ratio_change FROM (SELECT (sample_index/60)*60 AS minute_start,avg(value) FILTER (WHERE channel='HR')/nullif(avg(value) FILTER (WHERE channel='PULSE'),0) AS rate_ratio FROM numerics WHERE subject_id=1 AND sample_index<360 GROUP BY minute_start) a) b ORDER BY abs(ratio_change) DESC NULLS LAST,minute_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "database_id": "td_energybench",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TDengine/td_energybench",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "build_input_count": 58,
+    "build_input_bytes": 1392311630,
+    "files": {"all_inventory_build_inputs": true, "format": "Parquet", "checksum_manifest": "data/metadata/selection_manifest.tsv", "checksum_algorithm": "SHA-256", "verified_count": 58, "verified_mismatches": 0}
+  },
+  "target": {"tsdb": "TDengine Community Edition", "version": "3.4.1.6", "database": "td_energybench", "container": "tdengine-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/tdengine/docker-compose.yml", "service": "tdengine-final", "container": "tdengine-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_tdengine.py", "health", "--base-url", "http://127.0.0.1:26041", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["uv", "run", "--extra", "tdengine", "python3", "scripts/import_final_tdengine.py", "load", "--package", "td_energybench", "--base-url", "http://127.0.0.1:26041", "--container", "tdengine-final", "--timeout", "600", "--column-batch", "64", "--reuse-verified"]}
+  ]
+}

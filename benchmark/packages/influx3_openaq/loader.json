@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "database_id": "influx3_openaq",
+  "source": {
+    "format": "gzip_csv",
+    "root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 3.x/influx3_openaq",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": "every non-empty file whose inventory role is build input"
+  },
+  "target": {
+    "tsdb": "InfluxDB 3 Core 3.9.3",
+    "database": "influx3_openaq",
+    "container": "influxdb3-final"
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb3/docker-compose.yml",
+      "services": ["influxdb3-final"],
+      "container": "influxdb3-final",
+      "wait_seconds": 8
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        ".venv/bin/python",
+        "scripts/import_final_influxdb3.py",
+        "--dataset", "openaq",
+        "--source-dir", "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 3.x/influx3_openaq",
+        "--database", "influx3_openaq",
+        "--audit-path", "${TQTS_STORAGE_ROOT}/audits/influx3_openaq-load-audit.json"
+      ]
+    }
+  ]
+}

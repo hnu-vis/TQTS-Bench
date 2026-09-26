@@ -1,0 +1,3137 @@
+{
+  "database_id": "influx2_darck_nilm",
+  "qa": [
+    {
+      "id": "tsdb-influx2-darck-nilm-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How would the apartment-wide active-power readings from 11:55 p.m. to midnight on September 4, 2025, look if their timestamps were moved 12 hours earlier?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-09-04T23:55:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> timeShift(duration: -12h)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the apartment's peak aggregate active power on each day from June 15 through June 19, 2025?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-20T00:00:00Z)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"apartment_power\")\n  |> filter(fn: (r) => r[\"_field\"] == \"main\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"apartment_power\")\n  |> aggregateWindow(every: 1d, fn: max, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> yield(name: \"max\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "fields": {
+              "main": "_value"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "_time"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each kettle power observation during the five minutes beginning at 6:08 p.m. on March 5, 2025, how long was the current uninterrupted run of zero-watt readings, counted in readings and including the current observation? Consider only readings within these five minutes.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T18:08:00Z, stop: 2025-03-05T18:13:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"kettle\")\n  |> stateCount(fn: (r) => r._value == 0.0, column: \"zero_power\")\n  |> map(fn: (r) => ({_time: r._time, zero_power: if r.zero_power < 0 then 0 else r.zero_power}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-004",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What were the apartment's 10 lowest aggregate active-power readings between midnight and noon on June 15, 2025, and when did they occur? Break ties by showing the earlier observation first.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-15T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> sort(columns: [\"_value\", \"_time\", \"_field\"])\n  |> limit(n: 10)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            },
+            {
+              "column": "_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 11:59:50 p.m. and midnight on September 4, 2025, how quickly was the apartment's aggregate active power increasing from one reading to the next, expressed as a non-negative daily rate?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-09-04T23:59:50Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"apartment_power\")\n  |> filter(fn: (r) => r[\"_field\"] == \"main\")\n  |> difference(initialZero: true, keepFirst: true)\n  |> cumulativeSum(columns: [\"_value\"])\n  |> derivative(unit: 1d, nonNegative: true, columns: [\"_value\"], timeColumn: \"_time\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What percentage of the apartment's aggregate active power was accounted for by lighting at each second during the ten seconds beginning at 8:00 p.m. on June 15, 2025?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T20:00:00Z, stop: 2025-06-15T20:00:10Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field =~ /^(aggr_lights|main)$/ )\n  |> pivot(rowKey:[\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({ _time: r._time, _measurement: r._measurement, _field: \"lighting_share_percent\", _value: float(v: r.aggr_lights) / float(v: r.main) * 100.0 }))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the four seconds beginning at 8:00 p.m. on June 15, 2025, how did the apartment total and each appliance, circuit, or documented aggregate with at least one positive reading rank by average active power over the full four seconds, counting non-positive readings as zero?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T20:00:00Z, stop: 2025-06-15T20:00:04Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field != \"record_present\" and r._field != \"inaccuracy\" and r._value > 0.0)\n  |> group(columns: [\"_measurement\", \"_field\"])\n  |> sum(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> map(fn: (r) => ({r with _value: r._value / 4.0}))\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-008",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full record, what was the average power left after subtracting the combined lighting, charger, and stove-plate power from apartment-wide power at each second?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"main\" or r._field == \"aggr_lights\" or r._field == \"aggr_chargers\" or r._field == \"aggr_stoveplates\"))\n  |> mean()\n  |> map(fn: (r) => ({key: \"all\", _field: r._field, _value: r._value}))\n  |> group()\n  |> pivot(rowKey: [\"key\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_value: r.main - r.aggr_lights - r.aggr_chargers - r.aggr_stoveplates}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-009",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the recorded period, what share of combined stove-plate power came from each electrical phase?",
+      "gold_query": "l1 = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"stoveplatel1\") |> group() |> mean() |> map(fn: (r) => ({key: \"stove\", l1_mean: r._value}))\nl2 = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"stoveplatel2\") |> group() |> mean() |> map(fn: (r) => ({key: \"stove\", l2_mean: r._value}))\naggregate = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_stoveplates\") |> group() |> mean() |> map(fn: (r) => ({key: \"stove\", aggregate_mean: r._value}))\nphases = join(tables: {l1: l1, l2: l2}, on: [\"key\"])\njoin(tables: {phases: phases, aggregate: aggregate}, on: [\"key\"])\n  |> map(fn: (r) => ({l1_share: 100.0 * r.l1_mean / r.aggregate_mean, l2_share: 100.0 * r.l2_mean / r.aggregate_mean}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "stoveplatel1": "l1_share",
+              "stoveplatel2": "l2_share"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-010",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the largest one-second increase in whole-home active power?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-011",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full recording, at which three times did metering inaccuracy have its largest absolute changes from the immediately preceding reading, and by how many watts did it rise or fall at each time?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with change_magnitude: if r._value < 0.0 then -r._value else r._value})) |> sort(columns: [\"change_magnitude\"], desc: true) |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-012",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full record, what were the three largest changes in the direction of metering inaccuracy, measured by the absolute change in a direction score of 1 for a rise, -1 for a fall, and 0 for no change between consecutive readings?",
+      "gold_query": "from(bucket:\"influx2_darck_nilm\") |> range(start:0) |> filter(fn:(r)=>r._measurement==\"apartment_power\" and r._field==\"inaccuracy\") |> difference() |> map(fn:(r)=>({r with _value:if r._value>0.0 then 1.0 else if r._value<0.0 then -1.0 else 0.0})) |> difference() |> map(fn:(r)=>({r with _value:if r._value<0.0 then -r._value else r._value})) |> top(n:3,columns:[\"_value\"]) |> drop(columns:[\"_time\"])\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did kettle power change from the immediately preceding reading?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"kettle\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0.0) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On May 31, 2025, when did air-mattress pump power switch from rising to falling or from falling to rising, compared with its previous nonzero power change and ignoring unchanged readings?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)\n  |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1 else -1}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On May 31, 2025, when did a nonzero change in air-mattress pump power differ in size or sign from the previous nonzero change, and what was the newer change minus the previous change in watts?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From April 24 through April 26, 2025, how did the kettle and microwave compare in average active power while in use during each calendar quarter-hour, averaging only each appliance's positive readings and omitting quarter-hours when it had none?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-04-24T00:00:00Z, stop: 2025-04-27T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"kettle\" or r._field == \"microwave\") and r._value > 0.0)\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 15m, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"_field\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "fields": {
+              "kettle": "kettle",
+              "microwave": "microwave"
+            },
+            "missing_fields": "null",
+            "row_keys": [
+              "_time"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did Sherlock's computer and monitor compare in average active power while drawing more than zero watts during one-hour periods starting every 15 minutes and overlapping August 22, 2025? Use only positive readings from that day for each period.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-08-22T00:00:00Z, stop: 2025-08-23T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"sherlockpc\" or r._field == \"sherlockmonitor\") and r._value > 0.0)\n  |> group(columns: [\"_field\"])\n  |> window(every: 15m, period: 1h)\n  |> mean()\n  |> map(fn: (r) => ({_time: r._stop, _field: r._field, _value: r._value}))\n  |> keep(columns: [\"_time\", \"_field\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "fields": {
+              "sherlockmonitor": "sherlockmonitor",
+              "sherlockpc": "sherlockpc"
+            },
+            "missing_fields": "null",
+            "row_keys": [
+              "_time"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did the main-meter reading jump or fall by more than 1,000 watts on May 29?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-29T00:00:00Z, stop: 2025-05-30T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 1000.0 or r._value < -1000.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 6 p.m. and midnight on May 31, 2025, what was the change in mains power and in combined lighting power, taking each load's last reading before midnight minus its first reading at or after 6 p.m.?",
+      "gold_query": "mains = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group() |> first()\n  |> map(fn: (r) => ({key: \"mains\", first_value: r._value}))\n\nmains_last = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group() |> last()\n  |> map(fn: (r) => ({key: \"mains\", last_value: r._value}))\n\nlights = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\")\n  |> group() |> first()\n  |> map(fn: (r) => ({key: \"lights\", first_value: r._value}))\n\nlights_last = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\")\n  |> group() |> last()\n  |> map(fn: (r) => ({key: \"lights\", last_value: r._value}))\n\nmains_change = join(tables: {first: mains, last: mains_last}, on: [\"key\"])\n  |> map(fn: (r) => ({key: r.key, _value: r.last_value - r.first_value}))\n\nlights_change = join(tables: {first: lights, last: lights_last}, on: [\"key\"])\n  |> map(fn: (r) => ({key: r.key, _value: r.last_value - r.first_value}))\n\nunion(tables: [mains_change, lights_change])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": [
+            {
+              "drop_columns": [
+                "_start",
+                "_stop",
+                "_measurement"
+              ],
+              "field_columns": [
+                "key"
+              ],
+              "fields": {
+                "lights": "lights",
+                "mains": "mains"
+              },
+              "missing_fields": "preserve",
+              "row_keys": [],
+              "type": "tabular",
+              "unknown_fields": "preserve",
+              "value_columns": {
+                "_value": "{field}"
+              }
+            },
+            {
+              "drop_columns": [
+                "_start",
+                "_stop",
+                "_measurement"
+              ],
+              "field_columns": [
+                "_field"
+              ],
+              "fields": {
+                "aggr_lights": "lights",
+                "main": "mains"
+              },
+              "missing_fields": "preserve",
+              "row_keys": [],
+              "type": "tabular",
+              "unknown_fields": "preserve",
+              "value_columns": {
+                "_value": "{field}"
+              }
+            }
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-020",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "In each calendar month across the recording, how many distinct recorded channels were available, including appliance and circuit power, derived aggregate loads, metering inaccuracy, and the technical record-presence marker?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nguard = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-05T00:31:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> limit(n: 0)\n\nw0 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-03-05T00:30:00Z, stop: 2025-04-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-03-01T00:00:00Z\"), _value: int(v: r._value)}))\nw1 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-04-01T00:00:00Z, stop: 2025-05-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-04-01T00:00:00Z\"), _value: int(v: r._value)}))\nw2 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-05-01T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-05-01T00:00:00Z\"), _value: int(v: r._value)}))\nw3 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-06-01T00:00:00Z, stop: 2025-07-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-06-01T00:00:00Z\"), _value: int(v: r._value)}))\nw4 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-07-01T00:00:00Z, stop: 2025-08-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-07-01T00:00:00Z\"), _value: int(v: r._value)}))\nw5 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-08-01T00:00:00Z, stop: 2025-09-01T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-08-01T00:00:00Z\"), _value: int(v: r._value)}))\nw6 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-09-01T00:00:00Z, stop: 2025-09-05T00:00:00Z)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: time(v: \"2025-09-01T00:00:00Z\"), _value: int(v: r._value)}))\n\nunion(tables: [w0, w1, w2, w3, w4, w5, w6])\n  |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How many distinct watt-valued channels, including metering inaccuracy, and technical record-presence channels were available in each of these periods in 2025: March 5 at 12:30 a.m. through May 5, May 6 through July 6, and July 7 through September 4?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nguard = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-05T00:31:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> limit(n: 0)\n\nrole0 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-03-05T00:30:00Z, stop: 2025-05-06T00:00:00Z)\n  |> map(fn: (r) => ({_time: time(v: \"2025-03-05T00:30:00Z\"), role: if r._value == \"record_present\" then \"technical presence marker\" else \"power reading\", _value: 1}))\n  |> group(columns: [\"_time\", \"role\"])\n  |> sum(column: \"_value\")\nrole1 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-05-06T00:00:00Z, stop: 2025-07-07T00:00:00Z)\n  |> map(fn: (r) => ({_time: time(v: \"2025-05-06T00:00:00Z\"), role: if r._value == \"record_present\" then \"technical presence marker\" else \"power reading\", _value: 1}))\n  |> group(columns: [\"_time\", \"role\"])\n  |> sum(column: \"_value\")\nrole2 = schema.fieldKeys(bucket: \"influx2_darck_nilm\", predicate: (r) => r._measurement == \"apartment_power\", start: 2025-07-07T00:00:00Z, stop: 2025-09-05T00:00:00Z)\n  |> map(fn: (r) => ({_time: time(v: \"2025-07-07T00:00:00Z\"), role: if r._value == \"record_present\" then \"technical presence marker\" else \"power reading\", _value: 1}))\n  |> group(columns: [\"_time\", \"role\"])\n  |> sum(column: \"_value\")\n\nunion(tables: [role0, role1, role2])\n  |> group()\n  |> sort(columns: [\"_time\", \"role\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "role"
+            ],
+            "fields": {
+              "power reading": "power_reading",
+              "technical presence marker": "technical_presence_marker"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "_time"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-022",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the recording, what was the largest drop between consecutive daily mean mains loads?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: false)\n  |> limit(n: 1)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each positive air-mattress pump reading after the first on May 31, 2025, what was its power minus the day's first positive pump reading, using the source-corrected readings?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\" and (r._value > 0.0))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> cumulativeSum(columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-024",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which five discoverable power-series names come last alphabetically, and when did each first appear?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\")\n  |> group(columns: [\"_field\"]) |> first()\n  |> keep(columns: [\"_time\", \"_field\"])\n  |> group() |> sort(columns: [\"_field\"], desc: true) |> limit(n: 5)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 5:30 and 6:30 p.m. on March 5, how did five-minute mean whole-apartment, washing-machine, and stove-plate demand compare?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T17:30:00Z, stop: 2025-03-05T18:30:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"washingmachine\", \"aggr_stoveplates\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 5m, fn: mean, createEmpty: false) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> keep(columns: [\"_time\", \"main\", \"washingmachine\", \"aggr_stoveplates\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "main": "main",
+              "washingmachine": "washingmachine",
+              "aggr_stoveplates": "aggr_stoveplates"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first hour of June 15, 2025, at which seconds had the apartment's cumulative mains energy since midnight reached at least 0.02 kilowatt-hours?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-15T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group() |> sort(columns: [\"_time\"])\n  |> cumulativeSum()\n  |> map(fn: (r) => ({r with _value: r._value / 3600000.0}))\n  |> filter(fn: (r) => r._value >= 0.02)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 10:00 and 10:30 p.m. on March 5, when did kettle power change, and what was the absolute size of each change?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T22:00:00Z, stop: 2025-03-05T22:30:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"kettle\") |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0.0) |> map(fn: (r) => ({_time: r._time, signed_change: r._value, change_magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> keep(columns: [\"_time\", \"change_magnitude\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "By what percentage did the NILM aggregate-to-submeter error, after the source's 30-watt metering offset, change from the start to the end of May 31?",
+      "gold_query": "first_value = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group() |> first() |> map(fn: (r) => ({key: \"all\", first: r._value}))\n\nlast_value = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group() |> last() |> map(fn: (r) => ({key: \"all\", last: r._value}))\n\njoin(tables: {first_value: first_value, last_value: last_value}, on: [\"key\"])\n  |> map(fn: (r) => ({r with _value: 100.0 * (r.last - r.first) / r.first}))\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did the five highest whole-apartment readings above 2,000 watts occur on May 29?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-29T00:00:00Z, stop: 2025-05-30T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\" and r._value > 2000.0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the largest rise between consecutive five-minute mean mains loads during the evening of May 31?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During May 31, when did the 15-minute mean metering inaccuracy change by more than 3 watts from the previous interval?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 3.0 or r._value < -3.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the five sharpest second-to-second drops in Sherlock's computer load occur on August 22?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-08-22T00:00:00Z, stop: 2025-08-23T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"sherlockpc\")\n  |> difference(nonNegative: false)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On June 1, 2025, when did washing-machine power first stop rising from one second to the next, with a rise immediately followed by an unchanged or lower reading?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"washingmachine\")\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1 else 0}))\n  |> difference(nonNegative: false) |> filter(fn: (r) => r._value == -1)\n  |> group() |> sort(columns: [\"_time\"]) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did router power change for the final time on March 5?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"router\") |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0.0) |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full recording, which Thursday-to-Wednesday week had the highest average metering inaccuracy, using the available readings for weeks only partly covered by the data?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\") |> group() |> aggregateWindow(every: 1w, fn: mean, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which day occupied the median position when daily mean aggregate-to-submeter inaccuracy was ranked over the recording?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> group()\n  |> quantile(q: 0.5, method: \"exact_selector\")\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-037",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which hour contained the greatest variety of distinct combined-lighting power readings?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\")\n  |> window(every: 1h)\n  |> distinct(column: \"_value\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, _value: r._value}))\n  |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among the refrigerator, oven, vacuum, washing machine, and kettle, which had the highest peak hourly mean load over the recording?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"stoveovenl3\" or r._field == \"vacuum\" or r._field == \"washingmachine\" or r._field == \"kettle\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-039",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How do the three appliance-group loads rank by variability in their daily mean power across the recording?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"aggr_chargers\" or r._field == \"aggr_lights\" or r._field == \"aggr_stoveplates\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> stddev()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Thursday-to-Wednesday week across the recording, which pair among the refrigerator, washing machine, and vacuum cleaner had the smallest absolute difference in weekly mean active power, and how many watts apart were their means? Use the available readings for partial weeks.",
+      "gold_query": "import \"math\"\nfridge = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"fridge\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"fridge_mean\"})\nwasher = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"washingmachine\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"washer_mean\"})\nvacuum = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"vacuum\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"vacuum_mean\"})\nfridge_washer = join(tables: {fridge: fridge, washer: washer}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, pair: \"refrigerator and washing machine\", _value: math.abs(x: r.fridge_mean - r.washer_mean)}))\nfridge_vacuum = join(tables: {fridge: fridge, vacuum: vacuum}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, pair: \"refrigerator and vacuum cleaner\", _value: math.abs(x: r.fridge_mean - r.vacuum_mean)}))\nwasher_vacuum = join(tables: {washer: washer, vacuum: vacuum}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, pair: \"washing machine and vacuum cleaner\", _value: math.abs(x: r.washer_mean - r.vacuum_mean)}))\nunion(tables: [fridge_washer, fridge_vacuum, washer_vacuum]) |> group(columns: [\"_time\"]) |> sort(columns: [\"_value\"]) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 1, 2025, in which half-hour intervals was the sample standard deviation of apartment-wide active power at least 50 watts higher than in the immediately preceding half-hour?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> aggregateWindow(every: 30m, fn: stddev, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value >= 50.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 5 and 7 p.m. on March 5, how did aggregate lighting's share of one-minute mean whole-apartment demand change?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T17:00:00Z, stop: 2025-03-05T19:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"aggr_lights\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1m, fn: mean, createEmpty: false) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({_time: r._time, lighting_share_pct: 100.0 * r.aggr_lights / r.main})) |> difference(columns: [\"lighting_share_pct\"], nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On May 31, which ten-minute interval had the second-highest average air-mattress pump power?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\") |> group() |> aggregateWindow(every: 10m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 15, which hour had the largest share of seconds with mains power above 500 watts?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> map(fn: (r) => ({r with _value: if r._value > 500.0 then 1.0 else 0.0}))\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> map(fn: (r) => ({r with _value: 100.0 * r._value}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On May 31, which hour had the widest gap between median and 95th-percentile vacuum-cleaner power?",
+      "gold_query": "median = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"vacuum\")\n  |> window(every: 1h) |> quantile(q: 0.5, method: \"exact_selector\") |> map(fn: (r) => ({_time: r._start, median_power: r._value}))\nupper = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"vacuum\")\n  |> window(every: 1h) |> quantile(q: 0.95, method: \"exact_selector\") |> map(fn: (r) => ({_time: r._start, upper_power: r._value}))\njoin(tables: {median: median, upper: upper}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, median_power: r.median_power, upper_power: r.upper_power, _value: r.upper_power - r.median_power}))\n  |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On May 31, 2025, which of the following appliances exceeded 10 watts during the greatest number of ten-minute intervals: refrigerator, vacuum cleaner, lower stove plates on phase L1, oven, washing machine, or kettle? Count a ten-minute interval if at least one reading within that interval exceeded 10 watts.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"vacuum\" or r._field == \"stoveplatel1\" or r._field == \"stoveovenl3\" or r._field == \"washingmachine\" or r._field == \"kettle\"))\n  |> map(fn: (r) => ({r with _value: if r._value > 10.0 then 1 else 0}))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 10m, fn: max, createEmpty: false)\n  |> filter(fn: (r) => r._value == 1)\n  |> count(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 5:30 and 6:30 p.m. on March 5, 2025, how did the washing machine and stove plates rank by their highest share of apartment-wide demand in any five-minute interval, defining each share as the appliance's mean power divided by the apartment's mean power in that interval?",
+      "gold_query": "m = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T17:30:00Z, stop: 2025-03-05T18:30:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"washingmachine\", \"aggr_stoveplates\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 5m, fn: mean, createEmpty: false) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\nshares = m |> map(fn: (r) => ({_time: r._time, washing_share: 100.0 * r.washingmachine / r.main, stove_share: 100.0 * r.aggr_stoveplates / r.main}))\nwashing = shares |> map(fn: (r) => ({_time: r._time, device: \"washing machine\", share_pct: r.washing_share})) |> max(column: \"share_pct\")\nstove = shares |> map(fn: (r) => ({_time: r._time, device: \"stove plates\", share_pct: r.stove_share})) |> max(column: \"share_pct\")\nunion(tables: [washing, stove]) |> sort(columns: [\"share_pct\"], desc: true)\n  |> keep(columns: [\"device\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which changed more in absolute terms from its first to last reading on August 22, Sherlock's computer or monitor?",
+      "gold_query": "base = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-08-22T00:00:00Z, stop: 2025-08-23T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"sherlockpc\" or r._field == \"sherlockmonitor\"))\n  |> keep(columns: [\"_time\", \"_field\", \"_value\"])\nstarts = base |> group(columns: [\"_field\"]) |> first() |> rename(columns: {_value: \"first_value\"})\nends = base |> group(columns: [\"_field\"]) |> last() |> rename(columns: {_value: \"last_value\"})\njoin(tables: {starts: starts, ends: ends}, on: [\"_field\"])\n  |> map(fn: (r) => ({_field: r._field, _value: if r.last_value >= r.first_value then r.last_value - r.first_value else r.first_value - r.last_value}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "fields": {
+              "sherlockmonitor": "sherlockmonitor",
+              "sherlockpc": "sherlockpc"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On May 31, 2025, which five of the following had the greatest difference in mean active power between the evening (6 p.m. to midnight) and the morning (6 a.m. to noon): refrigerator, vacuum cleaner, lower stove plates on phase L1, oven, washing machine, kettle, microwave, or combined lighting?",
+      "gold_query": "early = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T06:00:00Z, stop: 2025-05-31T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"vacuum\" or r._field == \"stoveplatel1\" or r._field == \"stoveovenl3\" or r._field == \"washingmachine\" or r._field == \"kettle\" or r._field == \"microwave\" or r._field == \"aggr_lights\"))\n  |> group(columns: [\"_field\"])\n  |> mean()\n  |> rename(columns: {_value: \"early\"})\n  |> keep(columns: [\"_field\", \"early\"])\n\nlate = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"vacuum\" or r._field == \"stoveplatel1\" or r._field == \"stoveovenl3\" or r._field == \"washingmachine\" or r._field == \"kettle\" or r._field == \"microwave\" or r._field == \"aggr_lights\"))\n  |> group(columns: [\"_field\"])\n  |> mean()\n  |> rename(columns: {_value: \"late\"})\n  |> keep(columns: [\"_field\", \"late\"])\n\njoin(tables: {early: early, late: late}, on: [\"_field\"])\n  |> map(fn: (r) => ({_field: r._field, _value: if r.late >= r.early then r.late - r.early else r.early - r.late}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which selected high-power appliance had the sharpest shift toward an increasing five-minute mean load trend on May 31?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"vacuum\" or r._field == \"stoveplatel1\" or r._field == \"stoveovenl3\" or r._field == \"washingmachine\" or r._field == \"kettle\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> difference(nonNegative: false)\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 10 and 11 p.m. on March 5, did the kettle or microwave have the larger rise between consecutive one-minute last readings?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T22:00:00Z, stop: 2025-03-05T23:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"kettle\", \"microwave\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1m, fn: last, createEmpty: false) |> difference(nonNegative: false) |> max() |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 1, when was the first hour whose last washing-machine reading exceeded the last refrigerator reading?",
+      "gold_query": "washer = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"washingmachine\") |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"washer_last\"})\nfridge = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"fridge\") |> aggregateWindow(every: 1h, fn: last, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"fridge_last\"})\njoin(tables: {washer: washer, fridge: fridge}, on: [\"_time\"])\n  |> filter(fn: (r) => r.washer_last > r.fridge_last) |> sort(columns: [\"_time\"]) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-053",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the largest day-over-day change in daily apartment load factor, using the power-industry definition?",
+      "gold_query": "import \"math\"\n\nmeans = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"mean_power\"})\npeaks = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> aggregateWindow(every: 1d, fn: max, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"peak_power\"})\njoin(tables: {means: means, peaks: peaks}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.mean_power / r.peak_power})) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, change: r._value, magnitude: math.abs(x: r._value)})) |> sort(columns: [\"magnitude\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"magnitude\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From June 9 through June 15, 2025, taking each day's mean minus the previous day's mean within this period, which five of the refrigerator, vacuum cleaner, oven, washing machine, kettle, microwave, and combined lighting had the highest sample standard deviation of day-to-day changes in mean active power?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-09T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"vacuum\" or r._field == \"stoveovenl3\" or r._field == \"washingmachine\" or r._field == \"kettle\" or r._field == \"microwave\" or r._field == \"aggr_lights\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> stddev()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 6 p.m. and midnight on May 31, 2025, which of the combined charger, lighting, and stove-plate loads had the largest absolute change in its share of mains power between consecutive five-minute intervals? Define each share as the group's mean power divided by mean mains power, and measure the change in percentage points.",
+      "gold_query": "mains = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"mains\"})\n\ngroups = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T18:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"aggr_chargers\" or r._field == \"aggr_lights\" or r._field == \"aggr_stoveplates\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n\njoin(tables: {groups: groups, mains: mains}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: 100.0 * r._value / r.mains}))\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 5:30 and 6:30 p.m. on March 5, which of whole-apartment, washing-machine, and stove-plate power had the largest absolute change between consecutive five-minute means?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T17:30:00Z, stop: 2025-03-05T18:30:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"washingmachine\", \"aggr_stoveplates\"]))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with change_magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> max(column: \"change_magnitude\")\n  |> group()\n  |> sort(columns: [\"change_magnitude\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 31, when did five-minute mean mains power and metering inaccuracy move in opposite directions from the previous interval?",
+      "gold_query": "mains = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"mains_change\"})\n\nerror = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group()\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"error_change\"})\n\njoin(tables: {mains: mains, error: error}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: r.mains_change * r.error_change}))\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From March 5 through March 15, 2025, on which days did the number of distinct watt-valued channels with at least one positive reading differ from the preceding day, and by how many? Include metering inaccuracy and derived aggregate loads, and use only readings within this period.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field != \"record_present\" and r._value > 0.0) |> window(every: 1d) |> group(columns: [\"_start\", \"_stop\"]) |> distinct(column: \"_field\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> map(fn: (r) => ({_time: r._start, _value: r._value})) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On the opening day, when did the hourly count of imported logical records change from the preceding hour?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"record_present\" and r._value == true)\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From August 9 through August 15, 2025, how did each resident's daily count of active devices change from the preceding day within this period? Consider Sherlock's charger, laptop, monitor, desktop computer, server, and TV, and Watson's charger, laptop, iPad charger, monitor, piano, and record player. Count a device as active if it had at least one positive power reading that day.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-08-09T00:00:00Z, stop: 2025-08-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"sherlockcharger\" or r._field == \"sherlocklaptop\" or r._field == \"sherlockmonitor\" or r._field == \"sherlockpc\" or r._field == \"sherlockserver\" or r._field == \"sherlocktv\" or r._field == \"watsoncharger\" or r._field == \"watsonlaptop\" or r._field == \"watsonipadcharger\" or r._field == \"watsonmonitor\" or r._field == \"watsonpiano\" or r._field == \"watsonvinylplayer\") and r._value > 0.0)\n  |> map(fn: (r) => ({r with resident: if r._field =~ /^sherlock/ then \"Sherlock\" else \"Watson\"}))\n  |> group(columns: [\"resident\"])\n  |> window(every: 1d)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, resident: r.resident, _value: r._value}))\n  |> group(columns: [\"resident\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "field_columns": [
+              "resident"
+            ],
+            "fields": {
+              "Sherlock": "Sherlock",
+              "Watson": "Watson"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "_time"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "_value": "{field}"
+            }
+          }
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did daily logical-record counts in the final week differ from the corresponding weekdays one week earlier?",
+      "gold_query": "current = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-08-29T00:00:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"record_present\") |> aggregateWindow(every: 1d, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"current_records\"})\nprior = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-08-22T00:00:00Z, stop: 2025-08-29T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"record_present\") |> aggregateWindow(every: 1d, fn: count, createEmpty: false, timeSrc: \"_start\") |> timeShift(duration: 7d) |> rename(columns: {_value: \"prior_records\"})\njoin(tables: {current: current, prior: prior}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, current_records: r.current_records, prior_records: r.prior_records, _value: r.current_records - r.prior_records}))\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When were the five hours on May 29 with the largest absolute difference between whole-apartment load and the combined lighting, charger, and stove-plate aggregates?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-29T00:00:00Z, stop: 2025-05-30T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"main\" or r._field == \"aggr_lights\" or r._field == \"aggr_chargers\" or r._field == \"aggr_stoveplates\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_time: r._time, _value: r.main - r.aggr_lights - r.aggr_chargers - r.aggr_stoveplates}))\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At what time on June 15 were hourly mean mains power and combined lighting jointly strongest by their product?",
+      "gold_query": "left = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"left\"})\n\nright = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"right\"})\n\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: r.left * r.right}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of June, which day had the largest absolute difference between total refrigerator and washing-machine power?",
+      "gold_query": "import \"math\"\nfridge = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"fridge\") |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"fridge_total\"})\nwasher = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"washingmachine\") |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"washer_total\"})\njoin(tables: {fridge: fridge, washer: washer}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, fridge_total: r.fridge_total, washer_total: r.washer_total, _value: math.abs(x: r.fridge_total - r.washer_total)})) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On the opening day, which hours had identical sample counts across all discoverable series?",
+      "gold_query": "counts = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\") |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1h, fn: count, createEmpty: false, timeSrc: \"_start\")\nlows = counts |> group(columns: [\"_time\"]) |> min()\nhighs = counts |> group(columns: [\"_time\"]) |> max()\njoin(tables: {lows: lows, highs: highs}, on: [\"_time\"]) |> filter(fn: (r) => r._value_lows == r._value_highs)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-066",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which recorded channels for whole-apartment and refrigerator power were available on March 5, 2025, and in which ten-minute intervals between 8 and 9 p.m. did mean whole-apartment power exceed 100 watts while mean refrigerator power exceeded 20 watts in the same interval?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nschema.measurementFieldKeys(bucket: \"influx2_darck_nilm\", measurement: \"apartment_power\", start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => contains(value: r._value, set: [\"main\", \"fridge\"])) |> sort(columns: [\"_value\"]) |> yield(name: \"power_fields\")\nfrom(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T20:00:00Z, stop: 2025-03-05T21:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"fridge\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 10m, fn: mean, createEmpty: false) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.main > 100.0 and r.fridge > 20.0) |> keep(columns: [\"_time\"]) |> yield(name: \"qualified_windows\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "__result__"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which recorded channels for kettle and microwave power were available on March 5, 2025, and in which one-minute intervals between 10 and 11 p.m. did at least one of these appliances have mean active power above zero?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nschema.measurementFieldKeys(bucket: \"influx2_darck_nilm\", measurement: \"apartment_power\", start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => contains(value: r._value, set: [\"kettle\", \"microwave\"])) |> sort(columns: [\"_value\"]) |> yield(name: \"appliance_fields\")\nfrom(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T22:00:00Z, stop: 2025-03-05T23:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"kettle\", \"microwave\"])) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1m, fn: mean, createEmpty: false) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.kettle > 0.0 or r.microwave > 0.0) |> keep(columns: [\"_time\"]) |> yield(name: \"active_windows\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "__result__"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 31, when did the hourly energy share of the source-corrected air-mattress pump exceed one percent of whole-home energy?",
+      "gold_query": "pump = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\") |> group() |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"pump_energy\"})\nmain = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> group() |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"main_energy\"})\njoin(tables: {pump: pump, main: main}, on: [\"_time\"]) |> filter(fn: (r) => r.main_energy > 0.0) |> map(fn: (r) => ({_time: r._time, energy_share: 100.0 * r.pump_energy / r.main_energy})) |> filter(fn: (r) => r.energy_share > 1.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-069",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 31, during which five-minute intervals did NILM submeter coverage fall below 96%, after accounting for the source’s 30-watt metering offset?",
+      "gold_query": "base = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field != \"record_present\" and r._field != \"inaccuracy\" and r._field != \"aggr_lights\" and r._field != \"aggr_chargers\" and r._field != \"aggr_stoveplates\")\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false, timeSrc: \"_start\")\nmains = base |> filter(fn: (r) => r._field == \"main\") |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"mains\"}) |> group()\nsubmeters = base |> filter(fn: (r) => r._field != \"main\") |> group(columns: [\"_time\"]) |> sum() |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"submeters\"}) |> group()\njoin(tables: {mains: mains, submeters: submeters}, on: [\"_time\"])\n  |> filter(fn: (r) => r.mains > 0.0 and 100.0 * (r.submeters + 30.0) / r.mains < 96.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From June 1 through June 7, 2025, on which days was the combined lighting load factor at least ten percentage points higher than the apartment load factor, where each load factor is defined as the ratio of the corresponding daily mean active power to its daily peak active power?",
+      "gold_query": "main_mean = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"main_mean\"})\nmain_peak = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> aggregateWindow(every: 1d, fn: max, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"main_peak\"})\nlight_mean = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"light_mean\"})\nlight_peak = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"aggr_lights\") |> aggregateWindow(every: 1d, fn: max, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"light_peak\"})\nmain = join(tables: {mean: main_mean, peak: main_peak}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, main_load_factor: r.main_mean / r.main_peak}))\nlights = join(tables: {mean: light_mean, peak: light_peak}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, light_load_factor: r.light_mean / r.light_peak}))\njoin(tables: {main: main, lights: lights}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, main_load_factor: r.main_load_factor, light_load_factor: r.light_load_factor, difference: r.light_load_factor - r.main_load_factor})) |> filter(fn: (r) => r.difference >= 0.10)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did Sherlock's computer and monitor make their five strongest second-to-second moves in opposite directions on August 22?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-08-22T00:00:00Z, stop: 2025-08-23T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"sherlockpc\" or r._field == \"sherlockmonitor\"))\n  |> group(columns: [\"_field\"])\n  |> difference(nonNegative: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => r.sherlockpc * r.sherlockmonitor < 0.0)\n  |> map(fn: (r) => ({_time: r._time, _value: (if r.sherlockpc < 0.0 then -r.sherlockpc else r.sherlockpc) + (if r.sherlockmonitor < 0.0 then -r.sherlockmonitor else r.sherlockmonitor)}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among the refrigerator, oven, lower stove plates on phase L1, combined lighting, Sherlock's desktop computer, and combined chargers, which five first reached at least 0.01 kilowatt-hours of cumulative energy since midnight on June 15, 2025, and at what times?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"fridge\" or r._field == \"stoveovenl3\" or r._field == \"stoveplatel1\" or r._field == \"aggr_lights\" or r._field == \"sherlockpc\" or r._field == \"aggr_chargers\"))\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> cumulativeSum()\n  |> map(fn: (r) => ({r with _value: r._value / 3600000.0}))\n  |> filter(fn: (r) => r._value >= 0.01)\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 5)\n  |> keep(columns: [\"_field\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-073",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 5:30 and 6:30 p.m. on March 5, when did the gap between whole-apartment power and combined washing-machine plus stove-plate power change most?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T17:30:00Z, stop: 2025-03-05T18:30:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and contains(value: r._field, set: [\"main\", \"washingmachine\", \"aggr_stoveplates\"])) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({_time: r._time, power_gap: r.main - r.washingmachine - r.aggr_stoveplates})) |> difference(columns: [\"power_gap\"], nonNegative: false) |> map(fn: (r) => ({_time: r._time, signed_change: r.power_gap, change_magnitude: if r.power_gap < 0.0 then -r.power_gap else r.power_gap})) |> sort(columns: [\"change_magnitude\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which recorded channels for whole-apartment power and offset-adjusted absolute aggregate-to-submeter error were available on March 5, 2025, and when did whole-apartment power have its largest absolute change from the preceding second that day?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nschema.measurementFieldKeys(bucket: \"influx2_darck_nilm\", measurement: \"apartment_power\", start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => contains(value: r._value, set: [\"main\", \"inaccuracy\"])) |> sort(columns: [\"_value\"]) |> yield(name: \"meter_fields\")\nfrom(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-03-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, signed_change: r._value, change_magnitude: if r._value < 0.0 then -r._value else r._value})) |> sort(columns: [\"change_magnitude\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\"]) |> yield(name: \"largest_change\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "__result__"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-075",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the recording, which Thursday-to-Wednesday week had the largest absolute change from the preceding week in the Pearson correlation between hourly mean apartment-wide and refrigerator power, and what was the signed change in the correlation coefficient? Use the available hourly means for partial weeks.",
+      "gold_query": "import \"math\"\nmain = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"main\") |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"main_mean\"})\nfridge = from(bucket: \"influx2_darck_nilm\") |> range(start: 2025-03-05T00:30:00Z, stop: 2025-09-05T00:00:00Z) |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"fridge\") |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"fridge_mean\"})\njoin(tables: {main: main, fridge: fridge}, on: [\"_time\"])\n  |> window(every: 1w)\n  |> covariance(columns: [\"main_mean\", \"fridge_mean\"], pearsonr: true)\n  |> map(fn: (r) => ({_time: r._start, _value: r._value}))\n  |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, change: r._value, magnitude: math.abs(x: r._value)})) |> sort(columns: [\"magnitude\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"change\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From March 20 through June 21, 2025, among days when both the washing machine and stove plates had positive power readings, which five had the largest absolute change from the previous such day in washing-machine active seconds minus stove-plate active seconds? Count a second as active when its power reading was above zero.",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-03-20T00:00:00Z, stop: 2025-06-22T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"washingmachine\" or r._field == \"aggr_stoveplates\") and r._value > 0.0)\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.washingmachine and exists r.aggr_stoveplates)\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: float(v: r.washingmachine - r.aggr_stoveplates)}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On June 15, 2025, which hours had an absolute change of more than 20 watts from the preceding hour in the hourly imbalance among the two stove-plate phases and the oven phase, where imbalance is the range of their mean active powers, ranked from largest to smallest?",
+      "gold_query": "from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-15T00:00:00Z, stop: 2025-06-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and (r._field == \"stoveplatel1\" or r._field == \"stoveplatel2\" or r._field == \"stoveovenl3\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value:\n      (if r.stoveplatel1 >= r.stoveplatel2 and r.stoveplatel1 >= r.stoveovenl3 then r.stoveplatel1 else if r.stoveplatel2 >= r.stoveovenl3 then r.stoveplatel2 else r.stoveovenl3)\n      - (if r.stoveplatel1 <= r.stoveplatel2 and r.stoveplatel1 <= r.stoveovenl3 then r.stoveplatel1 else if r.stoveplatel2 <= r.stoveovenl3 then r.stoveplatel2 else r.stoveovenl3)}))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> filter(fn: (r) => r._value > 20.0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-078",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From June 1 through June 7, 2025, on which day did the refrigerator-minus-washing-machine difference in the percentage of seconds with positive power decrease most from the preceding day, and what was the signed change in percentage points?",
+      "gold_query": "fridge = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"fridge\")\n  |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1.0 else 0.0}))\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"fridge_share\"})\nwasher = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"washingmachine\")\n  |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1.0 else 0.0}))\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"washer_share\"})\njoin(tables: {fridge: fridge, washer: washer}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: 100.0 * (r.fridge_share - r.washer_share)}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> sort(columns: [\"_value\"]) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-darck-nilm-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On May 31, 2025, when did the air-mattress pump’s share of offset-adjusted aggregate-to-submeter error, measured as 100 times its source-corrected mean power relative to the mean error, change most in absolute percentage points from the preceding minute with positive mean error?",
+      "gold_query": "pump = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"airmattress\")\n  |> group()\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"pump\"})\n\nerror = from(bucket: \"influx2_darck_nilm\")\n  |> range(start: 2025-05-31T00:00:00Z, stop: 2025-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"apartment_power\" and r._field == \"inaccuracy\")\n  |> group()\n  |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"error\"})\n\njoin(tables: {pump: pump, error: error}, on: [\"_time\"])\n  |> filter(fn: (r) => r.error > 0.0)\n  |> map(fn: (r) => ({r with _value: 100.0 * r.pump / r.error}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

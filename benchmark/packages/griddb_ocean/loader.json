@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "database_id": "griddb_ocean",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/GridDB/griddb_ocean",
+    "inventory": "metadata/staging_inventory.tsv",
+    "build_input_count": 1,
+    "build_input_bytes": 52872856,
+    "checksum_manifest": "data/staging_build_inputs.sha256",
+    "checksum_manifest_sha256": "881c9d58d29a7213f348958353de66263022fc1c50bc4b6070f9e4ca32b725c0"
+  },
+  "target": {
+    "tsdb": "GridDB Community Edition",
+    "version": "5.6.0",
+    "database": "public",
+    "namespace": ["griddb_ocean_casts", "griddb_ocean_bottles"],
+    "container": "griddb-final"
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/griddb/docker-compose.yml", "service": "griddb-final", "container": "griddb-final", "wait_seconds": 3},
+    {"type": "docker_exec", "container": "griddb-final", "command": ["gs_stat", "-u", "admin/admin"], "retries": 30, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_griddb.py", "--db", "griddb_ocean"]}
+  ]
+}

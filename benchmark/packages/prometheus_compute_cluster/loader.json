@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_compute_cluster",
+  "source": {
+    "format": "prometheus_long_csv_gzip",
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_compute_cluster",
+    "inventory": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_compute_cluster/metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "expected_file_count": 57},
+    "files": [
+      {"path_pattern": "data/selected/**/*.csv.gz", "role": "build input", "inventory_is_authoritative": true, "expected_file_count": 57, "expected_bytes": 1540447194}
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "version": "2.54.1",
+    "image_digest": "sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+    "container": "prometheus-compute-cluster",
+    "data_path": "runtime/prometheus/data/prom_compute_cluster"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/prepare_final_prometheus.py",
+        "--dataset", "prometheus_compute_cluster",
+        "--source-root", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_compute_cluster",
+        "--inventory", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_compute_cluster/metadata/staging_inventory.tsv",
+        "--output", "benchmark/packages/prometheus_compute_cluster/data/blocks",
+        "--work-dir", "benchmark/packages/prometheus_compute_cluster/data/work",
+        "--stats-out", "benchmark/packages/prometheus_compute_cluster/data/stats.json"
+      ]
+    },
+    {"type": "docker_container_remove", "container": "prometheus-compute-cluster", "wait_seconds": 1},
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prom_compute_cluster",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prom_compute_cluster",
+      "delete": true,
+      "exclude": ["lock", "wal", "queries.active"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-compute-cluster",
+      "container": "prometheus-compute-cluster",
+      "wait_seconds": 12
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/verify_prometheus_import.py",
+        "--base-url", "http://127.0.0.1:29101",
+        "--dataset", "prometheus_compute_cluster",
+        "--stats", "benchmark/packages/prometheus_compute_cluster/data/stats.json"
+      ]
+    }
+  ]
+}

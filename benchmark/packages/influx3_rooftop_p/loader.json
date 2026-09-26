@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "database_id": "influx3_rooftop_p",
+  "source": {
+    "format": "influx_line_protocol",
+    "files": [
+      {
+        "path": "data/pv_environment.lp",
+        "role": "seed_data",
+        "derived_from": "dt1_solar_and_meteorological_measurement.csv"
+      },
+      {
+        "path": "data/pv_inverter_1.lp",
+        "role": "seed_data",
+        "derived_from": "dt2_electrical_production_inverter_1_with_faults.csv"
+      },
+      {
+        "path": "data/pv_inverter_2.lp",
+        "role": "seed_data",
+        "derived_from": "dt3_electrical_production_inverter_2.csv"
+      },
+      {
+        "path": "data/pv_environment_chunks",
+        "role": "write_chunks"
+      },
+      {
+        "path": "data/pv_inverter_1_chunks",
+        "role": "write_chunks"
+      },
+      {
+        "path": "data/pv_inverter_2_chunks",
+        "role": "write_chunks"
+      }
+    ],
+    "source_reference": "${TQTS_DATA_ROOT}/0719_InfluxDB2_data/7828879_rooftop_pv"
+  },
+  "target": {
+    "tsdb": "InfluxDB 3 Core",
+    "database": "rooftop_pv",
+    "container": "influxdb3-local"
+  },
+  "secrets": {
+    "influxdb3_token": {
+      "kind": "json_file",
+      "path": "runtime/influxdb3/explorer/config/config.json",
+      "key": "DEFAULT_API_TOKEN"
+    }
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/convert_rooftop_pv.py",
+        "--source-dir",
+        "${TQTS_DATA_ROOT}/0719_InfluxDB2_data/7828879_rooftop_pv",
+        "--output-dir",
+        "${TQTS_STORAGE_ROOT}/benchmark/packages/influxdb3_rooftop_pv/data"
+      ],
+      "retries": 0
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb3/docker-compose.yml",
+      "service": "influxdb3-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb3-local",
+      "command": [
+        "influxdb3",
+        "create",
+        "database",
+        "rooftop_pv",
+        "--token",
+        "{influxdb3_token}"
+      ],
+      "allow_failure": true,
+      "redact": [
+        "influxdb3_token"
+      ]
+    },
+    {
+      "type": "docker_exec",
+      "user": "root",
+      "container": "influxdb3-local",
+      "command": [
+        "sh",
+        "-c",
+        "rm -rf /tmp/pv_environment_chunks /tmp/pv_inverter_1_chunks /tmp/pv_inverter_2_chunks"
+      ]
+    },
+    {
+      "type": "docker_cp",
+      "source": "data/pv_environment_chunks",
+      "target": "influxdb3-local:/tmp/pv_environment_chunks"
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb3-local",
+      "command": [
+        "sh",
+        "-c",
+        "set -eu; for file in /tmp/pv_environment_chunks/chunk-*.lp; do influxdb3 write --database rooftop_pv --token \"$1\" --file \"$file\" --precision nanosecond; done",
+        "write-rooftop-chunks",
+        "{influxdb3_token}"
+      ],
+      "redact": [
+        "influxdb3_token"
+      ]
+    },
+    {
+      "type": "docker_exec",
+      "user": "root",
+      "container": "influxdb3-local",
+      "command": [
+        "rm",
+        "-rf",
+        "/tmp/pv_environment_chunks"
+      ]
+    },
+    {
+      "type": "docker_cp",
+      "source": "data/pv_inverter_1_chunks",
+      "target": "influxdb3-local:/tmp/pv_inverter_1_chunks"
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb3-local",
+      "command": [
+        "sh",
+        "-c",
+        "set -eu; for file in /tmp/pv_inverter_1_chunks/chunk-*.lp; do influxdb3 write --database rooftop_pv --token \"$1\" --file \"$file\" --precision nanosecond; done",
+        "write-rooftop-chunks",
+        "{influxdb3_token}"
+      ],
+      "redact": [
+        "influxdb3_token"
+      ]
+    },
+    {
+      "type": "docker_exec",
+      "user": "root",
+      "container": "influxdb3-local",
+      "command": [
+        "rm",
+        "-rf",
+        "/tmp/pv_inverter_1_chunks"
+      ]
+    },
+    {
+      "type": "docker_cp",
+      "source": "data/pv_inverter_2_chunks",
+      "target": "influxdb3-local:/tmp/pv_inverter_2_chunks"
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb3-local",
+      "command": [
+        "sh",
+        "-c",
+        "set -eu; for file in /tmp/pv_inverter_2_chunks/chunk-*.lp; do influxdb3 write --database rooftop_pv --token \"$1\" --file \"$file\" --precision nanosecond; done",
+        "write-rooftop-chunks",
+        "{influxdb3_token}"
+      ],
+      "redact": [
+        "influxdb3_token"
+      ]
+    },
+    {
+      "type": "docker_exec",
+      "user": "root",
+      "container": "influxdb3-local",
+      "command": [
+        "rm",
+        "-rf",
+        "/tmp/pv_inverter_2_chunks"
+      ]
+    }
+  ]
+}

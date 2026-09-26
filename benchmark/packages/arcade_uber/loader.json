@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "database_id": "arcade_uber",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/ArcadeDB/arcade_uber",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/UberTrips.zip",
+        "role": "build input; complete ArcadeDB native database",
+        "bytes": 7093520,
+        "sha256": "6c09b74ada3518d9c930297a518b71b3185ea280d73023c94d74f0052e5e1fe5",
+        "md5": "02aa1d0b67d1e10f7f944a9f8aabacfa"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "ArcadeDB",
+    "version": "26.4.2",
+    "database": "arcade_uber",
+    "container": "arcadedb-final"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_arcadedb.py", "credentials"]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/fetch_docker_oci.py",
+        "--repository",
+        "arcadedata/arcadedb",
+        "--tag",
+        "26.4.2",
+        "--manifest-reference",
+        "sha256:ede39d8736ab0e7da50157e28120b1825eef039703ea7417e26986903f60afdb",
+        "--expected-manifest-digest",
+        "sha256:ede39d8736ab0e7da50157e28120b1825eef039703ea7417e26986903f60afdb",
+        "--proxy",
+        "http://127.0.0.1:17890",
+        "--output",
+        "${TQTS_STORAGE_ROOT}/runtime/arcadedb/images/arcadedata-arcadedb-26.4.2-ede39d8736ab.oci.tar"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "docker",
+        "load",
+        "--input",
+        "${TQTS_STORAGE_ROOT}/runtime/arcadedb/images/arcadedata-arcadedb-26.4.2-ede39d8736ab.oci.tar"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "docker",
+        "tag",
+        "arcadedata/arcadedb:26.4.2",
+        "ts-t2sbench/arcadedb:26.4.2-ede39d8736ab"
+      ]
+    },
+    {
+      "type": "docker_container_remove",
+      "container": "arcadedb-final",
+      "wait_seconds": 1
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_arcadedb.py", "prepare"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/arcadedb/docker-compose.yml",
+      "service": "arcadedb-final",
+      "container": "arcadedb-final",
+      "wait_seconds": 3
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_arcadedb.py",
+        "health",
+        "--base-url",
+        "http://127.0.0.1:24900",
+        "--timeout",
+        "10"
+      ],
+      "retries": 30,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_arcadedb.py",
+        "verify",
+        "--base-url",
+        "http://127.0.0.1:24900",
+        "--timeout",
+        "180"
+      ]
+    }
+  ]
+}

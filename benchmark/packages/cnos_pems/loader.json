@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "database_id": "cnos_pems",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CnosDB/cnos_pems",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "files": [
+      {"path": "data/raw/California-data-set.zip", "role": "build input; complete PeMS 4/8/12-week cumulative matrices", "bytes": 635052284, "sha256": "7f844841973d1b36b73d5f0a70061bf57257d007ca7c48d67b997743622b7d5f"}
+    ]
+  },
+  "transformation": {
+    "mode": "streaming full-matrix validation and deterministic Zstandard Parquet normalization",
+    "mapping": "Stable one-based row number -> sensor_00001..sensor_11160; column 0 -> 2018-01-01T00:00:00Z and +5 minutes per column; speed stays DOUBLE.",
+    "deduplication": "Every 4w row must exactly equal the 12w prefix of length 8064 and every 8w row its prefix of length 16128. Only the complete 12w row is materialized, preserving every unique fact without duplicating the cumulative prefixes.",
+    "missing_values": "No NaN, infinity, or missing sentinel occurs in the audited matrices; any non-finite value or width/prefix mismatch blocks the load.",
+    "output": "${TQTS_STORAGE_ROOT}/benchmark/packages/cnos_pems/data/import.tmp/part-*.parquet (one bounded part at a time)",
+    "persisted_intermediate": false,
+    "cleanup": "Each checksummed Parquet part is imported and removed before the next part is created; successful live-load reuse is based on the source fingerprint plus live database verification.",
+    "git_tracked": false
+  },
+  "target": {"tsdb": "CnosDB Community", "version": "2.4.3.4-community-1", "database": "cnos_pems", "table": "pems_speed", "container": "cnosdb-final"},
+  "steps": [
+    {"type": "local_exec", "command": ["python3", "scripts/check_docker_network_safety.py", "--compose", "runtime/cnosdb/docker-compose.yml", "--protect-ip", "192.168.71.165", "--check-active"]},
+    {"type": "docker_compose_up", "compose": "runtime/cnosdb/docker-compose.yml", "service": "cnosdb-final", "container": "cnosdb-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cnosdb.py", "health", "--base-url", "http://127.0.0.1:28902", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["uv", "run", "--extra", "cnosdb", "python", "scripts/import_final_cnosdb.py", "load", "--package", "cnos_pems", "--base-url", "http://127.0.0.1:28902", "--timeout", "21600", "--reuse-verified"]}
+  ]
+}

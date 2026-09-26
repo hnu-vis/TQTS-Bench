@@ -1,0 +1,508 @@
+{
+  "package": {
+    "id": "influx3_openaq",
+    "domain": "Environment",
+    "schema_model": "measurement",
+    "query_language": "InfluxDB 3 SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "OpenAQ air-quality observations on InfluxDB 3",
+      "description": "OpenAQ pollutant measurements from ten selected monitoring locations in Europe, North America and India, with source location, sensor, coordinate, unit and benchmark-derived quality metadata preserved.",
+      "engine": {
+        "name": "influxdb_3",
+        "version": "3.9.3"
+      },
+      "query_language": "InfluxDB 3 SQL: Query the `air_quality` measurement as a SQL table using the physical `time` TIMESTAMP column. Use explicit half-open time predicates (`time >= ... AND time < ...`) so InfluxDB 3 Core can prune Parquet files; equality or unbounded predicates may exceed the Core file-scan limit.",
+      "time": {
+        "current_time": "2026-07-30T05:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2015-09-14T04:00:00Z",
+            "end": "2026-07-30T05:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "database",
+          "name": "influx3_openaq",
+          "description": "InfluxDB 3 database containing the selected OpenAQ archive measurements and their preserved quality state."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "air_quality",
+          "description": "Each row is one OpenAQ pollutant measurement from a sensor at a monitoring location; rows carrying one of the three preserved special source values have no physical `value` field and are identified by `valid` and `quality_code`.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "UTC-normalized form of the source `datetime`. OpenAQ timestamps mark the end of the reported measurement interval; the original explicit timezone offset is applied during import.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "location_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "OpenAQ numeric location identifier stored physically as a string tag. A location can retain the same ID while its archived station name changes.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "100",
+                    "description": "OpenAQ location for `Badhoevedorp-Sloterweg-100`, with CO, NO, NO2, PM10 and PM2.5 sensor series in µg/m³."
+                  },
+                  {
+                    "value": "101",
+                    "description": "OpenAQ location for `Amsterdam-Hoogtij-101`, with NO, NO2, SO2, PM10 and PM2.5 sensor series in µg/m³."
+                  },
+                  {
+                    "value": "102",
+                    "description": "OpenAQ location for `Amsterdam-Einsteinweg-102`, with CO, NO, NO2, PM10 and PM2.5 sensor series in µg/m³."
+                  },
+                  {
+                    "value": "500",
+                    "description": "OpenAQ location whose archived names are `French Town - Beckwi-500` and `Frenchtown-500`, with a PM2.5 series in µg/m³."
+                  },
+                  {
+                    "value": "1000",
+                    "description": "OpenAQ location for `Presque Isle Riversi-1000`, with PM10 and PM2.5 sensor series in µg/m³."
+                  },
+                  {
+                    "value": "1500",
+                    "description": "OpenAQ location for `Beaumont C2/C112-1500`, with an ozone sensor series in ppm."
+                  },
+                  {
+                    "value": "2000",
+                    "description": "OpenAQ location for `Sandcut-2000`, with an ozone sensor series in ppm; the archive contains two historical coordinate pairs for this ID."
+                  },
+                  {
+                    "value": "2178",
+                    "description": "OpenAQ location for `Del Norte-2178`, with CO, NO, NO2, NOx, O3 and SO2 series in ppm plus PM10 and PM2.5 series in µg/m³."
+                  },
+                  {
+                    "value": "3000",
+                    "description": "OpenAQ location represented by the historical names `MK0040A-3000`, `NET-MK005A-3000` and `Veles 2 Gradinka-3000`, with seven pollutant series in µg/m³."
+                  },
+                  {
+                    "value": "8118",
+                    "description": "OpenAQ New Delhi location represented by `New Delhi-8118` and `US Diplomatic Post: New Delhi-8118`, with a PM2.5 series in µg/m³."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sensor_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "OpenAQ sensor identifier, transformed from the source column `sensors_id` and stored physically as a string. Each sensor in this selection reports one pollutant/unit combination at one location ID.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "162",
+                    "description": "OpenAQ sensor at location 100 reporting carbon monoxide in µg/m³."
+                  },
+                  {
+                    "value": "163",
+                    "description": "OpenAQ sensor at location 101 reporting sulfur dioxide in µg/m³."
+                  },
+                  {
+                    "value": "166",
+                    "description": "OpenAQ sensor at location 102 reporting carbon monoxide in µg/m³."
+                  },
+                  {
+                    "value": "859",
+                    "description": "OpenAQ sensor at location 500 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "1802",
+                    "description": "OpenAQ sensor at location 1000 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "1803",
+                    "description": "OpenAQ sensor at location 1000 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "2650",
+                    "description": "OpenAQ sensor at location 1500 reporting ozone in ppm."
+                  },
+                  {
+                    "value": "3550",
+                    "description": "OpenAQ sensor at location 2000 reporting ozone in ppm."
+                  },
+                  {
+                    "value": "3916",
+                    "description": "OpenAQ sensor at location 2178 reporting nitrogen dioxide in ppm."
+                  },
+                  {
+                    "value": "3917",
+                    "description": "OpenAQ sensor at location 2178 reporting ozone in ppm."
+                  },
+                  {
+                    "value": "3918",
+                    "description": "OpenAQ sensor at location 2178 reporting sulfur dioxide in ppm."
+                  },
+                  {
+                    "value": "3919",
+                    "description": "OpenAQ sensor at location 2178 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "3920",
+                    "description": "OpenAQ sensor at location 2178 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "4112",
+                    "description": "OpenAQ sensor at location 101 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "4147",
+                    "description": "OpenAQ sensor at location 100 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "4187",
+                    "description": "OpenAQ sensor at location 101 reporting nitrogen dioxide in µg/m³."
+                  },
+                  {
+                    "value": "4215",
+                    "description": "OpenAQ sensor at location 102 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "4231",
+                    "description": "OpenAQ sensor at location 100 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "4237",
+                    "description": "OpenAQ sensor at location 100 reporting nitrogen dioxide in µg/m³."
+                  },
+                  {
+                    "value": "4369",
+                    "description": "OpenAQ sensor at location 102 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "4370",
+                    "description": "OpenAQ sensor at location 102 reporting nitrogen dioxide in µg/m³."
+                  },
+                  {
+                    "value": "4687",
+                    "description": "OpenAQ sensor at location 101 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "6370",
+                    "description": "OpenAQ sensor at location 3000 reporting sulfur dioxide in µg/m³."
+                  },
+                  {
+                    "value": "6372",
+                    "description": "OpenAQ sensor at location 3000 reporting PM10 in µg/m³."
+                  },
+                  {
+                    "value": "6373",
+                    "description": "OpenAQ sensor at location 3000 reporting ozone in µg/m³."
+                  },
+                  {
+                    "value": "7382",
+                    "description": "OpenAQ sensor at location 3000 reporting carbon monoxide in µg/m³."
+                  },
+                  {
+                    "value": "11033",
+                    "description": "OpenAQ sensor at location 3000 reporting nitrogen dioxide in µg/m³."
+                  },
+                  {
+                    "value": "23534",
+                    "description": "OpenAQ sensor at location 8118 reporting PM2.5 in µg/m³."
+                  },
+                  {
+                    "value": "25227",
+                    "description": "OpenAQ sensor at location 2178 reporting carbon monoxide in ppm."
+                  },
+                  {
+                    "value": "4272103",
+                    "description": "OpenAQ sensor at location 2178 reporting nitrogen oxides in ppm."
+                  },
+                  {
+                    "value": "4272226",
+                    "description": "OpenAQ sensor at location 2178 reporting nitric oxide in ppm."
+                  },
+                  {
+                    "value": "4274346",
+                    "description": "OpenAQ sensor at location 3000 reporting nitric oxide in µg/m³."
+                  },
+                  {
+                    "value": "4275786",
+                    "description": "OpenAQ sensor at location 100 reporting nitric oxide in µg/m³."
+                  },
+                  {
+                    "value": "4275834",
+                    "description": "OpenAQ sensor at location 101 reporting nitric oxide in µg/m³."
+                  },
+                  {
+                    "value": "4276086",
+                    "description": "OpenAQ sensor at location 102 reporting nitric oxide in µg/m³."
+                  },
+                  {
+                    "value": "6402033",
+                    "description": "OpenAQ sensor at location 3000 reporting PM2.5 in µg/m³."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "location",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Historical station-name string supplied in the OpenAQ archive. The name can change while `location_id` remains stable.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Amsterdam-Einsteinweg-102",
+                    "description": "Historical OpenAQ station name associated with location ID 102."
+                  },
+                  {
+                    "value": "Amsterdam-Hoogtij-101",
+                    "description": "Historical OpenAQ station name associated with location ID 101."
+                  },
+                  {
+                    "value": "Badhoevedorp-Sloterweg-100",
+                    "description": "Historical OpenAQ station name associated with location ID 100."
+                  },
+                  {
+                    "value": "Beaumont C2/C112-1500",
+                    "description": "Historical OpenAQ station name associated with location ID 1500."
+                  },
+                  {
+                    "value": "Del Norte-2178",
+                    "description": "Historical OpenAQ station name associated with location ID 2178."
+                  },
+                  {
+                    "value": "French Town - Beckwi-500",
+                    "description": "Earlier archived OpenAQ station name associated with location ID 500."
+                  },
+                  {
+                    "value": "Frenchtown-500",
+                    "description": "Later archived OpenAQ station name associated with location ID 500."
+                  },
+                  {
+                    "value": "MK0040A-3000",
+                    "description": "One historical OpenAQ station name associated with location ID 3000."
+                  },
+                  {
+                    "value": "NET-MK005A-3000",
+                    "description": "One historical OpenAQ station name associated with location ID 3000."
+                  },
+                  {
+                    "value": "New Delhi-8118",
+                    "description": "One historical OpenAQ station name associated with location ID 8118."
+                  },
+                  {
+                    "value": "Presque Isle Riversi-1000",
+                    "description": "Historical OpenAQ station name associated with location ID 1000."
+                  },
+                  {
+                    "value": "Sandcut-2000",
+                    "description": "Historical OpenAQ station name associated with location ID 2000."
+                  },
+                  {
+                    "value": "US Diplomatic Post: New Delhi-8118",
+                    "description": "One historical OpenAQ station name associated with location ID 8118."
+                  },
+                  {
+                    "value": "Veles 2 Gradinka-3000",
+                    "description": "One historical OpenAQ station name associated with location ID 3000."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "parameter",
+              "type": "STRING",
+              "role": "tag",
+              "description": "OpenAQ pollutant parameter measured by the sensor. The physical `units` tag determines the unit for each row.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "pm10",
+                    "description": "Mass concentration of particulate matter less than 10 micrometers in diameter."
+                  },
+                  {
+                    "value": "pm25",
+                    "description": "Mass concentration of particulate matter less than 2.5 micrometers in diameter."
+                  },
+                  {
+                    "value": "no2",
+                    "description": "Nitrogen dioxide concentration."
+                  },
+                  {
+                    "value": "co",
+                    "description": "Carbon monoxide concentration."
+                  },
+                  {
+                    "value": "no",
+                    "description": "Nitric oxide concentration."
+                  },
+                  {
+                    "value": "so2",
+                    "description": "Sulfur dioxide concentration."
+                  },
+                  {
+                    "value": "o3",
+                    "description": "Ozone concentration."
+                  },
+                  {
+                    "value": "nox",
+                    "description": "Nitrogen oxides concentration reported by the source sensor."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "units",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Physical concentration unit supplied for the source measurement. Values in different units must not be combined without an explicit conversion.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "µg/m³",
+                    "description": "Micrograms of pollutant per cubic meter of air, used for mass concentration."
+                  },
+                  {
+                    "value": "ppm",
+                    "description": "Parts per million, used for volumetric concentration."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "quality_code",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Benchmark-import quality state derived from the source `value`: ordinary source values are `valid`; exact source values -999, -996 and -995 are preserved as separate sentinel states with the physical `value` omitted.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "valid",
+                    "description": "The source value is not -999, -996 or -995 and is stored in the physical `value` field."
+                  },
+                  {
+                    "value": "sentinel_-999",
+                    "description": "The source row contained exactly -999; the importer preserves the row but omits the `value` field. The archive provides no single cross-provider reason code for this sentinel."
+                  },
+                  {
+                    "value": "sentinel_-996",
+                    "description": "The source row contained exactly -996; the importer preserves the row but omits the `value` field. The archive provides no single cross-provider reason code for this sentinel."
+                  },
+                  {
+                    "value": "sentinel_-995",
+                    "description": "The source row contained exactly -995; the importer preserves the row but omits the `value` field. The archive provides no single cross-provider reason code for this sentinel."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "value",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Pollutant measurement value supplied by OpenAQ for rows whose `quality_code` is `valid`; interpret it using the row's `parameter` and `units` tags. The field is NULL on preserved sentinel rows.",
+              "nullable": true,
+              "value_semantics": "Aggregate only compatible parameter/unit groups and normally filter `valid = true`; sentinel rows are retained for quality accounting, not as numeric concentrations."
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source latitude of the monitoring sensor in decimal degrees using EPSG:4326, with the OpenAQ-declared physical range -90 to 90.",
+              "unit": "degrees_north",
+              "nullable": true,
+              "value_semantics": "Coordinate values may vary historically for a stable location ID and should be read from the observation row."
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Source longitude of the monitoring sensor in decimal degrees using EPSG:4326, with the OpenAQ-declared physical range -180 to 180.",
+              "unit": "degrees_east",
+              "nullable": true,
+              "value_semantics": "Coordinate values may vary historically for a stable location ID and should be read from the observation row."
+            },
+            {
+              "name": "valid",
+              "type": "BOOLEAN",
+              "role": "field",
+              "description": "Benchmark-derived flag indicating whether the source value is stored as a usable numeric measurement rather than one of the three preserved sentinel codes.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The source value was -999, -996 or -995; the row is retained and the physical `value` field is NULL."
+                  },
+                  {
+                    "value": true,
+                    "description": "The source value was not one of the three recognized sentinels and is stored in the physical `value` field."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "location_id",
+              "sensor_id",
+              "location",
+              "parameter",
+              "units",
+              "quality_code"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "OpenAQ Open Data on AWS measurement archive",
+      "uri": "https://openaq-data-archive.s3.amazonaws.com/",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "influxdb3_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:18182",
+      "endpoint": "/api/v3/query_sql",
+      "database": "influx3_openaq"
+    }
+  }
+}

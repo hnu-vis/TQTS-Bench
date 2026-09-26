@@ -1,0 +1,2277 @@
+{
+  "database_id": "influx3_rooftop_p",
+  "qa": [
+    {
+      "id": "tsdb-influx3-rooftop-p-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the mean grid-injected power while inverter 1 was under constant partial shading of three entire photovoltaic modules?",
+      "gold_query": "SELECT MEAN(power_w)\nFROM pv_inverter\nWHERE fault_code = '2.3';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What global tilted irradiance readings were recorded after 23:59 on April 13, 2023?",
+      "gold_query": "SELECT gti_w_m2\nFROM pv_environment\nWHERE time > '2023-04-13T23:59:00Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Within the observations from 12:37:45 on October 28 through 12:37:45 on October 29, 2021, what was the first global tilted irradiance reading in each clock-aligned six-hour period?",
+      "gold_query": "SELECT FIRST(gti_w_m2)\nFROM pv_environment\nWHERE site = 'rooftop_pv'\n  AND time >= '2021-10-28T12:37:45Z'\n  AND time <= '2021-10-29T12:37:45Z'\nGROUP BY time(6h,0h);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From 10:10:02 through 10:40:02 on October 1, 2021, what were the third and fourth most recent changes between consecutive grid-power readings from inverter 1 during no-fault operation?",
+      "gold_query": "SELECT DIFFERENCE(power_w)\nFROM pv_inverter\nWHERE time >= '2021-10-01T10:10:02Z'\n  AND time <= '2021-10-01T10:40:02Z'\n  AND fault_code = '0'\nORDER BY time DESC\nLIMIT 2 OFFSET 2;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many grid-power readings did inverter 1 report in each standard 12-minute interval from 10:14 up to but not including 10:26 on October 1, 2021?",
+      "gold_query": "SELECT COUNT(power_w)\nFROM pv_inverter\nWHERE inverter = '1'\n  AND time >= '2021-10-01T10:14:00Z'\n  AND time < '2021-10-01T10:26:00Z'\nGROUP BY time(12m);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What grid-power readings did the plant's inverters report from 10:10:02 through 10:11:02 on October 1, 2021?",
+      "gold_query": "SELECT inner_power AS power\nFROM (\n  SELECT power_w AS inner_power\n  FROM pv_inverter\n)\nWHERE time >= '2021-10-01T10:10:02Z'\n  AND time <= '2021-10-01T10:11:02Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How much solar energy, in watt-hours per square metre, was received in each clock-hour interval from 12:37:45 up to but not including 15:37:45 on October 28, 2021, if each minute is represented by its final global tilted irradiance reading and missing minutes carry forward the previous reading?",
+      "gold_query": "SELECT INTEGRAL(filled_irradiance,1h)\nFROM (\n  SELECT LAST(gti_w_m2) AS filled_irradiance\n  FROM pv_environment\n  WHERE time >= '2021-10-28T12:37:45Z'\n    AND time < '2021-10-28T15:37:45Z'\n  GROUP BY time(1m) fill(previous)\n)\nGROUP BY time(1h);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each clock-aligned ten-minute period after the first within 12:37:45 up to but not including 13:37:45 on October 28, 2021, how much higher or lower was its average panel temperature than the first period's average?",
+      "gold_query": "SELECT CUMULATIVE_SUM(DIFFERENCE(MEAN(panel_temp_c)))\nFROM pv_environment\nWHERE time >= '2021-10-28T12:37:45Z'\n  AND time < '2021-10-28T13:37:45Z'\nGROUP BY time(10m) fill(null);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Since April 1, 2023, what was each inverter's daily average grid-injected power while it was producing positive power?",
+      "gold_query": "SELECT inverter,daily_power\nFROM (\n  SELECT MEAN(power_w) AS daily_power\n  FROM pv_inverter\n  WHERE power_w > 0\n    AND time > '2023-04-01T00:00:00Z'\n  GROUP BY time(1d),inverter\n);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each inverter, what was the net change from the first to the last of its sequence of 12-minute mean grid-power readings from 10:10:02 through 11:10:02 on October 1, 2021?",
+      "gold_query": "SELECT SUM(power_derivative) AS sum_derivative\nFROM (\n  SELECT DERIVATIVE(MEAN(power_w)) AS power_derivative\n  FROM pv_inverter\n  WHERE time >= '2021-10-01T10:10:02Z'\n    AND time <= '2021-10-01T11:10:02Z'\n  GROUP BY time(12m),inverter\n)\nGROUP BY inverter;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What were the ambient temperatures in Fahrenheit during the final minute of April 13, 2023?",
+      "gold_query": "SELECT (ambient_temp_c * 1.8) + 32\nFROM pv_environment\nWHERE time >= '2023-04-13T23:59:00Z'\n  AND time < '2023-04-14T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the standard deviation of the panel's back-surface temperature from 12:37:45 up to but not including 13:37:45 on October 28, 2021?",
+      "gold_query": "SELECT STDDEV(panel_temp_c)\nFROM pv_environment\nWHERE time >= '2021-10-28T12:37:45Z'\n  AND time < '2021-10-28T13:37:45Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which fault-label categories were present for inverter 1 from February 8 through February 17, 2022, and how many grid-power readings belonged to each?",
+      "gold_query": "SELECT COUNT(power_w)\nFROM pv_inverter\nWHERE inverter = '1'\n  AND time >= '2022-02-08T00:00:00Z'\n  AND time < '2022-02-18T00:00:00Z'\nGROUP BY fault_code;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the fifth percentile of global tilted irradiance from 12:37:45 up to but not including 13:37:45 on October 28, 2021?",
+      "gold_query": "SELECT PERCENTILE(gti_w_m2,5)\nFROM pv_environment\nWHERE time >= '2021-10-28T12:37:45Z'\n  AND time < '2021-10-28T13:37:45Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From 12:37:45 up to but not including 13:37:45 on October 28, 2021, how did each minute's final panel temperature change from the previous minute, carrying the previous reading forward if a minute had no data?",
+      "gold_query": "SELECT DIFFERENCE(LAST(panel_temp_c))\nFROM pv_environment\nWHERE site = 'rooftop_pv'\n  AND time >= '2021-10-28T12:37:45Z'\n  AND time < '2021-10-28T13:37:45Z'\nGROUP BY time(1m) fill(previous);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was the most recent minute-to-minute change in final panel temperature from 12:37:45 up to but not including 13:37:45 on October 28, 2021, carrying the previous reading forward for a minute with no data?",
+      "gold_query": "SELECT panel_temp_change\nFROM (\n  SELECT DIFFERENCE(LAST(panel_temp_c)) AS panel_temp_change\n  FROM pv_environment\n  WHERE site = 'rooftop_pv'\n    AND time >= '2021-10-28T12:37:45Z'\n    AND time < '2021-10-28T13:37:45Z'\n  GROUP BY time(1m) fill(previous)\n)\nORDER BY time DESC\nLIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "How widely did inverter 2's grid-injected power vary within each of the first three clock-aligned 12-minute intervals overlapping 10:10:02 through 10:40:02 on October 1, 2021? Treat an interval with no readings as zero variation.",
+      "gold_query": "SELECT SPREAD(power_w)\nFROM pv_inverter\nWHERE inverter = '2'\n  AND time >= '2021-10-01T10:10:02Z'\n  AND time <= '2021-10-01T10:40:02Z'\nGROUP BY time(12m),* fill(0)\nLIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "site",
+            "inverter",
+            "fault_code"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What were the photovoltaic panel's back-surface temperatures in kelvins during the final minute of April 13, 2023?",
+      "gold_query": "SELECT panel_temp_c + 273.15\nFROM pv_environment\nWHERE time >= '2023-04-13T23:59:00Z'\n  AND time < '2023-04-14T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many seconds elapsed between consecutive grid-power readings from inverter 1 during no-fault operation from 10:10:02 through 10:22:02 on October 1, 2021? Ignore the initial reading in the range, since it has no preceding reading.",
+      "gold_query": "SELECT ELAPSED(power_w,1s)\nFROM pv_inverter\nWHERE fault_code = '0'\n  AND time >= '2021-10-01T10:10:02Z'\n  AND time <= '2021-10-01T10:22:02Z'\nOFFSET 1;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During no-fault operation from 10:10:02 through 10:22:02 on October 1, 2021, how many milliseconds separated the second most recent pair of consecutive inverter 1 grid-power readings?",
+      "gold_query": "SELECT elapsed_ms\nFROM (\n  SELECT ELAPSED(power_w,1ms) AS elapsed_ms\n  FROM pv_inverter\n  WHERE fault_code = '0'\n    AND time >= '2021-10-01T10:10:02Z'\n    AND time <= '2021-10-01T10:22:02Z'\n)\nORDER BY time DESC\nLIMIT 1 OFFSET 1;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the average amount by which the panel's back-surface temperature exceeded the ambient air temperature from 12:37:45 up to but not including 13:37:45 on October 28, 2021?",
+      "gold_query": "SELECT MEAN(temperature_difference)\nFROM (\n  SELECT panel_temp_c - ambient_temp_c AS temperature_difference\n  FROM pv_environment\n  WHERE time >= '2021-10-28T12:37:45Z'\n    AND time < '2021-10-28T13:37:45Z'\n);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the panel-to-air temperature gap at each recorded moment in the currently discoverable environmental telemetry during the 8 a.m. hour of the February 17, 2022 intermittent-shading trial?",
+      "gold_query": "SELECT \"panel_temp_c\" - \"ambient_temp_c\" AS \"temperature_gap_c\"\nFROM /environment$/\nWHERE time >= '2022-02-17T08:00:00Z' AND time < '2022-02-17T09:00:00Z'",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-023",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 4 and 10 a.m. during the February 14, 2022 uniform-shading run, which three clock-aligned five-minute transitions showed the sharpest declines in inverter 1’s average injected power compared with the preceding period?",
+      "gold_query": "SELECT \"largest_falls_w\"*0+1 AS \"_carrier\" FROM (SELECT BOTTOM(\"mean_change_w\", 3) AS \"largest_falls_w\"\nFROM (\n  SELECT DIFFERENCE(MEAN(\"power_w\")) AS \"mean_change_w\"\n  FROM \"pv_inverter\"\n  WHERE time >= '2022-02-14T04:00:00Z' AND time < '2022-02-14T10:00:00Z'\n    AND \"inverter\" = '1'\n  GROUP BY time(5m) fill(none)\n))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "iox::measurement"
+          ]
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the standard deviation of grid-frequency readings for the two inverters change across quarter-hour periods during the February 17, 2022 intermittent-shading run from 3 a.m. to 2 p.m.—specifically, how much did it increase or decrease from each preceding period?",
+      "gold_query": "SELECT DIFFERENCE(\"frequency_stddev\") AS \"frequency_variability_change_hz\"\nFROM (\n  SELECT STDDEV(\"grid_frequency_hz\") AS \"frequency_stddev\"\n  FROM \"pv_inverter\"\n  WHERE time >= '2022-02-17T03:00:00Z' AND time < '2022-02-17T14:00:00Z'\n  GROUP BY time(15m), \"inverter\" fill(none)\n)\nGROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-025",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three twenty-minute periods had the strongest rise in end-of-period panel temperature on May 10, 2022?",
+      "gold_query": "SELECT TOP(\"ending_temperature_change_c\", 3) AS \"largest_rises_c\"\nFROM (\n  SELECT DIFFERENCE(LAST(\"panel_temp_c\")) AS \"ending_temperature_change_c\"\n  FROM \"pv_environment\"\n  WHERE time >= '2022-05-10T03:00:00Z' AND time < '2022-05-10T15:00:00Z'\n  GROUP BY time(20m) fill(none)\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-026",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 3 a.m. and 3 p.m. on February 18, 2022, which three half-hour periods had the largest decreases in their final ambient temperature compared with the final temperature of the preceding period?",
+      "gold_query": "SELECT \"largest_declines_c\"*0+1 AS \"_carrier\" FROM (SELECT BOTTOM(\"ending_temperature_change_c\", 3) AS \"largest_declines_c\"\nFROM (\n  SELECT DIFFERENCE(LAST(\"ambient_temp_c\")) AS \"ending_temperature_change_c\"\n  FROM \"pv_environment\"\n  WHERE time >= '2022-02-18T03:00:00Z' AND time < '2022-02-18T15:00:00Z'\n  GROUP BY time(30m) fill(none)\n))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "iox::measurement"
+          ]
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across both inverters, which unit suffered the single largest reading-to-reading output loss during the February 17 intermittent-shading run?",
+      "gold_query": "SELECT BOTTOM(\"step_change_w\", \"inverter\", 1) AS \"worst_step_w\"\nFROM (\n  SELECT DIFFERENCE(\"power_w\") AS \"step_change_w\"\n  FROM \"pv_inverter\"\n  WHERE time >= '2022-02-17T03:00:00Z' AND time < '2022-02-17T14:00:00Z'\n  GROUP BY \"inverter\"\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-028",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which three half-hour transitions saw the greatest narrowing of the panel-to-air temperature gap on May 16, 2022?",
+      "gold_query": "SELECT BOTTOM(\"gap_change_c\", 3) AS \"largest_narrowing_c\"\nFROM (\n  SELECT DIFFERENCE(\"temperature_gap_c\") AS \"gap_change_c\"\n  FROM (\n    SELECT MEAN(\"panel_temp_c\") - MEAN(\"ambient_temp_c\") AS \"temperature_gap_c\"\n    FROM \"pv_environment\"\n    WHERE time >= '2022-05-16T03:00:00Z' AND time < '2022-05-16T15:00:00Z'\n    GROUP BY time(30m) fill(none)\n  )\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which of inverter 1's fault-state series produced the highest instantaneous grid power on February 8, 2022, and when?",
+      "gold_query": "SELECT TOP(\"power_w\", \"fault_code\", 1) AS \"highest_power\" FROM \"pv_inverter\" WHERE time >= '2022-02-08T00:00:00Z' AND time < '2022-02-09T00:00:00Z' AND \"inverter\" = '1'",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-030",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each inverter, which two half-hour periods from March 9 through March 11, 2022 had the largest increases from the preceding period in relative grid-power range, defined as the difference between the highest and lowest power divided by the mean power and calculated only from readings above 100 watts?",
+      "gold_query": "SELECT \"inverter\", \"largest_changes\"*0+1 AS \"_carrier\" FROM (SELECT TOP(\"relative_range_change\", 2) AS \"largest_changes\"\nFROM (\n  SELECT DIFFERENCE(\"relative_range\") AS \"relative_range_change\"\n  FROM (\n    SELECT SPREAD(\"power_w\") / MEAN(\"power_w\") AS \"relative_range\"\n    FROM \"pv_inverter\"\n    WHERE time >= '2022-03-09T00:00:00Z' AND time < '2022-03-12T00:00:00Z'\n      AND \"power_w\" > 100\n    GROUP BY time(30m), \"inverter\" fill(none)\n  )\n)\nGROUP BY \"inverter\") GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "iox::measurement"
+          ]
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-031",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among the environmental measurements currently discoverable, when did panel temperature make its three largest twenty-minute rises during the May 10 trial?",
+      "gold_query": "SELECT TOP(\"panel_temperature_change_c\", 3) AS \"largest_rises_c\"\nFROM (\n  SELECT DIFFERENCE(MEAN(\"panel_temp_c\")) AS \"panel_temperature_change_c\"\n  FROM /environment$/\n  WHERE time >= '2022-05-10T03:00:00Z' AND time < '2022-05-10T15:00:00Z'\n  GROUP BY time(20m) fill(none)\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the mean power and observation count compare across the runtime-discoverable inverter and shading-state series on February 8, 2022?",
+      "gold_query": "SELECT COUNT(\"power_w\"),MEAN(\"power_w\") FROM \"pv_inverter\"\nWHERE time >= '2022-02-08T00:00:00Z' AND time < '2022-02-09T00:00:00Z'\nGROUP BY \"inverter\",\"fault_code\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "fault_code",
+              "inverter"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "count": "count",
+              "mean": "mean"
+            },
+            "drop_columns": [
+              "iox::measurement",
+              "time"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did global tilted irradiance make its largest one-second rise between 5:00 and 5:10 on July 1, 2022?",
+      "gold_query": "SELECT TOP(\"delta\",1) FROM (\n  SELECT DIFFERENCE(\"gti_w_m2\") AS \"delta\" FROM \"pv_environment\"\n  WHERE time >= '2022-07-01T05:00:00Z' AND time < '2022-07-01T05:10:00Z'\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across ten-minute periods from 4:00 to 8:00 on July 1, 2022, how did each inverter’s average power change from the preceding period?",
+      "gold_query": "SELECT DIFFERENCE(MEAN(\"power_w\")) FROM \"pv_inverter\"\nWHERE time >= '2022-07-01T04:00:00Z' AND time < '2022-07-01T08:00:00Z'\nGROUP BY time(10m),\"inverter\" fill(none)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which inverter had the greater largest rise in half-hour average power between 4:00 and 8:00 on July 1, 2022?",
+      "gold_query": "SELECT MAX(\"delta\") FROM (\n  SELECT DIFFERENCE(MEAN(\"power_w\")) AS \"delta\" FROM \"pv_inverter\"\n  WHERE time >= '2022-07-01T04:00:00Z' AND time < '2022-07-01T08:00:00Z'\n  GROUP BY time(30m),\"inverter\" fill(none)\n) GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each inverter, when did the latest reading in a half-hour period reach its highest power between 4:00 and 8:00 on July 1, 2022?",
+      "gold_query": "SELECT TOP(\"endpoint_power\",1) FROM (\n  SELECT LAST(\"power_w\") AS \"endpoint_power\" FROM \"pv_inverter\"\n  WHERE time >= '2022-07-01T04:00:00Z' AND time < '2022-07-01T08:00:00Z'\n  GROUP BY time(30m),\"inverter\" fill(none)\n) GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each inverter, at which twenty-minute starting point was its opening grid-voltage reading lowest between 4:00 and 8:00 on July 1, 2022?",
+      "gold_query": "SELECT BOTTOM(\"opening_voltage\",1) FROM (\n  SELECT FIRST(\"grid_voltage_v\") AS \"opening_voltage\" FROM \"pv_inverter\"\n  WHERE time >= '2022-07-01T04:00:00Z' AND time < '2022-07-01T08:00:00Z'\n  GROUP BY time(20m),\"inverter\" fill(none)\n) GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which ten-minute period did average global tilted irradiance decline at the fastest per-minute rate between 8:00 and 12:00 on July 1, 2022?",
+      "gold_query": "SELECT BOTTOM(\"rate\",1) FROM (\n  SELECT DERIVATIVE(MEAN(\"gti_w_m2\"),1m) AS \"rate\" FROM \"pv_environment\"\n  WHERE time >= '2022-07-01T08:00:00Z' AND time < '2022-07-01T12:00:00Z'\n  GROUP BY time(10m) fill(none)\n)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did each inverter’s difference between photovoltaic-side and grid-side current change most sharply between 5:00 and 5:10 on July 1, 2022?",
+      "gold_query": "SELECT TOP(\"gap_change\",1) FROM (\n  SELECT DIFFERENCE(\"current_gap\") AS \"gap_change\" FROM (\n    SELECT \"pv_current_a\"-\"grid_current_a\" AS \"current_gap\" FROM \"pv_inverter\"\n    WHERE time >= '2022-07-01T05:00:00Z' AND time < '2022-07-01T05:10:00Z'\n  ) GROUP BY \"inverter\"\n) GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each inverter and recorded shading-state series between 6 and 11 a.m. on February 8, 2022, when did its grid voltage reach the highest level, and what was the largest positive deviation from the nominal 230-volt grid level (calculated as grid voltage minus 230 volts)?",
+      "gold_query": "SELECT TOP(\"voltage_deviation\",1) FROM (\n  SELECT \"grid_voltage_v\"-230.0 AS \"voltage_deviation\" FROM \"pv_inverter\"\n  WHERE time >= '2022-02-08T06:00:00Z' AND time < '2022-02-08T11:00:00Z'\n) GROUP BY \"inverter\",\"fault_code\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each inverter, during which half-hour period between 4 and 8 a.m. on July 1, 2022, did the average photovoltaic-to-grid voltage ratio increase the most compared with the preceding period?",
+      "gold_query": "SELECT \"inverter\", \"selected_value\"*0+1 AS \"_carrier\" FROM (SELECT TOP(\"ratio_change\", 1) AS selected_value\nFROM (\n  SELECT DIFFERENCE(\"voltage_ratio\") AS \"ratio_change\"\n  FROM (\n    SELECT MEAN(\"instant_ratio\") AS \"voltage_ratio\"\n    FROM (\n      SELECT \"pv_voltage_v\" / \"grid_voltage_v\" AS \"instant_ratio\"\n      FROM \"pv_inverter\"\n      WHERE time >= '2022-07-01T04:00:00Z' AND time < '2022-07-01T08:00:00Z'\n    )\n    GROUP BY time(30m), \"inverter\" fill(none)\n  )\n  GROUP BY \"inverter\"\n)\nGROUP BY \"inverter\") GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "iox::measurement"
+          ]
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 6:00 to 10:00 on April 13, at which twenty-minute boundaries did inverter 1’s average injected power change by more than 50 watts in either direction from the preceding block?",
+      "gold_query": "SELECT \"change\" FROM (SELECT DIFFERENCE(MEAN(\"power_w\")) AS \"change\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T06:00:00Z' AND time < '2023-04-13T10:00:00Z' AND \"inverter\" = '1' GROUP BY time(20m)) WHERE \"change\" > 50 OR \"change\" < -50",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 11:00 and 11:10 on April 13, which inverter retained more of its starting injected power, measured by the percentage change from its first reading to its last?",
+      "gold_query": "SELECT TOP(\"net_pct\", \"inverter\", 1) FROM (SELECT (LAST(\"power_w\") - FIRST(\"power_w\")) / FIRST(\"power_w\") * 100 AS \"net_pct\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T11:00:00Z' AND time < '2023-04-13T11:10:00Z' GROUP BY \"inverter\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did each inverter first enter a ten-minute window with a grid-frequency reading between 4 and 5 a.m. on April 13, 2023?",
+      "gold_query": "SELECT FIRST(\"window_close\") AS \"first_window_close\" FROM (SELECT LAST(\"grid_frequency_hz\") AS \"window_close\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T05:00:00Z' GROUP BY time(10m), \"inverter\" fill(none)) GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On the latest complete day, when was the fastest hourly warming rate in ambient temperature?",
+      "gold_query": "SELECT TOP(\"warming_rate\", 1) FROM (SELECT DERIVATIVE(MEAN(\"ambient_temp_c\"), 1h) AS \"warming_rate\" FROM \"pv_environment\" WHERE time >= '2023-04-13T00:00:00Z' AND time < '2023-04-14T00:00:00Z' GROUP BY time(1h))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On the latest complete day, what was each inverter’s strongest upward shift in hourly average grid voltage, and which was larger?",
+      "gold_query": "SELECT MAX(\"voltage_change\") FROM (SELECT DIFFERENCE(MEAN(\"grid_voltage_v\")) AS \"voltage_change\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T00:00:00Z' AND time < '2023-04-14T00:00:00Z' GROUP BY time(1h), \"inverter\") GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each inverter from 6:00 to noon on April 13, which two hourly intervals had the highest average injected power?",
+      "gold_query": "SELECT TOP(\"mean_power\", 2) FROM (SELECT MEAN(\"power_w\") AS \"mean_power\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T06:00:00Z' AND time < '2023-04-13T12:00:00Z' GROUP BY time(1h), \"inverter\") GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-048",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 10 a.m. and noon on April 13, 2023, what were the fifteen-minute averages of every recorded numeric environmental and inverter measurement?",
+      "gold_query": "SELECT MEAN(*) FROM \"pv_inverter\", \"pv_environment\" WHERE time >= '2023-04-13T10:00:00Z' AND time < '2023-04-13T12:00:00Z' GROUP BY time(15m)",
+      "match_policy": {
+        "columns": {
+          "exclude": [],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "iox::measurement",
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "mean_ambient_temp_c": "mean_ambient_temp_c",
+              "mean_dti_w_m2": "mean_dti_w_m2",
+              "mean_energy_kwh": "mean_energy_kwh",
+              "mean_grid_current_a": "mean_grid_current_a",
+              "mean_grid_frequency_hz": "mean_grid_frequency_hz",
+              "mean_grid_voltage_v": "mean_grid_voltage_v",
+              "mean_gti_w_m2": "mean_gti_w_m2",
+              "mean_panel_temp_c": "mean_panel_temp_c",
+              "mean_power_w": "mean_power_w",
+              "mean_pv_current_a": "mean_pv_current_a",
+              "mean_pv_voltage_v": "mean_pv_voltage_v"
+            },
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the 15-minute movements of panel and ambient temperature compare from 5 a.m. to noon on April 13, 2023?",
+      "gold_query": "SELECT DIFFERENCE(MEAN(\"panel_temp_c\")) AS \"panel_temperature_change\",\n       DIFFERENCE(MEAN(\"ambient_temp_c\")) AS \"ambient_temperature_change\"\nFROM \"pv_environment\"\nWHERE time >= '2023-04-13T05:00:00Z' AND time < '2023-04-13T12:00:00Z'\nGROUP BY time(15m) fill(none)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "panel_temperature_change": "panel_temperature_change",
+              "ambient_temperature_change": "ambient_temperature_change"
+            },
+            "drop_columns": [
+              "iox::measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How much AC energy, in kWh, did each inverter deliver during every half-hour period from 6 to 8 a.m. on April 13, 2023?",
+      "gold_query": "SELECT INTEGRAL(\"power_w\", 1h) / 1000 AS \"ac_energy_kwh\"\nFROM \"pv_inverter\"\nWHERE time >= '2023-04-13T06:00:00Z' AND time < '2023-04-13T08:00:00Z'\nGROUP BY time(30m), \"inverter\" fill(none)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 5 and 10 a.m. on April 13, 2023, when did each inverter experience its longest gap between consecutive power reports?",
+      "gold_query": "SELECT TOP(\"gap_seconds\", 1)\nFROM (\n  SELECT ELAPSED(\"power_w\", 1s) AS \"gap_seconds\"\n  FROM \"pv_inverter\"\n  WHERE time >= '2023-04-13T05:00:00Z' AND time < '2023-04-13T10:00:00Z'\n  GROUP BY \"inverter\"\n)\nGROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering readings with injected power above 100 watts between 5 and 10 a.m. on April 13, 2023, what was the largest fifteen-minute increase in each inverter’s DC-to-AC conversion efficiency—calculated as average injected power divided by the product of average photovoltaic-side voltage and average photovoltaic-side current—and which inverter showed the larger improvement?",
+      "gold_query": "SELECT TOP(\"efficiency_change\", 1)\nFROM (\n  SELECT DIFFERENCE(\"conversion_efficiency\") AS \"efficiency_change\"\n  FROM (\n    SELECT MEAN(\"power_w\") / (MEAN(\"pv_voltage_v\") * MEAN(\"pv_current_a\")) AS \"conversion_efficiency\"\n    FROM \"pv_inverter\"\n    WHERE time >= '2023-04-13T05:00:00Z' AND time < '2023-04-13T10:00:00Z'\n      AND \"power_w\" > 100\n    GROUP BY time(15m), \"inverter\" fill(none)\n  )\n)\nGROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From 2 a.m. to noon on April 13, 2023, which ten-minute period had the largest panel-temperature rise per 100 W/m² increase in irradiance among those when both mean global tilted irradiance and mean panel temperature increased from the preceding period?",
+      "gold_query": "SELECT \"selected_value\"*0+1 AS \"_carrier\" FROM (SELECT TOP(\"thermal_response\", 1) AS selected_value\nFROM (\n  SELECT \"panel_temperature_change\" / \"irradiance_change\" * 100 AS \"thermal_response\"\n  FROM (\n    SELECT DIFFERENCE(\"mean_irradiance\") AS \"irradiance_change\",\n           DIFFERENCE(\"mean_panel_temperature\") AS \"panel_temperature_change\"\n    FROM (\n      SELECT MEAN(\"gti_w_m2\") AS \"mean_irradiance\",\n             MEAN(\"panel_temp_c\") AS \"mean_panel_temperature\"\n      FROM \"pv_environment\"\n      WHERE time >= '2023-04-13T02:00:00Z' AND time < '2023-04-13T12:00:00Z'\n      GROUP BY time(10m) fill(none)\n    )\n  )\n  WHERE \"irradiance_change\" > 0 AND \"panel_temperature_change\" > 0\n))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "iox::measurement"
+          ]
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each inverter, which quarter-hour transition between 5 and 10 a.m. on April 13, 2023 had its largest increase in average injected power, and how did the averages of its other electrical measurements change at that same transition?",
+      "gold_query": "SELECT \"difference_energy_kwh\", \"difference_grid_current_a\",\n       \"difference_grid_frequency_hz\", \"difference_grid_voltage_v\",\n       \"difference_pv_current_a\", \"difference_pv_voltage_v\"\nFROM (\n  SELECT TOP(\"difference_power_w\", 1), \"difference_energy_kwh\", \"difference_grid_current_a\",\n         \"difference_grid_frequency_hz\", \"difference_grid_voltage_v\",\n         \"difference_pv_current_a\", \"difference_pv_voltage_v\"\n  FROM (\n    SELECT DIFFERENCE(\"mean_power_w\") AS \"difference_power_w\",\n           DIFFERENCE(\"mean_energy_kwh\") AS \"difference_energy_kwh\",\n           DIFFERENCE(\"mean_grid_current_a\") AS \"difference_grid_current_a\",\n           DIFFERENCE(\"mean_grid_frequency_hz\") AS \"difference_grid_frequency_hz\",\n           DIFFERENCE(\"mean_grid_voltage_v\") AS \"difference_grid_voltage_v\",\n           DIFFERENCE(\"mean_pv_current_a\") AS \"difference_pv_current_a\",\n           DIFFERENCE(\"mean_pv_voltage_v\") AS \"difference_pv_voltage_v\"\n    FROM (\n      SELECT MEAN(*) FROM \"pv_inverter\"\n      WHERE time >= '2023-04-13T05:00:00Z' AND time < '2023-04-13T10:00:00Z'\n      GROUP BY time(15m), \"inverter\" fill(none)\n    )\n    GROUP BY \"inverter\"\n  )\n  GROUP BY \"inverter\"\n)\nGROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time",
+              "inverter"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "difference_energy_kwh": "difference_energy_kwh",
+              "difference_grid_current_a": "difference_grid_current_a",
+              "difference_grid_frequency_hz": "difference_grid_frequency_hz",
+              "difference_grid_voltage_v": "difference_grid_voltage_v",
+              "difference_pv_current_a": "difference_pv_current_a",
+              "difference_pv_voltage_v": "difference_pv_voltage_v"
+            },
+            "drop_columns": [
+              "iox::measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-055",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Between 6 and 7 a.m. on April 13, 2023, when did either inverter report grid frequency above 50.05 hertz?",
+      "gold_query": "SELECT \"grid_frequency_hz\" AS \"frequency\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T06:00:00Z' AND time < '2023-04-13T07:00:00Z' AND \"grid_frequency_hz\" > 50.05 GROUP BY \"inverter\"",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which inverter had the larger end-to-start increase in grid power between 4 and 6 a.m. on April 13, 2023?",
+      "gold_query": "SELECT TOP(\"net_change\", \"inverter\", 1) AS \"largest_net_change\" FROM (SELECT LAST(\"power_w\") - FIRST(\"power_w\") AS \"net_change\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T06:00:00Z' GROUP BY \"inverter\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement",
+            "time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the hourly gap between panel and ambient temperature evolve from 4 a.m. to noon on April 13, 2023, and how much did the hourly panel-minus-ambient mean temperature difference increase or decrease from the preceding hour?",
+      "gold_query": "SELECT LAST(\"thermal_gap\") AS \"thermal_gap\",\n       DIFFERENCE(LAST(\"thermal_gap\")) AS \"gap_change\"\nFROM (\n  SELECT MEAN(\"panel_temp_c\") - MEAN(\"ambient_temp_c\") AS \"thermal_gap\"\n  FROM \"pv_environment\"\n  WHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T12:00:00Z'\n  GROUP BY time(1h) fill(none)\n)\nWHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T12:00:00Z'\nGROUP BY time(1h) fill(null)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "thermal_gap": "thermal_gap",
+              "gap_change": "gap_change"
+            },
+            "drop_columns": [
+              "iox::measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-058",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How complete was each inverter's electrical telemetry in hourly windows between 4 a.m. and noon on April 13, 2023?",
+      "gold_query": "SELECT COUNT(\"pv_current_a\") AS \"pv_current_readings\", COUNT(\"grid_current_a\") AS \"grid_current_readings\", COUNT(\"energy_kwh\") AS \"energy_readings\", COUNT(\"grid_frequency_hz\") AS \"frequency_readings\", COUNT(\"power_w\") AS \"power_readings\", COUNT(\"pv_voltage_v\") AS \"pv_voltage_readings\", COUNT(\"grid_voltage_v\") AS \"grid_voltage_readings\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T12:00:00Z' GROUP BY time(1h), \"inverter\" fill(none)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time",
+              "inverter"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "pv_current_readings": "pv_current_readings",
+              "grid_current_readings": "grid_current_readings",
+              "energy_readings": "energy_readings",
+              "frequency_readings": "frequency_readings",
+              "power_readings": "power_readings",
+              "pv_voltage_readings": "pv_voltage_readings",
+              "grid_voltage_readings": "grid_voltage_readings"
+            },
+            "drop_columns": [
+              "iox::measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the latest complete daylight period, which inverter and half-hour window had the largest increase in its 95th-percentile grid power?",
+      "gold_query": "SELECT TOP(\"tail_change\", \"inverter\", 1) AS \"largest_tail_increase\" FROM (SELECT DIFFERENCE(PERCENTILE(\"power_w\", 95)) AS \"tail_change\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T04:00:00Z' AND time < '2023-04-13T12:00:00Z' GROUP BY time(30m), \"inverter\" fill(none))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were the two steepest one-reading cooling steps in ambient temperature between 9 and 11 a.m. local plant time on April 13, 2023?",
+      "gold_query": "SELECT bottom(\"change\",2) FROM (SELECT difference(\"ambient_temp_c\") AS \"change\" FROM \"pv_environment\" WHERE time >= '2023-04-13T05:00:00Z' AND time < '2023-04-13T07:00:00Z' AND \"site\" = 'rooftop_pv')",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-rooftop-p-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During local daylight on April 13, 2023, when did inverter 1 reach its highest physically bounded DC-to-AC conversion efficiency?",
+      "gold_query": "SELECT top(\"efficiency_percent\",1) FROM (SELECT 100.0 * \"power_w\" / (\"pv_voltage_v\" * \"pv_current_a\") AS \"efficiency_percent\" FROM \"pv_inverter\" WHERE time >= '2023-04-13T03:00:00Z' AND time < '2023-04-13T14:00:00Z' AND \"site\" = 'rooftop_pv' AND \"inverter\" = '1') WHERE \"efficiency_percent\" >= 0 AND \"efficiency_percent\" <= 100",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "iox::measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "influxql",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,2497 @@
+{
+  "database_id": "timescale_everest",
+  "qa": [
+    {
+      "id": "timescale_everest-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which LoRa reception records reported a received signal strength above 0 dBm?",
+      "gold_query": "SELECT * FROM lora_receptions WHERE rssi > 0.0;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What is the population standard deviation of the signal-to-noise ratio across all recorded receptions?",
+      "gold_query": "SELECT stddev_pop(snr) FROM lora_receptions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the average received signal strength across all recorded receptions?",
+      "gold_query": "SELECT AVG(rssi) FROM lora_receptions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the TimescaleDB hypertable metadata for the LoRa reception data.",
+      "gold_query": "SELECT * FROM timescaledb_information.hypertables WHERE hypertable_name = 'lora_receptions';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all gateway reception records associated with transmission 6598960.",
+      "gold_query": "SELECT * FROM lora_receptions WHERE transmission = 6598960;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the median received signal strength across all recorded receptions?",
+      "gold_query": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY rssi) FROM lora_receptions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the past 24 hours, what were the 50th, 95th, and 99th percentiles of the signal-to-noise ratio for each gateway?",
+      "gold_query": "SELECT gateway, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY snr) AS p50, PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY snr) AS p95, PERCENTILE_CONT(0.99) WITHIN GROUP (ORDER BY snr) AS p99 FROM lora_receptions WHERE time > NOW() - INTERVAL '24 hours' GROUP BY gateway;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "p50": "p50",
+              "p95": "p95",
+              "p99": "p99"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the past hour, what were the per-second totals of other transmissions involved in non-destructive and destructive overlaps for each gateway in each five-minute period, with the newest periods first?",
+      "gold_query": "SELECT time_bucket(INTERVAL '5 minutes', time) AS bucket, gateway, SUM(concurrent) / (5 * 60.0) AS concurrent_per_sec, SUM(concurrent_destructive) / (5 * 60.0) AS destructive_per_sec FROM lora_receptions WHERE time > NOW() - INTERVAL '1 hour' GROUP BY bucket, gateway ORDER BY bucket DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "bucket",
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "concurrent_per_sec": "concurrent_per_sec",
+              "destructive_per_sec": "destructive_per_sec"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which gateways averaged more than 5 dB in signal-to-noise ratio over the past 24 hours? Rank them by average signal-to-noise ratio and include each gateway's highest value for context.",
+      "gold_query": "SELECT gateway, AVG(snr) AS avg_snr, MAX(snr) AS max_snr FROM lora_receptions WHERE time > NOW() - INTERVAL '24 hours' GROUP BY gateway HAVING AVG(snr) > 5 ORDER BY avg_snr DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "avg_snr",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_snr": "avg_snr",
+              "max_snr": "max_snr"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the past hour, how did average signal-to-noise ratio vary by gateway and LoRa data-rate setting, from highest to lowest?",
+      "gold_query": "SELECT gateway, dr, AVG(snr) AS avg_snr FROM lora_receptions WHERE time > NOW() - INTERVAL '1 hour' GROUP BY gateway, dr ORDER BY avg_snr DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "avg_snr",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across all receptions from midnight on June 1 through midnight at the start of June 2, 2020, inclusive, how would you summarize received signal strength in terms of sample size, mean, and observed range?",
+      "gold_query": "SELECT count(*), max(rssi), min(rssi), avg(rssi) FROM lora_receptions WHERE time >= '2020-06-01 00:00:00' AND time <= '2020-06-02 00:00:00';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "count": "count",
+              "max": "max",
+              "min": "min",
+              "avg": "avg"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which reception records did gateway 138 capture after 10:30 a.m. on September 10, 2020?",
+      "gold_query": "SELECT * FROM lora_receptions WHERE gateway = 138 AND time > '2020-09-10 10:30:00';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For each device, what was its internal transmission frame-counter reading at the time of its earliest recorded reception?",
+      "gold_query": "SELECT device, first(frame_count, time) FROM lora_receptions GROUP BY device;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the past six hours, give a five-minute view of each gateway's link quality using average received signal strength and peak signal-to-noise ratio, with the newest periods first.",
+      "gold_query": "SELECT time_bucket(INTERVAL '5 minutes', time) AS bucket, gateway, AVG(rssi) AS avg_rssi, MAX(snr) AS max_snr FROM lora_receptions WHERE time > NOW() - INTERVAL '6 hours' GROUP BY bucket, gateway ORDER BY bucket DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "bucket",
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_rssi": "avg_rssi",
+              "max_snr": "max_snr"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "How did each gateway's average signal-to-noise ratio vary across 15-minute intervals on June 1, 2020, shown in chronological order?",
+      "gold_query": "SELECT time_bucket(INTERVAL '15 minutes', time) AS bucket, AVG(snr) AS average_snr, gateway FROM lora_receptions WHERE time >= '2020-06-01 00:00:00' AND time < '2020-06-02 00:00:00' GROUP BY time_bucket(INTERVAL '15 minutes', time), gateway ORDER BY bucket ASC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C4"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For each device, how much did its internal transmission frame counter increase over the full observation period, accounting for counter resets?",
+      "gold_query": "SELECT device, delta(summary) FROM (SELECT device, counter_agg(time, frame_count) AS summary FROM lora_receptions GROUP BY device) t;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For device type 3 receptions after June 1, 2020, what was the daily total transmission airtime weighted by the number of destructive overlaps?",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 day', time) AS day, device_type, SUM(toa * concurrent_destructive) AS destructive_overlap_airtime FROM lora_receptions WHERE time > '2020-06-01 00:00:00' AND device_type = 3 GROUP BY 1, 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Using only each transmission's main-gateway reception, how quickly did each device's internal frame counter increase in each seven-day period when counter resets are accounted for, expressed in frames per second and with missing weekly-boundary readings estimated from adjacent periods? Organize the results by device and then chronologically.",
+      "gold_query": "SELECT device, bucket, interpolated_rate(summary, bucket, '7 days', LAG(summary) OVER (PARTITION BY device ORDER BY bucket), LEAD(summary) OVER (PARTITION BY device ORDER BY bucket)) FROM (SELECT device, time_bucket('7 days'::interval, time) AS bucket, counter_agg(time, frame_count ORDER BY time) AS summary FROM lora_receptions WHERE main_gw GROUP BY device, time_bucket('7 days'::interval, time)) t ORDER BY device, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "device",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For device 210, when was the last main-gateway reception included in each day's linearly time-weighted view of received signal strength?",
+      "gold_query": "WITH t AS (SELECT time_bucket('1 day'::interval, time) AS day, time_weight('Linear', time, rssi ORDER BY time) AS tw FROM lora_receptions WHERE main_gw AND device = 210 GROUP BY time_bucket('1 day'::interval, time)) SELECT day, last_time(tw) FROM t;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each device and seven-day period, how many distinct reception times were represented in its main-gateway frame-counter summary? List devices by ID and their periods chronologically.",
+      "gold_query": "SELECT device, bucket, num_elements(summary) FROM (SELECT device, time_bucket('7 days'::interval, time) AS bucket, counter_agg(time, frame_count ORDER BY time) AS summary FROM lora_receptions WHERE main_gw GROUP BY device, time_bucket('7 days'::interval, time)) t ORDER BY device, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "device",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each device and seven-day period, what was the reset-adjusted fitted linear growth rate of its internal transmission frame counter in frames per second, based on main-gateway receptions? List devices by ID and their periods chronologically.",
+      "gold_query": "SELECT device, bucket, slope(summary) FROM (SELECT device, time_bucket('7 days'::interval, time) AS bucket, counter_agg(time, frame_count ORDER BY time) AS summary FROM lora_receptions WHERE main_gw GROUP BY device, time_bucket('7 days'::interval, time)) t ORDER BY device, bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "device",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did a device's frame counter fall below the value on its preceding transmission, indicating that its recorded counter sequence had restarted?",
+      "gold_query": "WITH transmissions AS (\n  SELECT device, transmission, min(time) AS transmission_time, min(frame_count) AS frame_counter\n  FROM lora_receptions\n  GROUP BY device, transmission\n), sequenced AS (\n  SELECT device, transmission, transmission_time, frame_counter,\n         lag(frame_counter) OVER (PARTITION BY device ORDER BY transmission_time, transmission) AS previous_counter\n  FROM transmissions\n)\nSELECT device, transmission_time AS restart_time, previous_counter, frame_counter\nFROM sequenced\nWHERE frame_counter < previous_counter\nORDER BY device, restart_time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device",
+              "restart_time"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "previous_counter": "previous_counter",
+              "frame_counter": "frame_counter"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what moments did a device repeat the same frame-counter value on two successive transmissions instead of advancing it?",
+      "gold_query": "WITH transmissions AS (\n  SELECT device, transmission, min(time) AS transmission_time, min(frame_count) AS frame_counter\n  FROM lora_receptions\n  GROUP BY device, transmission\n), sequenced AS (\n  SELECT device, transmission, transmission_time, frame_counter,\n         lag(frame_counter) OVER (PARTITION BY device ORDER BY transmission_time, transmission) AS previous_counter\n  FROM transmissions\n)\nSELECT device, transmission_time AS repeated_at\nFROM sequenced\nWHERE frame_counter = previous_counter\nORDER BY device, repeated_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "device": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During June 15, when did device 39's signal at gateway 138 cross downward from at least -80 dBm to below -80 dBm?",
+      "gold_query": "WITH readings AS (\n  SELECT time, transmission, rssi,\n         lag(rssi) OVER (ORDER BY time, transmission) AS previous_rssi\n  FROM lora_receptions\n  WHERE device = 39 AND gateway = 138\n    AND time >= '2020-06-15' AND time < '2020-06-16'\n)\nSELECT time AS crossed_at, previous_rssi, rssi\nFROM readings\nWHERE previous_rssi >= -80 AND rssi < -80\nORDER BY crossed_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "crossed_at"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "previous_rssi": "previous_rssi",
+              "rssi": "rssi"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During June 15, at what times was a transmission from device 39 heard by both gateway 138 and gateway 139?",
+      "gold_query": "SELECT transmission, min(time) AS jointly_received_at\nFROM lora_receptions\nWHERE device = 39\n  AND gateway IN (138, 139)\n  AND time >= '2020-06-15' AND time < '2020-06-16'\nGROUP BY transmission\nHAVING count(DISTINCT gateway) = 2\nORDER BY jointly_received_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What share of all gateway receptions did each gateway contribute in every calendar month?",
+      "gold_query": "WITH monthly AS (SELECT time_bucket('1 month',time) AS month,gateway,count(*) AS receptions FROM lora_receptions GROUP BY 1,2), months AS (SELECT month,sum(receptions) AS total FROM monthly GROUP BY month), gateways AS (SELECT DISTINCT gateway FROM monthly) SELECT m.month,g.gateway,coalesce(x.receptions,0)::double precision/m.total AS reception_share FROM months m CROSS JOIN gateways g LEFT JOIN monthly x ON x.month=m.month AND x.gateway=g.gateway ORDER BY m.month,g.gateway",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "gateway": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "month"
+            ],
+            "field_columns": [
+              "gateway"
+            ],
+            "value_columns": {
+              "reception_share": "{field}"
+            },
+            "fields": {
+              "138": "gateway_138",
+              "139": "gateway_139",
+              "140": "gateway_140"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every gateway pair, how much did its signal-strength difference on shared transmissions change from the pair's first shared transmission to its last?",
+      "gold_query": "WITH paired AS (\n  SELECT a.gateway AS gateway_a, b.gateway AS gateway_b,\n         LEAST(a.time, b.time) AS transmission_time,\n         a.rssi - b.rssi AS signal_difference\n  FROM lora_receptions a\n  JOIN lora_receptions b\n    ON b.transmission = a.transmission AND b.gateway > a.gateway\n), endpoints AS (\n  SELECT gateway_a, gateway_b,\n         first(signal_difference, transmission_time) AS first_difference,\n         last(signal_difference, transmission_time) AS last_difference\n  FROM paired\n  GROUP BY gateway_a, gateway_b\n)\nSELECT gateway_a, gateway_b,\n       round(first_difference::numeric, 3) AS first_difference_db,\n       round(last_difference::numeric, 3) AS last_difference_db,\n       round((last_difference - first_difference)::numeric, 3) AS endpoint_change_db\nFROM endpoints\nORDER BY gateway_a, gateway_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway_a",
+              "gateway_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_difference_db": "first_difference_db",
+              "last_difference_db": "last_difference_db",
+              "endpoint_change_db": "endpoint_change_db"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each gateway pair, how much did the difference in received signal strength change between consecutive shared transmissions, measured by the mean change magnitude and the sample standard deviation of signed changes? Measure the signal-strength difference as the lower-numbered gateway’s RSSI minus the higher-numbered gateway’s RSSI. A transmission’s time is its first reception by either gateway; when these times coincide, treat the lower transmission number as earlier.",
+      "gold_query": "WITH paired AS (\n  SELECT a.gateway AS gateway_a, b.gateway AS gateway_b, a.transmission,\n         LEAST(a.time, b.time) AS transmission_time,\n         a.rssi - b.rssi AS signal_difference\n  FROM lora_receptions a\n  JOIN lora_receptions b\n    ON b.transmission = a.transmission AND b.gateway > a.gateway\n), changed AS (\n  SELECT gateway_a, gateway_b, signal_difference,\n         signal_difference - lag(signal_difference) OVER (\n           PARTITION BY gateway_a, gateway_b ORDER BY transmission_time, transmission\n         ) AS difference_change\n  FROM paired\n)\nSELECT gateway_a, gateway_b,\n       avg(abs(difference_change)) AS mean_absolute_step_change_db,\n       stddev_samp(difference_change) AS step_change_standard_deviation_db\nFROM changed\nWHERE difference_change IS NOT NULL\nGROUP BY gateway_a, gateway_b\nORDER BY gateway_a, gateway_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway_a",
+              "gateway_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "mean_absolute_step_change_db": "mean_absolute_step_change_db",
+              "step_change_standard_deviation_db": "step_change_standard_deviation_db"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each device, when did its frame counter make its largest upward jump between successive transmissions?",
+      "gold_query": "WITH transmissions AS (\n  SELECT device, transmission, min(time) AS transmission_time, min(frame_count) AS frame_counter\n  FROM lora_receptions\n  GROUP BY device, transmission\n), changed AS (\n  SELECT device, transmission_time, frame_counter,\n         frame_counter - lag(frame_counter) OVER (\n           PARTITION BY device ORDER BY transmission_time, transmission\n         ) AS counter_jump\n  FROM transmissions\n), ranked AS (\n  SELECT *, dense_rank() OVER (PARTITION BY device ORDER BY counter_jump DESC) AS jump_rank\n  FROM changed\n  WHERE counter_jump > 0\n)\nSELECT device, transmission_time AS largest_jump_at, counter_jump\nFROM ranked\nWHERE jump_rank = 1\nORDER BY device, largest_jump_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During June 15, when did a device's signal at gateway 138 cross from at least its own daily average to below that average, and what was the new reading minus that daily average?",
+      "gold_query": "WITH day_rows AS (\n  SELECT device, transmission, time, rssi FROM lora_receptions\n  WHERE gateway = 138 AND time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-16 00:00:00+00'\n), preceding AS (\n  SELECT p.* FROM (SELECT DISTINCT device FROM day_rows) d\n  CROSS JOIN LATERAL (\n    SELECT device, transmission, time, rssi FROM lora_receptions\n    WHERE device = d.device AND gateway = 138 AND time < TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    ORDER BY time DESC, transmission DESC LIMIT 1\n  ) p\n), readings AS (\n  SELECT device, transmission, time, rssi,\n         avg(rssi) FILTER (WHERE time >= TIMESTAMPTZ '2020-06-15 00:00:00+00') OVER (PARTITION BY device) AS device_daily_average,\n         lag(rssi) OVER (PARTITION BY device ORDER BY time, transmission) AS previous_rssi\n  FROM (SELECT * FROM day_rows UNION ALL SELECT * FROM preceding) r\n)\nSELECT device, time AS crossed_at, rssi - device_daily_average AS landing_difference_db\nFROM readings\nWHERE time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n  AND previous_rssi >= device_daily_average AND rssi < device_daily_average\nORDER BY device, crossed_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-031",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 10:00 and 11:00 a.m. on March 15, 2020, compare the three gateways by number of receptions, number of distinct transmissions, average received signal strength, and the percentage of the hour occupied by their summed transmission airtime.",
+      "gold_query": "SELECT gateway,COUNT(*) reception_rows,COUNT(DISTINCT transmission) transmission_count,SUM(toa)/3600000*100 airtime_occupancy_pct,AVG(rssi) mean_rssi FROM lora_receptions WHERE gateway IN(138,139,140) AND time >= '2020-03-15T10:00:00Z' AND time < '2020-03-15T11:00:00Z' GROUP BY gateway ORDER BY gateway;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "reception_rows": "reception_rows",
+              "transmission_count": "transmission_count",
+              "airtime_occupancy_pct": "airtime_occupancy_pct",
+              "mean_rssi": "mean_rssi"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 15, which hourly periods ended their gateway 140 reception stream earlier within the hour than the preceding period?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket(INTERVAL '1 hour', time) AS hour,\n         max(time) - time_bucket(INTERVAL '1 hour', time) AS final_offset\n  FROM lora_receptions\n  WHERE gateway = 140\n    AND time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time <  TIMESTAMPTZ '2020-06-16 00:00:00+00'\n  GROUP BY hour\n), changes AS (\n  SELECT hour, final_offset,\n         lag(final_offset) OVER (ORDER BY hour) AS preceding_offset\n  FROM hourly\n)\nSELECT hour, final_offset\nFROM changes\nWHERE final_offset < preceding_offset\nORDER BY hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During June 15, when did device 39 experience its steepest consecutive signal-strength drop at gateway 138?",
+      "gold_query": "WITH readings AS (\n  SELECT time, transmission, rssi,\n         lag(rssi) OVER (ORDER BY time, transmission) AS previous_rssi\n  FROM lora_receptions\n  WHERE device = 39\n    AND gateway = 138\n    AND time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-16 00:00:00+00'\n),\nranked AS (\n  SELECT *,\n         row_number() OVER (\n           ORDER BY previous_rssi - rssi DESC, time, transmission\n         ) AS drop_rank\n  FROM readings\n  WHERE rssi < previous_rssi\n), targeted_result AS (SELECT time, transmission, previous_rssi, rssi,\n       previous_rssi - rssi AS rssi_drop\nFROM ranked\nWHERE drop_rank = 1) SELECT time FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each ELSYS motion sensor on June 15, when did its received signal at gateway 138 suffer the largest percentage drop from the preceding reading?",
+      "gold_query": "WITH changed AS (\n  SELECT device, time, transmission, rssi,\n         lag(rssi) OVER (PARTITION BY device ORDER BY time, transmission) AS previous_rssi\n  FROM lora_receptions\n  WHERE device_type = 2 AND gateway = 138\n    AND time >= '2020-06-15' AND time < '2020-06-16'\n), scored AS (\n  SELECT *, 100.0 * (previous_rssi - rssi) / abs(previous_rssi) AS percentage_drop,\n         dense_rank() OVER (\n           PARTITION BY device\n           ORDER BY 100.0 * (previous_rssi - rssi) / abs(previous_rssi) DESC\n         ) AS drop_rank\n  FROM changed\n  WHERE previous_rssi IS NOT NULL AND previous_rssi <> 0 AND rssi < previous_rssi\n)\nSELECT device, time AS largest_drop_at,\n       round(percentage_drop::numeric, 3) AS largest_drop_pct\nFROM scored\nWHERE drop_rank = 1\nORDER BY device, largest_drop_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which gateway gained the most places between the signal-strength ranking of its first and last receptions on June 16?",
+      "gold_query": "WITH endpoints AS (\n  SELECT gateway,\n         first(rssi, time) AS first_signal,\n         last(rssi, time) AS last_signal\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-06-16 00:00:00+00'\n    AND time <  TIMESTAMPTZ '2020-06-17 00:00:00+00'\n  GROUP BY gateway\n), ranked AS (\n  SELECT gateway, first_signal, last_signal,\n         rank() OVER (ORDER BY first_signal DESC) AS first_rank,\n         rank() OVER (ORDER BY last_signal DESC) AS last_rank\n  FROM endpoints\n)\nSELECT gateway, first_rank, last_rank, first_rank - last_rank AS places_gained\nFROM ranked\nORDER BY places_gained DESC, gateway\nLIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_rank": "first_rank",
+              "last_rank": "last_rank",
+              "places_gained": "places_gained"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each gateway pair across the full snapshot, what were the Pearson correlation and the mean absolute difference between the gateways' hour-to-hour changes in average received signal strength?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  GROUP BY hour, gateway\n), changed AS (\n  SELECT c.hour, c.gateway, c.average_rssi - p.average_rssi AS hourly_change\n  FROM hourly c JOIN hourly p ON p.gateway = c.gateway AND p.hour = c.hour - INTERVAL '1 hour'\n), paired AS (\n  SELECT a.gateway AS gateway_a, b.gateway AS gateway_b,\n         a.hourly_change AS change_a, b.hourly_change AS change_b\n  FROM changed a\n  JOIN changed b ON b.hour = a.hour AND b.gateway > a.gateway\n  WHERE a.hourly_change IS NOT NULL AND b.hourly_change IS NOT NULL\n)\nSELECT gateway_a, gateway_b,\n       corr(change_a, change_b) AS change_correlation,\n       avg(abs(change_a - change_b)) AS mean_absolute_change_gap_db\nFROM paired\nGROUP BY gateway_a, gateway_b\nORDER BY gateway_a, gateway_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway_a",
+              "gateway_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "change_correlation": "change_correlation",
+              "mean_absolute_change_gap_db": "mean_absolute_change_gap_db"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 15, which hourly periods at gateway 138 crossed from at least the day's mean hourly signal level to below it?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket(INTERVAL '1 hour', time) AS hour_start,\n         avg(rssi) AS hourly_average_rssi\n  FROM lora_receptions\n  WHERE gateway = 138\n    AND time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-16 00:00:00+00'\n  GROUP BY hour_start\n),\ncompared AS (\n  SELECT hour_start, hourly_average_rssi,\n         avg(hourly_average_rssi) OVER () AS day_mean_hourly_rssi,\n         lag(hourly_average_rssi) OVER (ORDER BY hour_start)\n           AS preceding_hourly_average_rssi\n  FROM hourly\n), targeted_result AS (SELECT hour_start, preceding_hourly_average_rssi,\n       hourly_average_rssi, day_mean_hourly_rssi\nFROM compared\nWHERE preceding_hourly_average_rssi >= day_mean_hourly_rssi\n  AND hourly_average_rssi < day_mean_hourly_rssi\nORDER BY hour_start) SELECT hour_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first week of June, at which six-hour periods did device 39's average signal-to-noise ratio switch from rising to falling or from falling to rising compared with the preceding six-hour period?",
+      "gold_query": "WITH six_hour AS (\n  SELECT time_bucket('6 hours', time) AS period, avg(snr) AS average_snr\n  FROM lora_receptions\n  WHERE device = 39\n    AND time >= '2020-05-31 12:00:00+00' AND time < '2020-06-08'\n  GROUP BY period\n), moved AS (\n  SELECT period, average_snr,\n         average_snr - lag(average_snr) OVER (ORDER BY period) AS movement\n  FROM six_hour\n), directions AS (\n  SELECT period, average_snr, movement,\n         lag(sign(movement)) OVER (ORDER BY period) AS prior_direction\n  FROM moved\n)\nSELECT period AS reversal_period\nFROM directions\nWHERE period >= TIMESTAMPTZ '2020-06-01 00:00:00+00' AND movement <> 0 AND prior_direction <> 0 AND sign(movement) <> prior_direction\nORDER BY reversal_period;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During June 15, for each gateway pair and hour, what was the lower-numbered gateway's average received signal strength minus the higher-numbered gateway's average, and how much did that signed gap change from the preceding hour?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  WHERE time >= '2020-06-14 23:00:00+00' AND time < '2020-06-16'\n  GROUP BY hour, gateway\n), pairs AS (\n  SELECT a.hour, a.gateway AS gateway_a, b.gateway AS gateway_b,\n         a.average_rssi - b.average_rssi AS average_gap\n  FROM hourly a\n  JOIN hourly b ON b.hour = a.hour AND b.gateway > a.gateway\n), changed AS (\n  SELECT *, average_gap - lag(average_gap) OVER (\n           PARTITION BY gateway_a, gateway_b ORDER BY hour\n         ) AS gap_change\n  FROM pairs\n)\nSELECT hour, gateway_a, gateway_b,\n       average_gap AS average_gap_db,\n       gap_change AS change_from_prior_hour_db\nFROM changed\nWHERE hour >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\nORDER BY hour, gateway_a, gateway_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour",
+              "gateway_a",
+              "gateway_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "average_gap_db": "average_gap_db",
+              "change_from_prior_hour_db": "change_from_prior_hour_db"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From June 10 through June 20, what percentage of each sensor type's receptions had at least one potentially destructive overlap each day, and by how many percentage points did the ELSYS motion-sensor share minus the Browan air-quality-sensor share change from the preceding day?",
+      "gold_query": "WITH daily_type AS (\n  SELECT time_bucket('1 day', time) AS day, device_type,\n         100.0 * count(*) FILTER (WHERE concurrent_destructive > 0) / count(*) AS destructive_share_pct\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-06-09 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-21 00:00:00+00'\n  GROUP BY day, device_type\n), daily AS (\n  SELECT day,\n         max(destructive_share_pct) FILTER (WHERE device_type = 1) AS noise_share_pct,\n         max(destructive_share_pct) FILTER (WHERE device_type = 2) AS motion_share_pct,\n         max(destructive_share_pct) FILTER (WHERE device_type = 3) AS carbon_dioxide_share_pct,\n         max(destructive_share_pct) FILTER (WHERE device_type = 4) AS browan_motion_share_pct,\n         max(destructive_share_pct) FILTER (WHERE device_type = 5) AS air_quality_share_pct\n  FROM daily_type GROUP BY day\n)\nSELECT c.day, c.noise_share_pct, c.motion_share_pct, c.carbon_dioxide_share_pct,\n       c.browan_motion_share_pct, c.air_quality_share_pct,\n       (c.motion_share_pct - c.air_quality_share_pct) -\n       (p.motion_share_pct - p.air_quality_share_pct) AS gap_change_percentage_points\nFROM daily c LEFT JOIN daily p ON p.day = c.day - INTERVAL '1 day'\nWHERE c.day >= TIMESTAMPTZ '2020-06-10 00:00:00+00'\nORDER BY c.day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "noise_share_pct": "noise_share_pct",
+              "motion_share_pct": "motion_share_pct",
+              "carbon_dioxide_share_pct": "carbon_dioxide_share_pct",
+              "browan_motion_share_pct": "browan_motion_share_pct",
+              "air_quality_share_pct": "air_quality_share_pct",
+              "gap_change_percentage_points": "gap_change_percentage_points"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For every Browan air-quality sensor active on June 20, when did its longest silence between consecutive transmissions begin and end?",
+      "gold_query": "WITH transmissions AS (\n  SELECT DISTINCT device, time, transmission\n  FROM lora_receptions\n  WHERE device_type = 5\n    AND time >= TIMESTAMPTZ '2020-06-20 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-21 00:00:00+00'\n),\ngaps AS (\n  SELECT device, time AS silence_end,\n         lag(time) OVER (\n           PARTITION BY device\n           ORDER BY time, transmission\n         ) AS silence_begin\n  FROM transmissions\n),\nranked AS (\n  SELECT *,\n         row_number() OVER (\n           PARTITION BY device\n           ORDER BY silence_end - silence_begin DESC, silence_begin\n         ) AS gap_rank\n  FROM gaps\n  WHERE silence_begin IS NOT NULL\n), targeted_result AS (SELECT device, silence_begin, silence_end,\n       silence_end - silence_begin AS silence_duration\nFROM ranked\nWHERE gap_rank = 1\nORDER BY device) SELECT device, silence_begin, silence_end FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "device": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each hour on June 15, which gateway reported the first reception, and when?",
+      "gold_query": "WITH firsts AS (\n  SELECT time_bucket(INTERVAL '1 hour', time) AS hour,\n         gateway, min(time) AS first_reception\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time <  TIMESTAMPTZ '2020-06-16 00:00:00+00'\n  GROUP BY hour, gateway\n), ranked AS (\n  SELECT *, row_number() OVER (\n           PARTITION BY hour ORDER BY first_reception, gateway) AS position\n  FROM firsts\n)\nSELECT hour, gateway, first_reception\nFROM ranked\nWHERE position = 1\nORDER BY hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In each two-hour period on June 16, when was device 39's first transmission heard by all three gateways?",
+      "gold_query": "WITH shared AS (\n  SELECT transmission, min(time) AS transmission_time\n  FROM lora_receptions\n  WHERE device = 39\n    AND time >= '2020-06-16' AND time < '2020-06-17'\n  GROUP BY transmission\n  HAVING count(DISTINCT gateway) = 3\n), ranked AS (\n  SELECT time_bucket('2 hours', transmission_time) AS period, transmission, transmission_time,\n         dense_rank() OVER (\n           PARTITION BY time_bucket('2 hours', transmission_time)\n           ORDER BY transmission_time\n         ) AS occurrence_rank\n  FROM shared\n)\nSELECT period, transmission, transmission_time AS first_three_gateway_reception\nFROM ranked\nWHERE occurrence_rank = 1\nORDER BY period, transmission;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar day had the largest increase in total reception volume over the preceding day, and when did that day begin?",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, count(*) AS receptions\n  FROM lora_receptions\n  GROUP BY day\n), changed AS (\n  SELECT day, receptions, receptions - lag(receptions) OVER (ORDER BY day) AS daily_increase\n  FROM daily\n), ranked AS (\n  SELECT *, dense_rank() OVER (ORDER BY daily_increase DESC) AS increase_rank\n  FROM changed\n  WHERE daily_increase IS NOT NULL\n)\nSELECT day AS day_began, receptions, daily_increase\nFROM ranked\nWHERE increase_rank = 1\nORDER BY day_began;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day_began"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "receptions": "receptions",
+              "daily_increase": "daily_increase"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the gateways rank by their largest absolute day-to-day change in mean signal-to-noise ratio?",
+      "gold_query": "WITH daily AS (SELECT gateway, time_bucket('1 day', time) AS day_start, AVG(snr) AS average_snr FROM lora_receptions GROUP BY gateway, day_start), changed AS (SELECT *, average_snr - LAG(average_snr) OVER (PARTITION BY gateway ORDER BY day_start) AS snr_change FROM daily), extremes AS (SELECT gateway, MAX(ABS(snr_change)) AS largest_absolute_change FROM changed GROUP BY gateway) SELECT gateway, DENSE_RANK() OVER (ORDER BY largest_absolute_change DESC) AS change_rank FROM extremes ORDER BY change_rank, gateway;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "gateway": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the five sensor categories rank by the change in their share of daily receptions from their first represented day to their last?",
+      "gold_query": "WITH daily AS (SELECT device_type, time_bucket('1 day', time) AS day_start, COUNT(*) AS receptions FROM lora_receptions GROUP BY device_type, day_start), shares AS (SELECT *, receptions::numeric / SUM(receptions) OVER (PARTITION BY day_start) AS reception_share, ROW_NUMBER() OVER (PARTITION BY device_type ORDER BY day_start) AS first_position, ROW_NUMBER() OVER (PARTITION BY device_type ORDER BY day_start DESC) AS last_position FROM daily), endpoints AS (SELECT device_type, MAX(reception_share) FILTER (WHERE first_position = 1) AS first_share, MAX(reception_share) FILTER (WHERE last_position = 1) AS last_share FROM shares GROUP BY device_type), changed AS (SELECT *, last_share - first_share AS share_change FROM endpoints) SELECT device_type, DENSE_RANK() OVER (ORDER BY share_change DESC) AS share_rank FROM changed ORDER BY share_rank, device_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "share_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "device_type": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From June 10 through June 20, how did each gateway's daily average received signal strength change from the first day to the last? Rank the gateways by the last-day average minus the first-day average, from highest to lowest.",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  WHERE time >= '2020-06-10' AND time < '2020-06-21'\n  GROUP BY day, gateway\n), endpoints AS (\n  SELECT gateway,\n         first_value(average_rssi) OVER w AS first_average,\n         last_value(average_rssi) OVER w AS last_average,\n         row_number() OVER (PARTITION BY gateway ORDER BY day DESC) AS keep_one\n  FROM daily\n  WINDOW w AS (PARTITION BY gateway ORDER BY day\n               ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n)\nSELECT gateway,\n       (last_average - first_average) AS improvement_db,\n       dense_rank() OVER (ORDER BY last_average - first_average DESC) AS improvement_rank\nFROM endpoints\nWHERE keep_one = 1\nORDER BY improvement_rank, gateway;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "improvement_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "improvement_db": "improvement_db",
+              "improvement_rank": "improvement_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of July, for each sensor category, what was its largest reduction from the preceding day in the share of receptions with a same-channel, same-spreading-factor overlap, and what was its share after that reduction? Rank the categories by the reduction in percentage points.",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, device_type,\n         count(*) FILTER (WHERE concurrent_destructive > 0)::double precision / count(*) AS overlap_share\n  FROM lora_receptions\n  WHERE time >= '2020-06-30' AND time < '2020-07-08'\n  GROUP BY day, device_type\n), changed AS (\n  SELECT day, device_type, overlap_share,\n         lag(overlap_share) OVER (PARTITION BY device_type ORDER BY day) - overlap_share AS share_reduction\n  FROM daily\n), ranked AS (\n  SELECT *, dense_rank() OVER (PARTITION BY device_type ORDER BY share_reduction DESC) AS reduction_rank\n  FROM changed\n  WHERE share_reduction IS NOT NULL AND day >= TIMESTAMPTZ '2020-07-01 00:00:00+00'\n)\nSELECT device_type,\n       (100 * overlap_share) AS overlap_share_pct,\n       (100 * share_reduction) AS largest_one_day_reduction_points\nFROM ranked\nWHERE reduction_rank = 1\nORDER BY largest_one_day_reduction_points DESC, device_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_one_day_reduction_points",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device_type"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "overlap_share_pct": "overlap_share_pct",
+              "largest_one_day_reduction_points": "largest_one_day_reduction_points"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On June 2, at which hourly intervals did average signal strength and average signal-to-noise ratio move in opposite directions?",
+      "gold_query": "WITH b AS (SELECT time_bucket(INTERVAL '1 hour',time) AS period_start,avg(rssi) AS mean_rssi,avg(snr) AS mean_snr FROM lora_receptions WHERE time>=TIMESTAMPTZ '2020-06-02 00:00:00+00' AND time<TIMESTAMPTZ '2020-06-03 00:00:00+00' GROUP BY time_bucket(INTERVAL '1 hour',time)), d AS (SELECT period_start,mean_rssi-lag(mean_rssi) OVER (ORDER BY period_start) AS rssi_change,mean_snr-lag(mean_snr) OVER (ORDER BY period_start) AS snr_change FROM b) SELECT period_start FROM d WHERE rssi_change*snr_change<0 ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From June 10 through June 20, on which days was the absolute difference between the ground-floor and fourth-floor reception-per-transmission ratios larger than on the preceding day?",
+      "gold_query": "WITH daily_floor AS (\n  SELECT time_bucket('1 day', time) AS day, dev_floor,\n         count(*)::double precision / count(DISTINCT transmission) AS receptions_per_transmission\n  FROM lora_receptions\n  WHERE dev_floor IN (5, 9)\n    AND time >= '2020-06-09' AND time < '2020-06-21'\n  GROUP BY day, dev_floor\n), paired AS (\n  SELECT a.day, a.receptions_per_transmission AS ground_ratio,\n         b.receptions_per_transmission AS fourth_floor_ratio,\n         abs(a.receptions_per_transmission - b.receptions_per_transmission) AS ratio_gap\n  FROM daily_floor a\n  JOIN daily_floor b ON b.day = a.day\n  WHERE a.dev_floor = 5 AND b.dev_floor = 9\n), changed AS (\n  SELECT *, ratio_gap - lag(ratio_gap) OVER (ORDER BY day) AS widening\n  FROM paired\n)\nSELECT day AS widened_on\nFROM changed\nWHERE widening > 0 AND day >= TIMESTAMPTZ '2020-06-10 00:00:00+00'\nORDER BY widened_on;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During June 15, which hour had the widest difference in average signal strength for each gateway pair?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  WHERE time >= '2020-06-15' AND time < '2020-06-16'\n  GROUP BY hour, gateway\n), pairs AS (\n  SELECT a.hour, a.gateway AS gateway_a, b.gateway AS gateway_b,\n         abs(a.average_rssi - b.average_rssi) AS absolute_gap\n  FROM hourly a\n  JOIN hourly b ON b.hour = a.hour AND b.gateway > a.gateway\n), ranked AS (\n  SELECT *, dense_rank() OVER (\n           PARTITION BY gateway_a, gateway_b ORDER BY absolute_gap DESC\n         ) AS gap_rank\n  FROM pairs\n)\nSELECT gateway_a, gateway_b, hour AS widest_gap_hour\nFROM ranked\nWHERE gap_rank = 1\nORDER BY gateway_a, gateway_b, widest_gap_hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "gateway_a": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "gateway_b": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From June 10 through June 20, on which day was the ratio of ELSYS motion-sensor transmissions to carbon-dioxide-sensor transmissions highest?",
+      "gold_query": "WITH transmissions AS (\n  SELECT transmission, min(time) AS transmission_time, min(device_type) AS device_type\n  FROM lora_receptions\n  WHERE device_type IN (2, 3)\n    AND time >= '2020-06-10' AND time < '2020-06-21'\n  GROUP BY transmission\n), daily AS (\n  SELECT time_bucket('1 day', transmission_time) AS day,\n         count(*) FILTER (WHERE device_type = 2) AS motion_transmissions,\n         count(*) FILTER (WHERE device_type = 3) AS carbon_dioxide_transmissions\n  FROM transmissions\n  GROUP BY day\n), ranked AS (\n  SELECT *, motion_transmissions::double precision / carbon_dioxide_transmissions AS transmission_ratio,\n         dense_rank() OVER (\n           ORDER BY motion_transmissions::double precision / carbon_dioxide_transmissions DESC\n         ) AS ratio_rank\n  FROM daily\n  WHERE carbon_dioxide_transmissions > 0\n)\nSELECT day AS highest_ratio_day\nFROM ranked\nWHERE ratio_rank = 1\nORDER BY highest_ratio_day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each gateway pair in every hour on June 15, how many transmissions were heard by both gateways, and what percentage of the less-active gateway's distinct transmissions did those shared transmissions represent?",
+      "gold_query": "WITH hourly_receptions AS (\n  SELECT DISTINCT time_bucket('1 hour', time) AS hour, gateway, transmission\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-06-15 00:00:00+00'\n    AND time < TIMESTAMPTZ '2020-06-16 00:00:00+00'\n), hourly_gateway AS (\n  SELECT hour, gateway, count(*) AS transmissions\n  FROM hourly_receptions GROUP BY hour, gateway\n), hourly_shared AS (\n  SELECT a.hour, a.gateway AS gateway_a, b.gateway AS gateway_b, count(*) AS shared_transmissions\n  FROM hourly_receptions a JOIN hourly_receptions b\n    ON a.hour = b.hour AND a.transmission = b.transmission AND a.gateway < b.gateway\n  GROUP BY a.hour, a.gateway, b.gateway\n)\nSELECT a.hour AS period_start, a.gateway AS gateway_a, b.gateway AS gateway_b,\n       coalesce(s.shared_transmissions, 0) AS shared_transmissions,\n       100.0 * coalesce(s.shared_transmissions, 0) / least(a.transmissions, b.transmissions) AS shared_fraction_pct\nFROM hourly_gateway a JOIN hourly_gateway b ON a.hour = b.hour AND a.gateway < b.gateway\nLEFT JOIN hourly_shared s ON s.hour = a.hour AND s.gateway_a = a.gateway AND s.gateway_b = b.gateway\nORDER BY period_start, gateway_a, gateway_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "period_start",
+              "gateway_a",
+              "gateway_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "shared_transmissions": "shared_transmissions",
+              "shared_fraction_pct": "shared_fraction_pct"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every pair of sensor categories represented in the data, what were each category's average received signal strength and the absolute difference between those averages in each six-hour period on June 16?",
+      "gold_query": "WITH discovered_types AS (\n  SELECT DISTINCT device_type FROM lora_receptions\n), type_pairs AS (\n  SELECT a.device_type AS type_a, b.device_type AS type_b\n  FROM discovered_types a\n  JOIN discovered_types b ON b.device_type > a.device_type\n), six_hour AS (\n  SELECT time_bucket('6 hours', time) AS period, device_type,\n         avg(rssi) AS average_rssi, count(*) AS receptions\n  FROM lora_receptions\n  WHERE time >= '2020-06-16' AND time < '2020-06-17'\n  GROUP BY period, device_type\n)\nSELECT a.period AS period_start,\n       p.type_a, p.type_b,\n       a.average_rssi AS type_a_average_dbm,\n       b.average_rssi AS type_b_average_dbm,\n       abs(a.average_rssi - b.average_rssi) AS absolute_gap_db\nFROM type_pairs p\nJOIN six_hour a ON a.device_type = p.type_a\nJOIN six_hour b ON b.device_type = p.type_b AND b.period = a.period\nORDER BY period_start, type_a, type_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "period_start",
+              "type_a",
+              "type_b"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "type_a_average_dbm": "type_a_average_dbm",
+              "type_b_average_dbm": "type_b_average_dbm",
+              "absolute_gap_db": "absolute_gap_db"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For LoRa receptions on June 15, during which hours did SF10-SF12 impose a greater average airtime than SF7, and how large was that airtime penalty?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour,\n         avg(toa) FILTER (WHERE sf BETWEEN 10 AND 12) AS high_sf_airtime,\n         avg(toa) FILTER (WHERE sf = 7) AS sf7_airtime\n  FROM lora_receptions\n  WHERE time >= '2020-06-15' AND time < '2020-06-16'\n  GROUP BY hour\n)\nSELECT hour AS period_start,\n       (high_sf_airtime - sf7_airtime) AS airtime_penalty_ms\nFROM hourly\nWHERE high_sf_airtime > sf7_airtime\nORDER BY period_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among devices heard by at least two gateways on June 15, which five showed the largest increase from their first cross-gateway signal spread to their last?",
+      "gold_query": "WITH per_transmission AS (\n  SELECT device, transmission, min(time) AS transmission_time,\n         max(rssi) - min(rssi) AS gateway_spread\n  FROM lora_receptions\n  WHERE time >= '2020-06-15' AND time < '2020-06-16'\n  GROUP BY device, transmission\n  HAVING count(DISTINCT gateway) >= 2\n), endpoints AS (\n  SELECT device,\n         first_value(gateway_spread) OVER w AS first_spread,\n         last_value(gateway_spread) OVER w AS last_spread,\n         row_number() OVER (PARTITION BY device ORDER BY transmission_time DESC) AS keep_one\n  FROM per_transmission\n  WINDOW w AS (PARTITION BY device ORDER BY transmission_time\n               ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)\n)\nSELECT device, first_spread, last_spread, last_spread - first_spread AS spread_improvement\nFROM endpoints\nWHERE keep_one = 1\nORDER BY spread_improvement DESC, device\nLIMIT 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_spread": "first_spread",
+              "last_spread": "last_spread",
+              "spread_improvement": "spread_improvement"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On June 1, rank the gateways by their number of main-recipient receptions. For each gateway, when was its latest reception that day, and what database types are used for the gateway identifier and main-recipient indicator?",
+      "gold_query": "WITH catalog AS (\n  SELECT max(data_type) FILTER (WHERE column_name = 'gateway') AS gateway_type,\n         max(data_type) FILTER (WHERE column_name = 'main_gw') AS main_gw_type\n  FROM information_schema.columns\n  WHERE table_schema = 'public' AND table_name = 'lora_receptions'\n), observed AS (\n  SELECT gateway, max(time) AS latest_reception, count(*) FILTER (WHERE main_gw) AS main_receptions\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-06-01 00:00:00+00' AND time < TIMESTAMPTZ '2020-06-02 00:00:00+00'\n  GROUP BY gateway\n)\nSELECT gateway, latest_reception,\n       dense_rank() OVER (ORDER BY main_receptions DESC) AS main_reception_rank,\n       gateway_type, main_gw_type\nFROM observed CROSS JOIN catalog\nORDER BY main_reception_rank, gateway;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "main_reception_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "gateway",
+              "latest_reception",
+              "main_reception_rank"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "gateway_type": "gateway_type",
+              "main_gw_type": "main_gw_type"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three LoRa data-rate and spreading-factor combinations had the most receptions during May, when was each last observed, and what database types are used for the data-rate and spreading-factor attributes?",
+      "gold_query": "WITH catalog AS (\n  SELECT max(data_type) FILTER (WHERE column_name = 'dr') AS dr_type,\n         max(data_type) FILTER (WHERE column_name = 'sf') AS sf_type\n  FROM information_schema.columns\n  WHERE table_schema = 'public' AND table_name = 'lora_receptions'\n), observed AS (\n  SELECT dr, sf, count(*) AS receptions, max(time) AS last_observed\n  FROM lora_receptions\n  WHERE time >= TIMESTAMPTZ '2020-05-01 00:00:00+00' AND time < TIMESTAMPTZ '2020-06-01 00:00:00+00'\n  GROUP BY dr, sf\n)\nSELECT dr, sf, last_observed, dr_type, sf_type\nFROM observed CROSS JOIN catalog\nORDER BY receptions DESC, dr\nLIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "dr",
+              "sf",
+              "last_observed"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "dr_type": "dr_type",
+              "sf_type": "sf_type"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each gateway pair, define the daily signal-strength difference as the lower-numbered gateway's average minus the higher-numbered gateway's average. On which day or days did this difference have its largest absolute change from the preceding day, and what was the signed current-day-minus-preceding-day change?",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  GROUP BY day, gateway\n), pairs AS (\n  SELECT a.day, a.gateway AS gateway_a, b.gateway AS gateway_b,\n         a.average_rssi - b.average_rssi AS average_gap\n  FROM daily a\n  JOIN daily b ON b.day = a.day AND b.gateway > a.gateway\n), changed AS (\n  SELECT c.*, c.average_gap - p.average_gap AS gap_change\n  FROM pairs c JOIN pairs p ON p.gateway_a = c.gateway_a AND p.gateway_b = c.gateway_b\n    AND p.day = c.day - INTERVAL '1 day'\n), ranked AS (\n  SELECT *, dense_rank() OVER (\n           PARTITION BY gateway_a, gateway_b ORDER BY abs(gap_change) DESC\n         ) AS change_rank\n  FROM changed\n  WHERE gap_change IS NOT NULL\n)\nSELECT gateway_a, gateway_b, day AS largest_change_day,\n       gap_change AS signed_gap_change_db\nFROM ranked\nWHERE change_rank = 1\nORDER BY gateway_a, gateway_b, largest_change_day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full snapshot, which combinations of sensor-category pair and calendar week had the largest decrease from the preceding week in the absolute difference between the categories' weekly average signal-to-noise ratios, and how large was that decrease?",
+      "gold_query": "WITH weekly AS (\n  SELECT time_bucket('1 week', time) AS week, device_type, avg(snr) AS average_snr\n  FROM lora_receptions\n  GROUP BY week, device_type\n), pairs AS (\n  SELECT a.week, a.device_type AS type_a, b.device_type AS type_b,\n         abs(a.average_snr - b.average_snr) AS snr_gap\n  FROM weekly a\n  JOIN weekly b ON b.week = a.week AND b.device_type > a.device_type\n), changed AS (\n  SELECT c.*, p.snr_gap - c.snr_gap AS gap_reduction\n  FROM pairs c JOIN pairs p ON p.type_a = c.type_a AND p.type_b = c.type_b\n    AND p.week = c.week - INTERVAL '1 week'\n), ranked AS (\n  SELECT *, dense_rank() OVER (ORDER BY gap_reduction DESC) AS reduction_rank\n  FROM changed\n  WHERE gap_reduction IS NOT NULL\n)\nSELECT type_a, type_b, week AS largest_reduction_week,\n       gap_reduction AS gap_reduction_db\nFROM ranked\nWHERE reduction_rank = 1\nORDER BY type_a, type_b, largest_reduction_week;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When was the last calendar day on which leadership in reception share changed from one gateway to another?",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, gateway, count(*) AS receptions\n  FROM lora_receptions\n  GROUP BY day, gateway\n), shares AS (\n  SELECT day, gateway, receptions,\n         receptions::double precision / sum(receptions) OVER (PARTITION BY day) AS reception_share,\n         dense_rank() OVER (PARTITION BY day ORDER BY receptions DESC) AS daily_rank\n  FROM daily\n), leaders AS (\n  SELECT day, gateway, reception_share,\n         lag(gateway) OVER (ORDER BY day) AS previous_leader\n  FROM shares\n  WHERE daily_rank = 1\n), changes AS (\n  SELECT *, dense_rank() OVER (ORDER BY day DESC) AS recency_rank\n  FROM leaders\n  WHERE previous_leader IS NOT NULL AND gateway <> previous_leader\n)\nSELECT DISTINCT day AS leadership_changed_on\nFROM changes\nWHERE recency_rank = 1\nORDER BY leadership_changed_on;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-062",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do LoRa spreading factors rank by the volatility of day-to-day mean time-on-air changes?",
+      "gold_query": "WITH daily AS (SELECT sf, time_bucket('1 day', time) AS day_start, AVG(toa) AS average_airtime FROM lora_receptions GROUP BY sf, day_start), changed AS (SELECT *, average_airtime - LAG(average_airtime) OVER (PARTITION BY sf ORDER BY day_start) AS airtime_change FROM daily), volatility AS (SELECT sf, STDDEV_SAMP(airtime_change) AS change_volatility FROM changed WHERE airtime_change IS NOT NULL GROUP BY sf) SELECT sf, DENSE_RANK() OVER (ORDER BY change_volatility DESC) AS volatility_rank FROM volatility ORDER BY volatility_rank, sf;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "volatility_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "sf": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_everest-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From June 10 through June 20, which gateway-day combinations had the greatest rise from the preceding day's rank by daily average received signal strength, measured as the preceding-day rank minus the current-day rank?",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, gateway, avg(rssi) AS average_rssi\n  FROM lora_receptions\n  WHERE time >= '2020-06-09' AND time < '2020-06-21'\n  GROUP BY day, gateway\n), ranked_daily AS (\n  SELECT day, gateway, average_rssi,\n         dense_rank() OVER (PARTITION BY day ORDER BY average_rssi DESC) AS signal_rank\n  FROM daily\n), moved AS (\n  SELECT day, gateway, average_rssi, signal_rank,\n         lag(signal_rank) OVER (PARTITION BY gateway ORDER BY day) - signal_rank AS rank_improvement\n  FROM ranked_daily\n), ranked_changes AS (\n  SELECT *, dense_rank() OVER (ORDER BY rank_improvement DESC) AS improvement_rank\n  FROM moved\n  WHERE rank_improvement IS NOT NULL AND day >= TIMESTAMPTZ '2020-06-10 00:00:00+00'\n)\nSELECT day AS improvement_day, gateway\nFROM ranked_changes\nWHERE improvement_rank = 1\nORDER BY improvement_day, gateway;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

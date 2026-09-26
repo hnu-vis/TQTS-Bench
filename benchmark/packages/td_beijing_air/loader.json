@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "database_id": "td_beijing_air",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TDengine/td_beijing_air",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "files": [{"path": "data/raw/beijing_air.zip", "role": "build input; outer traceability archive containing the nested PRSA2017 ZIP", "bytes": 8192212, "sha256": "b04da438b2f331ac0ffd45aebdfec0d20d2367feb5f6948c4b1f7ce1191e33c4"}]
+  },
+  "target": {"tsdb": "TDengine Community Edition", "version": "3.4.1.6", "database": "td_beijing_air", "container": "tdengine-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/tdengine/docker-compose.yml", "service": "tdengine-final", "container": "tdengine-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_tdengine.py", "health", "--base-url", "http://127.0.0.1:26041", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_tdengine.py", "load", "--package", "td_beijing_air", "--base-url", "http://127.0.0.1:26041", "--container", "tdengine-final", "--timeout", "300", "--reuse-verified"]}
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_ppg_dalia",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_candidate_data/Apache IoTDB/iotdb_ppg_dalia",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/selected/PPG_FieldStudy__PPG_FieldStudy_readme.pdf", "role": "build input / upstream data dictionary", "bytes": 817798, "sha256": "018a3bab7f1d02261ad4a42720f2235ac20e1c3c0a052f02ef91208096d4fc1b"},
+      {"path": "data/selected/PPG_FieldStudy__S1__S1.pkl.zip", "role": "build input / complete synchronized subject S1", "bytes": 124405361, "sha256": "e34ae67f47908807137f82628f85e9cf2e372bd9a2d687b28906e2e28ed6a1a3"},
+      {"path": "data/selected/PPG_FieldStudy__S2__S2.pkl.zip", "role": "build input / complete synchronized subject S2", "bytes": 114740772, "sha256": "04d0b24fcde1f027de2b54d916970a380ea9b9e5d38d89c832f9bf4b0bd0d980"},
+      {"path": "data/selected/PPG_FieldStudy__S3__S3.pkl.zip", "role": "build input / complete synchronized subject S3", "bytes": 122493951, "sha256": "0a49b452d4fec586cbf07b691fcade8415efd365272d2e2ea5ea5b5110aef779"},
+      {"path": "data/selected/PPG_FieldStudy__S4__S4.pkl.zip", "role": "build input / complete synchronized subject S4", "bytes": 128575658, "sha256": "0005ee4a2b95e5b4c6b268b9723e73d0263b59e2c974d1c1227e4c58db5f34bf"},
+      {"path": "data/selected/PPG_FieldStudy__S5__S5.pkl.zip", "role": "build input / complete synchronized subject S5", "bytes": 131177691, "sha256": "3f909e0e4ca0b15bdae8fcaeec1321b01d6fea47c2bf94db31b800902d48462f"},
+      {"path": "data/selected/PPG_FieldStudy__S6__S6.pkl.zip", "role": "build input / complete valid synchronized subject S6", "bytes": 72943372, "sha256": "41676be8fb8faf3365d53cbadc3c26d2f66c384cc7914dcb7f733adad941dd2c"},
+      {"path": "data/selected/PPG_FieldStudy__S7__S7.pkl.zip", "role": "build input / complete synchronized subject S7", "bytes": 125973475, "sha256": "c23237451f8f6f7f8f7cd72377a60b581977c5839587512f2828d961496f1d19"},
+      {"path": "data/selected/PPG_FieldStudy__S8__S8.pkl.zip", "role": "build input / complete synchronized subject S8", "bytes": 109133571, "sha256": "2c1e44d7d2e59445a5ad37adec992c237b9cbcb9897a287a26673520d4ad7509"}
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "image_digest": "sha256:05ea1901ea421acf031b74e65b737fc911500e7f61189380596f84da18963fd1",
+    "org": "tsbench",
+    "bucket": "influx2_ppg_dalia",
+    "container": "influxdb2-local",
+    "host_port": 28086
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["uv", "run", "python", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_ppg_dalia", "--output-dir", "benchmark/packages/influx2_ppg_dalia/data/line_protocol"]},
+    {"type": "local_exec", "command": ["uv", "run", "python", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_ppg_dalia"]},
+    {"type": "local_exec", "command": ["uv", "run", "python", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_ppg_dalia", "--output-dir", "benchmark/packages/influx2_ppg_dalia/data/line_protocol"]},
+    {"type": "local_exec", "command": ["uv", "run", "python", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_ppg_dalia", "--output-dir", "benchmark/packages/influx2_ppg_dalia/data/line_protocol"]}
+  ]
+}

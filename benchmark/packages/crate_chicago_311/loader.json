@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "database_id": "crate_chicago_311",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CrateDB/crate_chicago_311",
+    "inventory": "metadata/staging_inventory.tsv",
+    "note": "The authoritative staging tree was updated on 2026-08-09 and contains the complete fact file plus the restored official dimension.",
+    "files": [
+      {"path": "data/raw/311_records_apr_2024.json.gz", "role": "build input; Chicago 311 request fact table", "bytes": 7819584, "sha256": "45a8fb5b1ec39d3ba0af2bbcc4e317f7afec60a30914880ac09aa9c2c9ffa0cb"},
+      {"path": "data/raw/chicago_community_areas.json", "role": "build input; official community-area dimension", "bytes": 2122364, "sha256": "37ed6b77a9314796e7ab2b432dc0e54ecf2c018bce262c3e0cbcc12e96120c4e"}
+    ]
+  },
+  "target": {"tsdb": "CrateDB", "version": "6.4.0", "schema": "crate_chicago_311", "container": "cratedb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/cratedb/docker-compose.yml", "service": "cratedb-final", "container": "cratedb-final", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "cratedb-final", "command": ["curl", "--fail", "--silent", "http://127.0.0.1:4200/"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cratedb.py", "load", "--package", "crate_chicago_311", "--base-url", "http://127.0.0.1:24200", "--timeout", "21600"]}
+  ]
+}

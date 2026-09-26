@@ -1,0 +1,2893 @@
+{
+  "database_id": "influx2_mad_network",
+  "qa": [
+    {
+      "id": "tsdb-influx2-mad-network-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 19:00 to 19:05 on December 4, 2019, how many GeoIP latitude readings were at or below each ten-degree threshold from -90° through 90° for each network-event family and transport protocol? Do not include an overflow category.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:05:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"geoip_latitude\")\n  |> histogram(bins: linearBins(start: -90.0, width: 10.0, count: 19, infinity: false))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement",
+            "environment"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Review all TCP socket-state readings recorded from 19:00 to 19:01 on December 4, 2019.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:01:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field =~ /^tcp_/)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "environment",
+              "host"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 19:00 to 19:05 on December 4, 2019, how many GeoIP latitude readings were at or below -90°, -30°, 30°, and 90° for each network-event family and transport protocol?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:05:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"geoip_latitude\")\n  |> histogram(bins: [-90.0, -30.0, 30.0, 90.0])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement",
+            "environment"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 19:00 and 19:05 on December 4, 2019, track at each reading how long, in seconds, the scalability host had continuously maintained more than six established TCP connections, resetting the run whenever the count fell to six or fewer.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:05:00Z)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"socket_states\")\n  |> filter(fn: (r) => r[\"_field\"] == \"tcp_established\")\n  |> filter(fn: (r) => r[\"environment\"] == \"scalability\")\n  |> filter(fn: (r) => r[\"host\"] == \"etsg01.rjo.embratel.net.br\")\n  |> stateDuration(fn: (r) => r._value > 6, column: \"state_duration\", unit: 1s)\n  |> keep(columns: [\"_time\", \"state_duration\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field",
+            "_value",
+            "environment",
+            "host"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 19:00 and 19:01 on December 4, 2019, can you place the cumulative received and transmitted byte counters side by side for each network interface in chronological order, carrying forward the last known value if one counter is missing at a timestamp?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:01:00Z)\n  |> filter(fn: (r) => r._field == \"bytes_recv\" or r._field == \"bytes_sent\")\n  |> drop(columns: [\"_measurement\"])\n  |> pivot(rowKey:[\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> sort(columns: [\"_time\"], desc: false)\n  |> fill(column: \"bytes_recv\", usePrevious: true)\n  |> fill(column: \"bytes_sent\", usePrevious: true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "environment",
+            "host"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "partitioned",
+          "order_by": [
+            {
+              "column": "_time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "partition_by": [
+            "interface"
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "interface"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement",
+              "environment",
+              "host"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve",
+            "fields": {
+              "bytes_recv": "bytes_recv",
+              "bytes_sent": "bytes_sent"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Between 19:00 and 19:05 on December 4, 2019, show the established, SYN-received, and time-wait TCP socket counts so I can monitor those three connection states together.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T19:05:00Z)\n  |> filter(\n    fn: (r) =>\n      if r._field == \"tcp_established\" then\n        r._measurement == \"socket_states\"\n      else if r._field == \"tcp_syn_recv\" then\n        r._measurement == \"socket_states\"\n      else if r._field == \"tcp_time_wait\" then\n        r._measurement == \"socket_states\"\n      else\n        false,\n  )",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "environment",
+              "host"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve",
+            "fields": {
+              "tcp_established": "tcp_established",
+              "tcp_syn_recv": "tcp_syn_recv",
+              "tcp_time_wait": "tcp_time_wait"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-007",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "We're trying to catch tags that could drive up series cardinality in the host-interface network counters. How many distinct values does each tag have across the full data set?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nsource = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-15T20:35:30Z, stop: 2019-12-06T15:00:51Z)\n  |> limit(n: 0)\n\nbucket = \"influx2_mad_network\"\nmeasurement = \"network_counters\"\nstart = 2018-09-15T20:35:30Z\nstop = 2019-12-06T15:00:51Z\n\nenvironments = schema.measurementTagValues(bucket: bucket, measurement: measurement, tag: \"environment\", start: start, stop: stop)\n  |> map(fn: (r) => ({r with tag: \"environment\"}))\nhosts = schema.measurementTagValues(bucket: bucket, measurement: measurement, tag: \"host\", start: start, stop: stop)\n  |> map(fn: (r) => ({r with tag: \"host\"}))\ninterfaces = schema.measurementTagValues(bucket: bucket, measurement: measurement, tag: \"interface\", start: start, stop: stop)\n  |> map(fn: (r) => ({r with tag: \"interface\"}))\n\nunion(tables: [environments, hosts, interfaces])\n  |> group(columns: [\"tag\"])\n  |> count()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full snapshot, how much higher or lower was the scalability environment's combined TCP socket load than the home environment's, defining that load as the sum of the average established, listening, and time-wait socket counts?",
+      "gold_query": "base = from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\" or r._field == \"tcp_time_wait\"))\n  |> group(columns: [\"environment\", \"_field\"])\n  |> mean()\n  |> group(columns: [\"environment\"])\n  |> pivot(rowKey: [\"environment\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({environment: r.environment, _value: r.tcp_established + r.tcp_listen + r.tcp_time_wait}))\n\nhome = base\n  |> filter(fn: (r) => r.environment == \"home\")\n  |> rename(columns: {_value: \"home_mean\"})\n  |> set(key: \"pair\", value: \"socket_load\")\n  |> group()\n\nscale = base\n  |> filter(fn: (r) => r.environment == \"scalability\")\n  |> rename(columns: {_value: \"scalability_mean\"})\n  |> set(key: \"pair\", value: \"socket_load\")\n  |> group()\n\njoin(tables: {h: home, s: scale}, on: [\"pair\"])\n  |> map(fn: (r) => ({home_mean: r.home_mean, scalability_mean: r.scalability_mean, scalability_minus_home: r.scalability_mean - r.home_mean}))\n  |> keep(columns: [\"scalability_minus_home\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full snapshot, what was the root-mean-square difference between established and listening TCP socket counts in each environment, comparing counts recorded at the same time and using only observations with both counts?",
+      "gold_query": "import \"math\"\n\nfrom(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"environment\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.tcp_established and exists r.tcp_listen)\n  |> map(fn: (r) => ({r with _value: float(v: (r.tcp_established - r.tcp_listen) * (r.tcp_established - r.tcp_listen))}))\n  |> mean()\n  |> map(fn: (r) => ({environment: r.environment, rms_gap: math.sqrt(x: r._value)}))\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did the listening TCP socket count change from its preceding observation, and by how much?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-15T20:56:44Z, stop: 2019-12-06T03:56:27Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\")\n  |> group(columns: [\"environment\", \"host\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"environment\", \"host\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From noon to 12:10 on December 5, how did the minute-ending received-byte counters on the scalability host's two physical interfaces line up?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T12:00:00Z, stop: 2019-12-05T12:10:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r.environment == \"scalability\" and r._field == \"bytes_recv\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\"))\n  |> aggregateWindow(every: 1m, fn: last, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"interface\"], valueColumn: \"_value\")\n  |> keep(columns: [\"_time\", \"enp2s0\", \"enp3s0\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "interface"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement",
+              "environment",
+              "host",
+              "_field"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve",
+            "fields": {
+              "enp2s0": "enp2s0",
+              "enp3s0": "enp3s0"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the scalability host's first five minutes after noon on December 5, how did its established and listening TCP socket counts align on a 30-second grid?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T12:00:00Z, stop: 2019-12-05T12:05:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r.environment == \"scalability\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> aggregateWindow(every: 30s, fn: last, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> keep(columns: [\"_time\", \"tcp_established\", \"tcp_listen\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement",
+              "environment",
+              "host"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve",
+            "fields": {
+              "tcp_established": "tcp_established",
+              "tcp_listen": "tcp_listen"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first hour of September 30, when did the home host's cumulative received-byte count increase on its physical interface, and by how much?",
+      "gold_query": "from(bucket: \"influx2_mad_network\") |> range(start: 2018-09-30T00:00:00Z, stop: 2018-09-30T01:00:00Z) |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.interface == \"eth0\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: true) |> filter(fn: (r) => r._value > 0) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the first-to-last changes in established TCP socket counts for the day compare between the home environment on September 18, 2018, and the scalability environment on August 9, 2019?",
+      "gold_query": "home_base = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-18T00:00:00Z, stop: 2018-09-19T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\" and r.environment == \"home\")\n  |> group()\n\nhome_first = home_base |> first() |> rename(columns: {_value: \"first_value\"}) |> set(key: \"series\", value: \"home Sep 18\")\nhome_last = home_base |> last() |> rename(columns: {_value: \"last_value\"}) |> set(key: \"series\", value: \"home Sep 18\")\n\nscale_base = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-09T00:00:00Z, stop: 2019-08-10T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\" and r.environment == \"scalability\")\n  |> group()\n\nscale_first = scale_base |> first() |> rename(columns: {_value: \"first_value\"}) |> set(key: \"series\", value: \"scalability Aug 9\")\nscale_last = scale_base |> last() |> rename(columns: {_value: \"last_value\"}) |> set(key: \"series\", value: \"scalability Aug 9\")\n\nunion(tables: [\n  join(tables: {f: home_first, l: home_last}, on: [\"series\"]),\n  join(tables: {f: scale_first, l: scale_last}, on: [\"series\"]),\n])\n  |> map(fn: (r) => ({series: r.series, first_value: r.first_value, last_value: r.last_value, net_change: r.last_value - r.first_value}))\n  |> keep(columns: [\"series\", \"net_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, how does each physical interface’s total received-byte increase change, in bytes, from the preceding twelve-hour block, with blocks starting at midnight and noon and totals counting only positive changes between successive counter readings?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.interface != \"all\")\n  |> group(columns: [\"environment\", \"interface\"])\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 12h, fn: sum, createEmpty: false)\n  |> map(fn: (r) => ({r with window_delta: int(v: r._time)}))\n  |> difference(columns: [\"_value\", \"window_delta\"], nonNegative: false)\n  |> filter(fn: (r) => r.window_delta == 43200000000000)\n  |> keep(columns: [\"environment\", \"interface\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-016",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full snapshot, by how much did the thirty-minute mean time-wait socket count rise or fall from the prior interval with readings in each environment?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_time_wait\")\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 30m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"environment\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full snapshot, what was the average established TCP socket count minus the average listening TCP socket count in each environment for each four-hour interval?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"environment\", \"_field\"])\n  |> aggregateWindow(every: 4h, fn: mean, createEmpty: false)\n  |> pivot(rowKey: [\"_time\", \"environment\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.tcp_established and exists r.tcp_listen)\n  |> map(fn: (r) => ({environment: r.environment, _time: r._time, established_minus_listening: r.tcp_established - r.tcp_listen}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How many physical socket-state fields were discoverable in each calendar month represented by the collection?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\ncompatSource = from(bucket: \"influx2_mad_network\")\nfieldCount = (start, stop, month) => schema.measurementFieldKeys(bucket: \"influx2_mad_network\", measurement: \"socket_states\", start: start, stop: stop)\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({month: month, field_count: r._value}))\nunion(tables: [\n  fieldCount(start: 2018-09-01T00:00:00Z, stop: 2018-10-01T00:00:00Z, month: \"2018-09\"),\n  fieldCount(start: 2018-10-01T00:00:00Z, stop: 2018-11-01T00:00:00Z, month: \"2018-10\"),\n  fieldCount(start: 2018-11-01T00:00:00Z, stop: 2018-12-01T00:00:00Z, month: \"2018-11\"),\n  fieldCount(start: 2018-12-01T00:00:00Z, stop: 2019-01-01T00:00:00Z, month: \"2018-12\"),\n  fieldCount(start: 2019-01-01T00:00:00Z, stop: 2019-02-01T00:00:00Z, month: \"2019-01\"),\n  fieldCount(start: 2019-02-01T00:00:00Z, stop: 2019-03-01T00:00:00Z, month: \"2019-02\"),\n  fieldCount(start: 2019-08-01T00:00:00Z, stop: 2019-09-01T00:00:00Z, month: \"2019-08\"),\n  fieldCount(start: 2019-09-01T00:00:00Z, stop: 2019-10-01T00:00:00Z, month: \"2019-09\"),\n  fieldCount(start: 2019-10-01T00:00:00Z, stop: 2019-11-01T00:00:00Z, month: \"2019-10\"),\n  fieldCount(start: 2019-11-01T00:00:00Z, stop: 2019-12-01T00:00:00Z, month: \"2019-11\"),\n  fieldCount(start: 2019-12-01T00:00:00Z, stop: 2020-01-01T00:00:00Z, month: \"2019-12\")\n])\n  |> group()\n  |> sort(columns: [\"month\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the largest absolute observation-to-observation change in the established TCP socket count over the collection?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-15T20:56:44Z, stop: 2019-12-06T03:56:27Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_value: if r._value < 0 then -r._value else r._value}))\n  |> max(column: \"_value\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-020",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When was the third-highest end-of-day established-socket reading in each environment? Count equal-valued observations separately when ranking, and break ties by later window-ending time.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\")\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> sort(columns: [\"_value\", \"_time\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> group()\n  |> keep(columns: [\"environment\", \"_time\", \"_value\"])\n  |> keep(columns: [\"environment\", \"_time\"])\n  |> keep(columns: [\"environment\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the listening-socket count make its largest single upward jump in each environment?",
+      "gold_query": "jumps = from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\")\n  |> group(columns: [\"environment\"])\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 0)\n  \npeaks = jumps |> max() |> keep(columns: [\"environment\", \"_value\"]) |> rename(columns: {_value: \"max_jump\"})\njoin(tables: {j: jumps, p: peaks}, on: [\"environment\"])\n  |> filter(fn: (r) => r._value == r.max_jump)\n  |> keep(columns: [\"environment\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On September 17 at home, when did received traffic on eth0 increase by more than one MiB between samples, and how large was each increase in MiB?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-17T00:00:00Z, stop: 2018-09-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"home\" and r.interface == \"eth0\")\n  |> group()\n  |> difference(nonNegative: true)\n  |> map(fn: (r) => ({r with _value: float(v: r._value) / 1048576.0}))\n  |> filter(fn: (r) => r._value > 1.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During August 8 in the scalability environment, when did the combined established and listening socket count fall from the preceding sample?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r.environment == \"scalability\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Within the first two hours of the scalability security capture, when did alert severity change by two levels, regardless of direction?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:01:00Z, stop: 2019-12-04T21:01:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"alert_severity\" and r.environment == \"scalability\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with signed_change: r._value, _value: if r._value < 0 then -r._value else r._value}))\n  |> filter(fn: (r) => r._value == 2)\n  |> keep(columns: [\"_time\", \"signed_change\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the recorded TLS traffic, which three legacy protocol versions were observed most often in each environment?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and (r._value == \"SSLv2\" or r._value == \"SSLv3\" or r._value == \"TLSv1\" or r._value == \"TLS 1.1\"))\n  |> map(fn: (r) => ({r with tls_version: r._value, _value: 1}))\n  |> group(columns: [\"environment\", \"tls_version\"])\n  |> count()\n  |> group(columns: [\"environment\"])\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 3)\n  |> group()\n  |> keep(columns: [\"environment\", \"tls_version\", \"_value\"])\n  |> keep(columns: [\"environment\", \"tls_version\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 19:00 to midnight on December 4, 2019, which HTTP error class was more prevalent—client errors (400–499) or server errors (500–599)—and how many responses fell into each class?",
+      "gold_query": "import \"array\"\n\ncounts = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"http_status\" and r._value >= 400 and r._value < 600)\n  |> map(fn: (r) => ({r with status_class: if r._value < 500 then \"4xx client error\" else \"5xx server error\", _value: 1}))\n  |> group(columns: [\"status_class\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"status_class\", \"_value\"])\n\nunion(tables: [counts, array.from(rows: [{status_class: \"4xx client error\", _value: 0}, {status_class: \"5xx server error\", _value: 0}])])\n  |> group(columns: [\"status_class\"])\n  |> sum()\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 19:01 and 19:03 on December 4, 2019, at which event timestamps in the scalability capture were at least fifteen distinct Suricata fields populated, and how many were populated at each timestamp?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:01:00Z, stop: 2019-12-04T19:03:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\")\n  |> map(fn: (r) => ({_time: r._time, _field: r._field, _value: 1}))\n  |> group(columns: [\"_time\"])\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> filter(fn: (r) => r._value >= 15)\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 10 in the scalability environment, when did the end-of-quarter-hour established-socket reading differ from the prior populated quarter hour?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-10T00:00:00Z, stop: 2019-08-11T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\" and r.environment == \"scalability\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first hour of September 30, when did the home host's close-wait TCP socket count first increase?",
+      "gold_query": "from(bucket: \"influx2_mad_network\") |> range(start: 2018-09-30T00:00:00Z, stop: 2018-09-30T01:00:00Z) |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_close_wait\" and r.environment == \"home\") |> group() |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 0) |> sort(columns: [\"_time\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first scalability capture hour, when did alert severity last change from the preceding alert?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:01:00Z, stop: 2019-12-04T20:01:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"alert_severity\" and r.environment == \"scalability\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 16 at home, when did the UDP socket count change for the third time?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"udp_socket\" and r.environment == \"home\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-032",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among the physical interfaces on August 8, which had the smallest first-to-last change in its received-byte counter?",
+      "gold_query": "base = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"scalability\" and r.interface != \"all\")\n  |> group(columns: [\"interface\"])\n\nfirsts = base |> first() |> rename(columns: {_value: \"first_value\"})\nlasts = base |> last() |> rename(columns: {_value: \"last_value\"})\n\njoin(tables: {f: firsts, l: lasts}, on: [\"interface\"])\n  |> map(fn: (r) => ({interface: r.interface, net_change: r.last_value - r.first_value}))\n  |> group()\n  |> sort(columns: [\"net_change\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"interface\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-033",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the two environments by the first-to-last change in listening sockets over their respective first complete day.",
+      "gold_query": "home = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\" and r.environment == \"home\")\n  |> group()\n\nscale = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-07T00:00:00Z, stop: 2019-08-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\" and r.environment == \"scalability\")\n  |> group()\n\nhome_change = join(tables: {f: home |> first() |> rename(columns: {_value: \"first_value\"}), l: home |> last() |> rename(columns: {_value: \"last_value\"})}, on: [\"_field\"])\n  |> map(fn: (r) => ({series: \"home\", net_change: r.last_value - r.first_value}))\n\nscale_change = join(tables: {f: scale |> first() |> rename(columns: {_value: \"first_value\"}), l: scale |> last() |> rename(columns: {_value: \"last_value\"})}, on: [\"_field\"])\n  |> map(fn: (r) => ({series: \"scalability\", net_change: r.last_value - r.first_value}))\n\nunion(tables: [home_change, scale_change])\n  |> group()\n  |> sort(columns: [\"net_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "net_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three physical Suricata fields made their latest appearance during 19:00–20:00 on December 4, and when did each last appear? Break equal last-appearance times by physical field name in descending alphabetical order.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-04T20:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\")\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"]) |> last()\n  |> keep(columns: [\"_field\", \"_time\"])\n  |> group()\n  |> sort(columns: [\"_time\", \"_field\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_field\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, which non-overlapping ninety-minute interval had the highest average established TCP socket count in each environment?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\")\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 90m, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> keep(columns: [\"environment\", \"_time\", \"_value\"])\n  |> keep(columns: [\"environment\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When was the fifth-busiest ten-minute interval by Suricata event count in each environment?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 10m, fn: count, createEmpty: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 4)\n  |> group()\n  |> keep(columns: [\"environment\", \"_time\", \"_value\"])\n  |> keep(columns: [\"environment\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-037",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the highest hourly closing TCP retransmission proportion over the full record?",
+      "gold_query": "from(bucket: \"influx2_mad_network\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"network_counters\" and (r._field == \"tcp_retranssegs\" or r._field == \"tcp_outsegs\")) |> group(columns: [\"environment\", \"host\", \"interface\", \"_field\"]) |> aggregateWindow(every: 1h, fn: last, createEmpty: false) |> group(columns: [\"environment\", \"host\", \"interface\"]) |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.tcp_outsegs > 0) |> map(fn: (r) => ({r with _value: float(v: r.tcp_retranssegs) / float(v: r.tcp_outsegs)})) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full snapshot, when did each physical interface have its largest decrease in cumulative sent bytes, comparing the final reading of each hour with the final reading of the preceding hour with data?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_sent\" and r.interface != \"all\")\n  |> group(columns: [\"environment\", \"interface\"])\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => exists r._value and r._value < 0)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 1)\n  |> group()\n  |> keep(columns: [\"environment\", \"interface\", \"_time\", \"_value\"])\n  |> keep(columns: [\"environment\", \"interface\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the 30-minute-ending established-socket count make its largest increase from the preceding populated window?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-15T20:56:44Z, stop: 2019-12-06T03:56:27Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> max(column: \"_value\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did a populated 30-minute interval show the largest drop in its closing established TCP socket count over the full record?",
+      "gold_query": "from(bucket: \"influx2_mad_network\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\") |> group(columns: [\"environment\", \"host\"]) |> aggregateWindow(every: 30m, fn: last, createEmpty: false) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, when did each monitored host's cumulative TCP failed-connection-attempt count have its largest increase from the preceding observation?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"tcp_attemptfails\")\n  |> group(columns: [\"environment\", \"host\"])\n  |> difference(nonNegative: true)\n  |> filter(fn: (r) => exists r._value and r._value > 0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> keep(columns: [\"environment\", \"host\", \"_time\", \"_value\"])\n  |> keep(columns: [\"environment\", \"host\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On September 16, 2018, at home, which twenty-minute intervals had an average total count of established and listening TCP sockets that differed by more than two sockets from the previous interval with data?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r.environment == \"home\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> aggregateWindow(every: 20m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> filter(fn: (r) => r.magnitude > 2.0)\n  |> keep(columns: [\"_time\", \"_value\", \"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How much did each hourly mean UDP socket count rise or fall from the preceding hour with data on September 16, 2018, at home and on August 7, 2019, in the scalability environment?",
+      "gold_query": "home = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"udp_socket\" and r.environment == \"home\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> set(key: \"period\", value: \"home Sep 16\")\n\nscale = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-07T00:00:00Z, stop: 2019-08-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"udp_socket\" and r.environment == \"scalability\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> set(key: \"period\", value: \"scalability Aug 7\")\n\nunion(tables: [home, scale])\n  |> keep(columns: [\"period\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During September 16 at home, when was the busiest five-minute interval for DNS events, and how many occurred?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.event_type == \"dns\")\n  |> group()\n  |> aggregateWindow(every: 5m, fn: count, createEmpty: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Counting equally valued intervals separately when ranking and breaking equal values by earlier window-ending time, when was the third-lowest thirty-minute mean established-socket count in the scalability environment on August 7?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-07T00:00:00Z, stop: 2019-08-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\" and r.environment == \"scalability\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_value\", \"_time\"])\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 19:00 and midnight on December 4, which three half-hour intervals had the greatest variability in netflow byte totals?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"netflow_bytes\" and r.environment == \"scalability\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: stddev, createEmpty: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On December 5, 2019, which of the established, time-wait, close-wait, and listening TCP socket states had the highest 95th percentile of its ten-minute average counts?",
+      "gold_query": "from(bucket: \"influx2_mad_network\") |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"socket_states\" and (r._field == \"tcp_established\" or r._field == \"tcp_time_wait\" or r._field == \"tcp_close_wait\" or r._field == \"tcp_listen\")) |> group(columns: [\"_field\"]) |> aggregateWindow(every: 10m, fn: mean, createEmpty: false) |> quantile(q: 0.95) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_field\", \"_value\"])\n  |> keep(columns: [\"_field\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During January 2019, rank the home host's TCP socket states by their mean hourly count.",
+      "gold_query": "from(bucket:\"influx2_mad_network\")|>range(start:2019-01-01T00:00:00Z,stop:2019-02-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"socket_states\" and r.environment==\"home\" and r._field=~/^tcp_/)|>aggregateWindow(every:1h,fn:mean,createEmpty:false)|>group(columns:[\"_field\"])|>mean()|>group()|>sort(columns:[\"_value\"],desc:true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From noon to 12:10 on December 5, 2019, how did the scalability host's two physical interfaces compare by their largest absolute change between successive observations in cumulative received bytes minus cumulative sent bytes, using only observations with both counts?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T12:00:00Z, stop: 2019-12-05T12:10:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r.environment == \"scalability\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\") and (r._field == \"bytes_recv\" or r._field == \"bytes_sent\"))\n  |> pivot(rowKey: [\"_time\", \"interface\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.bytes_recv and exists r.bytes_sent)\n  |> map(fn: (r) => ({r with _value: float(v: r.bytes_recv) - float(v: r.bytes_sent)}))\n  |> group(columns: [\"interface\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> max(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"interface\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 8, rank enp2s0 and enp3s0 by their largest increase between consecutive two-hour end readings of sent bytes.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_sent\" and r.environment == \"scalability\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\"))\n  |> group(columns: [\"interface\"])\n  |> aggregateWindow(every: 2h, fn: last, createEmpty: false)\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"interface\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 16, 2018, at home and August 7, 2019, in the scalability environment, which six-hour interval had each environment's second-highest final listening TCP socket count?",
+      "gold_query": "secondIntervals = (start, stop, env) => {\n  intervals = from(bucket: \"influx2_mad_network\")\n    |> range(start: start, stop: stop)\n    |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\" and r.environment == env)\n    |> group() |> sort(columns: [\"_time\"])\n    |> aggregateWindow(every: 6h, fn: last, createEmpty: false)\n  second = intervals |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true)\n    |> limit(n: 1, offset: 1) |> rename(columns: {_value: \"second_count\"})\n    |> keep(columns: [\"second_count\"]) |> set(key: \"join_key\", value: env)\n  return join(tables: {i: intervals |> set(key: \"join_key\", value: env), s: second}, on: [\"join_key\"])\n    |> filter(fn: (r) => r._value == r.second_count)\n    |> map(fn: (r) => ({environment: env, _time: r._time}))\n}\nhome = secondIntervals(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z, env: \"home\")\nscale = secondIntervals(start: 2019-08-07T00:00:00Z, stop: 2019-08-08T00:00:00Z, env: \"scalability\")\nunion(tables: [home, scale]) |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 17, 2018, for home eth0 and August 8, 2019, for scalability enp2s0, when was the last two-hour interval with received-byte readings, and what was the final cumulative count in that interval?",
+      "gold_query": "home = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-17T00:00:00Z, stop: 2018-09-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"home\" and r.interface == \"eth0\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: last, createEmpty: false)\n  |> last()\n  |> set(key: \"series\", value: \"home eth0\")\n\nscale = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"scalability\" and r.interface == \"enp2s0\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: last, createEmpty: false)\n  |> last()\n  |> set(key: \"series\", value: \"scalability enp2s0\")\n\nunion(tables: [home, scale])\n  |> keep(columns: [\"series\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-053",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the hourly mean alert severity make its largest absolute change across the recorded security events?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"alert_severity\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with signed_change: r._value, _value: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"signed_change\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-054",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the two environments by the average absolute day-to-day change in their Suricata event volume.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 1d, fn: count, createEmpty: false)\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with tick: int(v: r._time)}))\n  |> difference(columns: [\"_value\", \"tick\"], nonNegative: false)\n  |> filter(fn: (r) => r.tick == 86400000000000)\n  |> map(fn: (r) => ({r with _value: if r._value < 0 then float(v: -r._value) else float(v: r._value)}))\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"environment\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On September 16, rank transport protocols by their largest hour-to-hour increase in flow-event count.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and (r.event_type == \"flow\"))\n  |> group(columns: [\"proto\"])\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"proto\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"proto\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first two hours of December 5, rank physical interfaces by their sharpest five-minute change in average inbound byte rate.",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-05T02:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and (r.interface != \"all\"))\n  |> group(columns: [\"environment\", \"host\", \"interface\"])\n  |> derivative(unit: 1s, nonNegative: true)\n  |> aggregateWindow(every: 5m, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group(columns: [\"interface\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"interface\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On December 5, 2019, rank scalability event families from largest to smallest by their greatest percentage increase in hourly event count for any single transport protocol, relative to that protocol's preceding hour with data for the same family.",
+      "gold_query": "from(bucket:\"influx2_mad_network\")|>range(start:2019-12-05T00:00:00Z,stop:2019-12-06T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"suricata_events\" and r._field==\"record_present\" and r.environment==\"scalability\")|>aggregateWindow(every:1h,fn:count,createEmpty:false)|>duplicate(column:\"_value\",as:\"current\")|>difference()|>map(fn:(r)=>({event_type:r.event_type,_value:float(v:r._value)/float(v:r.current-r._value)*100.0}))|>group(columns:[\"event_type\"])|>max()|>group()|>sort(columns:[\"_value\"],desc:true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Compare home TCP events on September 16, 2018, with scalability TCP events from 19:00 on December 4 through 19:00 on December 5, 2019, pairing half-hour intervals by time elapsed since the start of each period. In which paired intervals did event counts change by different amounts from their preceding intervals with data, and what was the scalability change minus the home change?",
+      "gold_query": "home = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.proto == \"TCP\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({home_time: r._time, slot: int(v: uint(v: r._time) - uint(v: 2018-09-16T00:00:00Z)) / 1800000000000, home_change: r._value}))\n\nscale = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"scalability\" and r.proto == \"TCP\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({scale_time: r._time, slot: int(v: uint(v: r._time) - uint(v: 2019-12-04T19:00:00Z)) / 1800000000000, scale_change: r._value}))\n\njoin(tables: {h: home, s: scale}, on: [\"slot\"])\n  |> map(fn: (r) => ({home_time: r.home_time, scale_time: r.scale_time, slot: r.slot, home_change: r.home_change, scale_change: r.scale_change, change_gap: r.scale_change - r.home_change}))\n  |> filter(fn: (r) => r.change_gap != 0)\n  |> keep(columns: [\"home_time\", \"scale_time\", \"change_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between noon and 12:05 on December 5, at which minute boundaries did the number of physically present scalability event fields change?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T12:00:00Z, stop: 2019-12-05T12:05:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r.environment == \"scalability\")\n  |> keep(columns: [\"_time\", \"_field\"])\n  |> group()\n  |> window(every: 1m)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._stop, _value: r._value}))\n  |> window(every: inf)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 19:00 and midnight on December 4, 2019, in the scalability capture, how much did the alert-minus-DNS difference in the number of distinct Suricata fields with recorded values change from one fifteen-minute interval to the next, considering intervals with both alert and DNS events?",
+      "gold_query": "alerts = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r.event_type == \"alert\")\n  |> map(fn: (r) => ({_time: r._time, _field: r._field, _value: 1}))\n  |> group()\n  |> window(every: 15m)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, alert_fields: r._value}))\n  |> group()\n\ndns = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r.event_type == \"dns\")\n  |> map(fn: (r) => ({_time: r._time, _field: r._field, _value: 1}))\n  |> group()\n  |> window(every: 15m)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, dns_fields: r._value}))\n  |> group()\n\njoin(tables: {a: alerts, d: dns}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.alert_fields - r.dns_fields}))\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 19:00 on December 4 through 19:00 on December 5, 2019, in the scalability capture, how did the legacy-minus-TLS-1.2 share difference change, in percentage points, between successive fifteen-minute intervals containing both groups? Treat SSLv2, SSLv3, TLS 1.0, and TLS 1.1 as legacy versions and measure each share against all TLS observations with a recorded version in the interval.",
+      "gold_query": "all_tls = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"all_tls\"})\n\nlegacy = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and (r._value == \"SSLv2\" or r._value == \"SSLv3\" or r._value == \"TLSv1\" or r._value == \"TLS 1.1\"))\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"legacy\"})\n\ntls12 = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and r._value == \"TLS 1.2\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"tls12\"})\n\nlegacy_share = join(tables: {l: legacy, t: all_tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, legacy_share: 100.0 * float(v: r.legacy) / float(v: r.all_tls)}))\n\ntls12_share = join(tables: {v: tls12, t: all_tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, tls12_share: 100.0 * float(v: r.tls12) / float(v: r.all_tls)}))\n\njoin(tables: {l: legacy_share, m: tls12_share}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, share_gap: r.legacy_share - r.tls12_share}))\n  |> difference(columns: [\"share_gap\"], nonNegative: false)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 8, how did the hourly packet-drop rate on enp2s0 change relative to enp3s0?",
+      "gold_query": "packets = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"packets_recv\" and r.environment == \"scalability\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\"))\n  |> group(columns: [\"interface\"])\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"received_packets\"})\n\ndrops = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"drop_in\" and r.environment == \"scalability\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\"))\n  |> group(columns: [\"interface\"])\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"dropped_packets\"})\n\nrates = join(tables: {p: packets, d: drops}, on: [\"_time\", \"interface\"])\n  |> filter(fn: (r) => r.received_packets > 0)\n  |> map(fn: (r) => ({_time: r._time, interface: r.interface, _value: 100.0 * float(v: r.dropped_packets) / float(v: r.received_packets)}))\n  |> group(columns: [\"interface\"])\n  |> difference(nonNegative: false)\n\nrates\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"interface\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.enp2s0 and exists r.enp3s0)\n  |> map(fn: (r) => ({_time: r._time, enp2s0_change: r.enp2s0, enp3s0_change: r.enp3s0, change_gap: r.enp2s0 - r.enp3s0}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the hourly mean established-versus-listening socket gap reach its three largest values on August 9 in scalability?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-09T00:00:00Z, stop: 2019-08-10T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r.environment == \"scalability\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.tcp_established and exists r.tcp_listen)\n  |> map(fn: (r) => ({r with _value: if r.tcp_established < r.tcp_listen then r.tcp_listen - r.tcp_established else r.tcp_established - r.tcp_listen}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"tcp_established\", \"tcp_listen\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September 16 at home, when were the four half-hour blocks with the largest difference between DNS and TLS event counts?",
+      "gold_query": "dns = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.event_type == \"dns\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"dns_events\"})\n\ntls = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.event_type == \"tls\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"tls_events\"})\n\njoin(tables: {d: dns, t: tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if r.dns_events < r.tls_events then float(v: r.tls_events - r.dns_events) else float(v: r.dns_events - r.tls_events)}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 4)\n  |> keep(columns: [\"_time\", \"dns_events\", \"tls_events\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first two hours of December 5, when were the physical interfaces closest in ten-minute average inbound byte rate?",
+      "gold_query": "base = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-05T02:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and (r.interface == \"enp2s0\" or r.interface == \"enp3s0\"))\n  |> group(columns: [\"interface\"])\n  |> derivative(unit: 1s, nonNegative: true)\na = base |> filter(fn: (r) => r.interface == \"enp2s0\") |> group() |> aggregateWindow(every: 10m, fn: mean, createEmpty: false)\nb = base |> filter(fn: (r) => r.interface == \"enp3s0\") |> group() |> aggregateWindow(every: 10m, fn: mean, createEmpty: false)\njoin(tables: {left: a, right: b}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: if r._value_left >= r._value_right then r._value_left - r._value_right else r._value_right - r._value_left}))\n  |> group()\n  |> bottom(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first hour of December 5, which Suricata event family achieved the widest ten-minute coverage of transport protocols?",
+      "gold_query": "scores = from(bucket: \"influx2_mad_network\") |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-05T01:00:00Z) |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\") |> map(fn: (r) => ({_time: r._time, family: r.event_type, proto: r.proto})) |> window(every: 10m) |> group(columns: [\"family\", \"_start\", \"_stop\"]) |> distinct(column: \"proto\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> group(columns: [\"family\"]) |> max() |> group() \npeak = scores |> max(column: \"_value\") |> findRecord(fn: (key) => true, idx: 0)\nscores |> filter(fn: (r) => r._value == peak._value) |> keep(columns: [\"family\"]) |> distinct(column: \"family\") |> rename(columns: {_value: \"family\"})",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 19:00 and midnight on December 4, 2019, which fifteen-minute intervals in the scalability capture had recorded values for at least ten distinct Suricata fields in alert events and at least ten in DNS events?",
+      "gold_query": "alerts = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r.event_type == \"alert\")\n  |> map(fn: (r) => ({_time: r._time, _field: r._field, _value: 1}))\n  |> group()\n  |> window(every: 15m)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, alert_fields: r._value}))\n  |> group()\n\ndns = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r.event_type == \"dns\")\n  |> map(fn: (r) => ({_time: r._time, _field: r._field, _value: 1}))\n  |> group()\n  |> window(every: 15m)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, dns_fields: r._value}))\n  |> group()\n\njoin(tables: {a: alerts, d: dns}, on: [\"_time\"])\n  |> filter(fn: (r) => r.alert_fields >= 10 and r.dns_fields >= 10)\n  |> keep(columns: [\"_time\", \"alert_fields\", \"dns_fields\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-068",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 19:00 and midnight on December 4, when did source-address and TLS server-name coverage differ by more than one hundred observations in a quarter hour?",
+      "gold_query": "sources = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"src_ip\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"source_addresses\"})\n\nserver_names = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_sni\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"server_names\"})\n\njoin(tables: {s: sources, n: server_names}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with coverage_gap: r.source_addresses - r.server_names}))\n  |> filter(fn: (r) => r.coverage_gap > 100 or r.coverage_gap < -100)\n  |> keep(columns: [\"_time\", \"source_addresses\", \"server_names\", \"coverage_gap\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first hour of December 5, 2019, which ten-minute intervals with both TCP and UDP events had more distinct Suricata event families represented in TCP traffic than in UDP traffic?",
+      "gold_query": "tcp = from(bucket: \"influx2_mad_network\") |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-05T01:00:00Z) |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r.proto == \"TCP\") |> map(fn: (r) => ({_time: r._time, family: r.event_type})) |> window(every: 10m) |> group(columns: [\"_start\", \"_stop\"]) |> distinct(column: \"family\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> map(fn: (r) => ({_time: r._start, tcp_families: r._value})) |> group()\nudp = from(bucket: \"influx2_mad_network\") |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-05T01:00:00Z) |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r.proto == \"UDP\") |> map(fn: (r) => ({_time: r._time, family: r.event_type})) |> window(every: 10m) |> group(columns: [\"_start\", \"_stop\"]) |> distinct(column: \"family\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> map(fn: (r) => ({_time: r._start, udp_families: r._value})) |> group()\njoin(tables: {tcp: tcp, udp: udp}, on: [\"_time\"]) |> filter(fn: (r) => r.tcp_families > r.udp_families) |> keep(columns: [\"_time\", \"tcp_families\", \"udp_families\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the scalability capture’s first day, from 19:00 on December 4 to 19:00 on December 5, 2019, which half-hour intervals had legacy versions accounting for more than 0.1% of TLS observations, and what was the legacy share minus the TLS 1.2 share, in percentage points? Treat SSLv2, SSLv3, TLS 1.0, and TLS 1.1 as legacy versions, and calculate both shares using all TLS observations with a recorded version in each interval.",
+      "gold_query": "all_tls = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"all_tls\"})\n\nlegacy = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and (r._value == \"SSLv2\" or r._value == \"SSLv3\" or r._value == \"TLSv1\" or r._value == \"TLS 1.1\"))\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"legacy\"})\n\ntls12 = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and r._value == \"TLS 1.2\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"tls12\"})\n\nlegacy_and_all = join(tables: {l: legacy, a: all_tls}, on: [\"_time\"])\n\njoin(tables: {la: legacy_and_all, m: tls12}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, legacy_share: 100.0 * float(v: r.legacy) / float(v: r.all_tls), tls12_share: 100.0 * float(v: r.tls12) / float(v: r.all_tls)}))\n  |> map(fn: (r) => ({r with share_gap: r.legacy_share - r.tls12_share}))\n  |> filter(fn: (r) => r.legacy_share > 0.1)\n  |> keep(columns: [\"_time\", \"share_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first scalability hour, which alert signature reached its one-hundredth occurrence first, and when?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:01:00Z, stop: 2019-12-04T20:01:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"alert_signature\")\n  |> map(fn: (r) => ({r with signature: r._value, _value: 1}))\n  |> group(columns: [\"signature\"])\n  |> cumulativeSum()\n  |> filter(fn: (r) => r._value >= 100)\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"signature\", \"_time\", \"_value\"])\n  |> keep(columns: [\"signature\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 8, 2019, when did scalability interface enp2s0 have the largest absolute difference between its received-byte and sent-byte counter changes from their preceding readings, comparing changes ending at the same observation time?",
+      "gold_query": "received = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"scalability\" and r.interface == \"enp2s0\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"received_change\"})\n\nsent = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_sent\" and r.environment == \"scalability\" and r.interface == \"enp2s0\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"sent_change\"})\n\njoin(tables: {r: received, s: sent}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with signed_gap: float(v: r.received_change - r.sent_change), _value: if r.received_change - r.sent_change < 0 then float(v: r.sent_change - r.received_change) else float(v: r.received_change - r.sent_change)}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"received_change\", \"sent_change\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-073",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On September 16, 2018, at home, when was the absolute difference largest between the established and listening TCP socket count changes from their preceding readings, comparing changes ending at the same observation time?",
+      "gold_query": "established = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_established\" and r.environment == \"home\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"established_change\"})\n\nlistening = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and r._field == \"tcp_listen\" and r.environment == \"home\")\n  |> group()\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"listening_change\"})\n\njoin(tables: {e: established, l: listening}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with signed_gap: r.established_change - r.listening_change, _value: if r.established_change - r.listening_change < 0 then float(v: r.listening_change - r.established_change) else float(v: r.established_change - r.listening_change)}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"established_change\", \"listening_change\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "After aligning 06:00 on September 16, 2018, in the home capture with midnight on December 5, 2019, in the scalability capture and pairing six-hour intervals by their offsets from these times, which paired intervals across the full snapshot showed the largest absolute difference in event-count changes, each measured from its environment’s preceding interval with data?",
+      "gold_query": "daily = from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"environment\"])\n  |> aggregateWindow(every: 6h, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n\nhome = daily\n  |> filter(fn: (r) => r.environment == \"home\")\n  |> map(fn: (r) => ({home_time: r._time, slot: int(v: uint(v: r._time) - uint(v: 2018-09-16T06:00:00Z)) / 21600000000000, home_change: r._value}))\n  |> group()\n\nscale = daily\n  |> filter(fn: (r) => r.environment == \"scalability\")\n  |> map(fn: (r) => ({scale_time: r._time, slot: int(v: uint(v: r._time) - uint(v: 2019-12-05T00:00:00Z)) / 21600000000000, scale_change: r._value}))\n  |> group()\n\njoin(tables: {h: home, s: scale}, on: [\"slot\"])\n  |> map(fn: (r) => ({r with signed_gap: r.scale_change - r.home_change, _value: if r.scale_change - r.home_change < 0 then float(v: r.home_change - r.scale_change) else float(v: r.scale_change - r.home_change)}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"home_time\", \"scale_time\", \"home_change\", \"scale_change\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"home_time\", \"scale_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-075",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full snapshot, when did each environment have the largest absolute difference between the changes in its hourly average established and listening TCP socket counts, comparing each state's average with its preceding hour with data?",
+      "gold_query": "from(bucket: \"influx2_mad_network\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"socket_states\" and (r._field == \"tcp_established\" or r._field == \"tcp_listen\"))\n  |> group(columns: [\"environment\", \"_field\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"environment\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.tcp_established and exists r.tcp_listen)\n  |> map(fn: (r) => ({r with signed_gap: r.tcp_established - r.tcp_listen, _value: if r.tcp_established - r.tcp_listen < 0.0 then r.tcp_listen - r.tcp_established else r.tcp_established - r.tcp_listen}))\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> keep(columns: [\"environment\", \"_time\", \"tcp_established\", \"tcp_listen\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"environment\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On September 16, 2018, at home, which fifteen-minute interval had the largest absolute difference between the changes in DNS and TLS event counts from their respective preceding intervals with data?",
+      "gold_query": "dns = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.event_type == \"dns\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"dns_change\"})\n\ntls = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2018-09-16T00:00:00Z, stop: 2018-09-17T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"record_present\" and r._value == true and r.environment == \"home\" and r.event_type == \"tls\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"tls_change\"})\n\njoin(tables: {d: dns, t: tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with signed_gap: float(v: r.dns_change - r.tls_change), _value: if r.dns_change - r.tls_change < 0 then float(v: r.tls_change - r.dns_change) else float(v: r.dns_change - r.tls_change)}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"dns_change\", \"tls_change\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On August 8, 2019, when did the change in hourly received-byte volume differ most, in absolute terms, from the corresponding change in hourly sent-byte volume on scalability interface enp3s0, comparing each volume with its preceding hour with data and counting only increases between consecutive cumulative counter readings toward each hour's volume?",
+      "gold_query": "received = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_recv\" and r.environment == \"scalability\" and r.interface == \"enp3s0\")\n  |> group()\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"received_growth_change\"})\n\nsent = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-08-08T00:00:00Z, stop: 2019-08-09T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"network_counters\" and r._field == \"bytes_sent\" and r.environment == \"scalability\" and r.interface == \"enp3s0\")\n  |> group()\n  |> difference(nonNegative: true)\n  |> aggregateWindow(every: 1h, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"sent_growth_change\"})\n\njoin(tables: {r: received, s: sent}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with signed_gap: float(v: r.received_growth_change - r.sent_growth_change), _value: if r.received_growth_change - r.sent_growth_change < 0 then float(v: r.sent_growth_change - r.received_growth_change) else float(v: r.received_growth_change - r.sent_growth_change)}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"received_growth_change\", \"sent_growth_change\", \"signed_gap\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-078",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among DNS, HTTP, TLS, and flow-summary events on December 5, 2019, which family showed the largest absolute change in its count of distinct recorded event attributes between successive hours with data, excluding the raw event JSON, export time, and record-presence marker?",
+      "gold_query": "scores = from(bucket: \"influx2_mad_network\") |> range(start: 2019-12-05T00:00:00Z, stop: 2019-12-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"suricata_events\" and (r.event_type == \"dns\" or r.event_type == \"http\" or r.event_type == \"tls\" or r.event_type == \"flow\") and r._field != \"record_present\" and r._field != \"raw_json\" and r._field != \"export_timestamp\") |> map(fn: (r) => ({_time: r._time, event_type: r.event_type, attribute: r._field})) |> window(every: 1h) |> group(columns: [\"event_type\", \"_start\", \"_stop\"]) |> distinct(column: \"attribute\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> map(fn: (r) => ({_time: r._start, event_type: r.event_type, _value: r._value})) |> group(columns: [\"event_type\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with magnitude: if r._value < 0 then -r._value else r._value})) |> max(column: \"magnitude\") |> group() \npeak = scores |> max(column: \"magnitude\") |> findRecord(fn: (key) => true, idx: 0)\nscores |> filter(fn: (r) => r.magnitude == peak.magnitude) |> keep(columns: [\"event_type\"]) |> distinct(column: \"event_type\") |> rename(columns: {_value: \"event_type\"})",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-mad-network-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the scalability capture’s first day, from 19:00 on December 4 to 19:00 on December 5, 2019, between which successive fifteen-minute intervals containing both legacy TLS and TLS 1.2 observations did the legacy-minus-TLS-1.2 share difference change the most in absolute terms, measured in percentage points? Treat SSLv2, SSLv3, TLS 1.0, and TLS 1.1 as legacy versions, and calculate each group’s share using all TLS observations with a recorded version in that interval.",
+      "gold_query": "all_tls = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"all_tls\"})\n\nlegacy = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and (r._value == \"SSLv2\" or r._value == \"SSLv3\" or r._value == \"TLSv1\" or r._value == \"TLS 1.1\"))\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"legacy\"})\n\ntls12 = from(bucket: \"influx2_mad_network\")\n  |> range(start: 2019-12-04T19:00:00Z, stop: 2019-12-05T19:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"suricata_events\" and r._field == \"tls_version\" and r._value == \"TLS 1.2\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"tls12\"})\n\nlegacy_share = join(tables: {l: legacy, a: all_tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, legacy_share: 100.0 * float(v: r.legacy) / float(v: r.all_tls)}))\n\ntls12_share = join(tables: {m: tls12, a: all_tls}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, tls12_share: 100.0 * float(v: r.tls12) / float(v: r.all_tls)}))\n\njoin(tables: {l: legacy_share, m: tls12_share}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, share_gap: r.legacy_share - r.tls12_share, current_ns: int(v: r._time), time_delta: int(v: r._time)}))\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"share_gap\", \"time_delta\"], nonNegative: false)\n  |> map(fn: (r) => ({r with previous_time: time(v: r.current_ns - r.time_delta)}))\n  |> map(fn: (r) => ({r with signed_swing: r.share_gap, _value: if r.share_gap < 0.0 then -r.share_gap else r.share_gap}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"previous_time\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

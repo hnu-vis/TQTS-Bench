@@ -1,0 +1,2825 @@
+{
+  "package": {
+    "id": "druid_federal_register",
+    "domain": "Law",
+    "schema_model": "datasource",
+    "query_language": "Druid SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Federal Register 2024-2025",
+      "description": "Federal Register daily bulk XML renditions for the complete 2024 and 2025 issue collections, normalized into one row per rule, proposed rule, notice, or Presidential document.",
+      "engine": {
+        "name": "apache_druid",
+        "version": "34.0.0"
+      },
+      "query_language": "Druid SQL: Apache Druid's SQL dialect over the declared datasource; quote physical identifiers, use __time for time filtering, and use Druid SQL time functions where needed.",
+      "time": {
+        "current_time": "2025-12-31T00:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2024-01-02T00:00:00Z",
+            "end": "2025-12-31T00:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "datasources": [
+        {
+          "name": "druid_federal_register",
+          "description": "Each row is one RULE, PRORULE, NOTICE, or PRESDOCU document element extracted from a 2024 or 2025 Federal Register daily issue XML file.",
+          "time": {
+            "name": "__time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Publication date of the containing daily Federal Register issue, read from the issue-level DATE element and normalized to midnight UTC for Druid's primary event timestamp.",
+            "nullable": false
+          },
+          "dimensions": [
+            {
+              "name": "document_id",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first DOCNO element, or its first FRDOC element when DOCNO is absent; the Federal Register document number identifies the published document and may include filing text preserved by the source XML.",
+              "nullable": false
+            },
+            {
+              "name": "document_type",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Exact XML element name that classifies the extracted document as an individual rule, proposed rule, notice, or Presidential document.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "NOTICE",
+                    "description": "An individual notice in the Federal Register Notices section; GovInfo describes notices as public documents other than rules or proposed rules."
+                  },
+                  {
+                    "value": "PRESDOCU",
+                    "description": "An individual Presidential document in the Federal Register Presidential Documents section."
+                  },
+                  {
+                    "value": "PRORULE",
+                    "description": "An individual proposed rule in the Federal Register Proposed Rules section."
+                  },
+                  {
+                    "value": "RULE",
+                    "description": "An individual rule in the Federal Register Rules and Regulations section."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "agency",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first AGENCY element; the Federal Register XML guide defines AGENCY as the agency name.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ADMINISTRATIVE CONFERENCE OF THE UNITED STATES",
+                    "description": "Exact non-null AGENCY heading text `ADMINISTRATIVE CONFERENCE OF THE UNITED STATES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "ADVISORY COUNCIL ON HISTORIC PRESERVATION",
+                    "description": "Exact non-null AGENCY heading text `ADVISORY COUNCIL ON HISTORIC PRESERVATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "AFRICAN DEVELOPMENT FOUNDATION",
+                    "description": "Exact non-null AGENCY heading text `AFRICAN DEVELOPMENT FOUNDATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "AGENCY FOR INTERNATIONAL DEVELOPMENT",
+                    "description": "Exact non-null AGENCY heading text `AGENCY FOR INTERNATIONAL DEVELOPMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "AMERICAN BATTLE MONUMENTS COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `AMERICAN BATTLE MONUMENTS COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "APPALACHIAN STATES LOW-LEVEL RADIOACTIVE WASTE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `APPALACHIAN STATES LOW-LEVEL RADIOACTIVE WASTE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "APPRAISAL SUBCOMMITTEE OF THE FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL",
+                    "description": "Exact non-null AGENCY heading text `APPRAISAL SUBCOMMITTEE OF THE FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "APPRAISAL SUBCOMMITTEE OF THE FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL.",
+                    "description": "Exact non-null AGENCY heading text `APPRAISAL SUBCOMMITTEE OF THE FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL.` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "ARCHITECTURAL AND TRANSPORTATION BARRIERS COMPLIANCE BOARD",
+                    "description": "Exact non-null AGENCY heading text `ARCHITECTURAL AND TRANSPORTATION BARRIERS COMPLIANCE BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "ARCTIC RESEARCH COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `ARCTIC RESEARCH COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "BUREAU OF CONSUMER FINANCIAL PROTECTION",
+                    "description": "Exact non-null AGENCY heading text `BUREAU OF CONSUMER FINANCIAL PROTECTION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CENTRAL INTELLIGENCE AGENCY",
+                    "description": "Exact non-null AGENCY heading text `CENTRAL INTELLIGENCE AGENCY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CHEMICAL SAFETY AND HAZARD INVESTIGATION BOARD",
+                    "description": "Exact non-null AGENCY heading text `CHEMICAL SAFETY AND HAZARD INVESTIGATION BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CIVIL RIGHTS COLD CASE RECORDS REVIEW BOARD",
+                    "description": "Exact non-null AGENCY heading text `CIVIL RIGHTS COLD CASE RECORDS REVIEW BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CIVIL RIGHTS COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `CIVIL RIGHTS COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COMMISSION OF FINE ARTS",
+                    "description": "Exact non-null AGENCY heading text `COMMISSION OF FINE ARTS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COMMISSION ON CIVIL RIGHTS",
+                    "description": "Exact non-null AGENCY heading text `COMMISSION ON CIVIL RIGHTS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COMMITTEE FOR PURCHASE FROM PEOPLE WHO ARE BLIND OR SEVERELY DISABLED",
+                    "description": "Exact non-null AGENCY heading text `COMMITTEE FOR PURCHASE FROM PEOPLE WHO ARE BLIND OR SEVERELY DISABLED` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COMMITTEE FOR THE IMPLEMENTATION OF TEXTILE AGREEMENTS",
+                    "description": "Exact non-null AGENCY heading text `COMMITTEE FOR THE IMPLEMENTATION OF TEXTILE AGREEMENTS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COMMODITY FUTURES TRADING COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `COMMODITY FUTURES TRADING COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CONSUMER FINANCIAL PROTECTION BUREAU",
+                    "description": "Exact non-null AGENCY heading text `CONSUMER FINANCIAL PROTECTION BUREAU` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CONSUMER PRODUCT SAFETY COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `CONSUMER PRODUCT SAFETY COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "CORPORATION FOR NATIONAL AND COMMUNITY SERVICE",
+                    "description": "Exact non-null AGENCY heading text `CORPORATION FOR NATIONAL AND COMMUNITY SERVICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COUNCIL OF THE INSPECTORS GENERAL ON INTEGRITY AND EFFICIENCY",
+                    "description": "Exact non-null AGENCY heading text `COUNCIL OF THE INSPECTORS GENERAL ON INTEGRITY AND EFFICIENCY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COUNCIL ON ENVIRONMENTAL QUALITY",
+                    "description": "Exact non-null AGENCY heading text `COUNCIL ON ENVIRONMENTAL QUALITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "COURT SERVICES AND OFFENDER SUPERVISION AGENCY FOR THE DISTRICT OF COLUMBIA",
+                    "description": "Exact non-null AGENCY heading text `COURT SERVICES AND OFFENDER SUPERVISION AGENCY FOR THE DISTRICT OF COLUMBIA` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEARTMENT OF HOMELAND SECURITY",
+                    "description": "Exact non-null AGENCY heading text `DEARTMENT OF HOMELAND SECURITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEFENSE NUCLEAR FACILITIES SAFETY BOARD",
+                    "description": "Exact non-null AGENCY heading text `DEFENSE NUCLEAR FACILITIES SAFETY BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DELAWARE RIVER BASIN COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `DELAWARE RIVER BASIN COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DENALI COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `DENALI COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARMENT OF AGRICULTURE",
+                    "description": "Exact non-null AGENCY heading text `DEPARMENT OF AGRICULTURE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTENT OF ENERGY",
+                    "description": "Exact non-null AGENCY heading text `DEPARTENT OF ENERGY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF AGRICULTURE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF AGRICULTURE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF COMERCE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF COMERCE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF COMMERCE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF COMMERCE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF COMMERCE:",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF COMMERCE:` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF DEFENSE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF DEFENSE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF EDUCATION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF EDUCATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF ENERGY",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF ENERGY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF HEALTH AND HUMAN SERVICE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF HEALTH AND HUMAN SERVICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF HEALTH AND HUMAN SERVICES",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF HEALTH AND HUMAN SERVICES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF HOMELAND SECURITY",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF HOMELAND SECURITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF HOUSING AND URBAN DEVELOPMENT",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF HOUSING AND URBAN DEVELOPMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF INTERIOR",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF INTERIOR` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF JUSTICE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF JUSTICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF LABOR",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF LABOR` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF SECURITIES AND EXCHANGE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF SECURITIES AND EXCHANGE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF STATE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF STATE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF THE DEFENSE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF THE DEFENSE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF THE INTERIOR",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF THE INTERIOR` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF THE TREASURY",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF THE TREASURY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF TRANSPORATION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF TRANSPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF TRANSPORTAION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF TRANSPORTAION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF TRANSPORTANTION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF TRANSPORTANTION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF TRANSPORTATION",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF TRANSPORTATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF TREASURY",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF TREASURY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF VETERANS AFFAIRS",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT OF VETERANS AFFAIRS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT Of STATE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT Of STATE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT of STATE",
+                    "description": "Exact non-null AGENCY heading text `DEPARTMENT of STATE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of Housing and Urban Development",
+                    "description": "Exact non-null AGENCY heading text `Department of Housing and Urban Development` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EDUCATION DEPARTMENT",
+                    "description": "Exact non-null AGENCY heading text `EDUCATION DEPARTMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "ELECTION ASSISTANCE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `ELECTION ASSISTANCE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EMPLOYEE BENEFITS SECURITY ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `EMPLOYEE BENEFITS SECURITY ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "ENVIRONMENTAL PROTECTION AGENCY",
+                    "description": "Exact non-null AGENCY heading text `ENVIRONMENTAL PROTECTION AGENCY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EQUAL EMPLOYMENT OPPORTUNITY COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `EQUAL EMPLOYMENT OPPORTUNITY COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EXECUTIVE OFFICE OF THE PRESIDENT",
+                    "description": "Exact non-null AGENCY heading text `EXECUTIVE OFFICE OF THE PRESIDENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EXPORT-IMPORT BANK",
+                    "description": "Exact non-null AGENCY heading text `EXPORT-IMPORT BANK` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EXPORT-IMPORT BANK OF THE UNITED STATES",
+                    "description": "Exact non-null AGENCY heading text `EXPORT-IMPORT BANK OF THE UNITED STATES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FARM CREDIT ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `FARM CREDIT ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FARM CREDIT SYSTEM INSURANCE CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `FARM CREDIT SYSTEM INSURANCE CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL ACCOUNTING STANDARDS ADVISORY BOARD",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL ACCOUNTING STANDARDS ADVISORY BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL COMMUICATIONS COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL COMMUICATIONS COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL COMMUNICATIONS COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL COMMUNICATIONS COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL DEPOSIT INSURANCE CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL DEPOSIT INSURANCE CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL ELECTION COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL ELECTION COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL FINANCIAL INSTITUTIONS EXAMINATION COUNCIL` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL HOUSING FINANCE AGENCY",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL HOUSING FINANCE AGENCY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL LABOR RELATIONS AUTHORITY",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL LABOR RELATIONS AUTHORITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL MARITIME COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL MARITIME COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL MEDIATION AND CONCILIATION SERVICE",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL MEDIATION AND CONCILIATION SERVICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL MINE SAFETY AND HEALTH REVIEW COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL MINE SAFETY AND HEALTH REVIEW COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL PERMITTING IMPROVEMENT STEERING COUNCIL",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL PERMITTING IMPROVEMENT STEERING COUNCIL` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL RESERVE SYSTEM",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL RESERVE SYSTEM` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL RETIREMENT THRIFT INVESTMENT BOARD",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL RETIREMENT THRIFT INVESTMENT BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL TRADE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `FEDERAL TRADE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "GENERAL SERVICES ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `GENERAL SERVICES ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "GOVERNMENT ACCOUNTABILITY OFFICE",
+                    "description": "Exact non-null AGENCY heading text `GOVERNMENT ACCOUNTABILITY OFFICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "GOVERNMENT PUBLISHING OFFICE",
+                    "description": "Exact non-null AGENCY heading text `GOVERNMENT PUBLISHING OFFICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "GULF COAST ECOSYSTEM RESTORATION COUNCIL",
+                    "description": "Exact non-null AGENCY heading text `GULF COAST ECOSYSTEM RESTORATION COUNCIL` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "HEALTH AND HUMAN SERVICES DEPARTMENT",
+                    "description": "Exact non-null AGENCY heading text `HEALTH AND HUMAN SERVICES DEPARTMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INSTITUTE OF AMERICAN INDIAN AND ALASKA NATIVE CULTURE AND ARTS DEVELOPMENT",
+                    "description": "Exact non-null AGENCY heading text `INSTITUTE OF AMERICAN INDIAN AND ALASKA NATIVE CULTURE AND ARTS DEVELOPMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTER-AMERICAN FOUNDATION",
+                    "description": "Exact non-null AGENCY heading text `INTER-AMERICAN FOUNDATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNATIONAL BOUNDARY AND WATER COMMISSION, UNITED STATES AND MEXICO",
+                    "description": "Exact non-null AGENCY heading text `INTERNATIONAL BOUNDARY AND WATER COMMISSION, UNITED STATES AND MEXICO` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNATIONAL BROADCASTING ADVISORY BOARD",
+                    "description": "Exact non-null AGENCY heading text `INTERNATIONAL BROADCASTING ADVISORY BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNATIONAL DEVELOPMENT FINANCE CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `INTERNATIONAL DEVELOPMENT FINANCE CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNATIONAL TRADE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `INTERNATIONAL TRADE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNTIONAL TRADE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `INTERNTIONAL TRADE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "JAPAN-U.S. FRIENDSHIP COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `JAPAN-U.S. FRIENDSHIP COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "JOINT BOARD FOR THE ENROLLMENT OF ACTUARIES",
+                    "description": "Exact non-null AGENCY heading text `JOINT BOARD FOR THE ENROLLMENT OF ACTUARIES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "JUDICIAL CONFERENCE OF THE UNITED STATES",
+                    "description": "Exact non-null AGENCY heading text `JUDICIAL CONFERENCE OF THE UNITED STATES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "LEGAL SERVICES CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `LEGAL SERVICES CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "LIBRARY OF CONGRESS",
+                    "description": "Exact non-null AGENCY heading text `LIBRARY OF CONGRESS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "MARINE MAMMAL COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `MARINE MAMMAL COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "MERIT SYSTEMS PROTECTION BOARD",
+                    "description": "Exact non-null AGENCY heading text `MERIT SYSTEMS PROTECTION BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "MILLENNIUM CHALLENGE CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `MILLENNIUM CHALLENGE CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "MORRIS K. UDALL AND STEWART L. UDALL FOUNDATION",
+                    "description": "Exact non-null AGENCY heading text `MORRIS K. UDALL AND STEWART L. UDALL FOUNDATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL AERONAUTICS AND SPACE ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL AERONAUTICS AND SPACE ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL ARCHIVES AND RECORDS ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL ARCHIVES AND RECORDS ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL CAPITAL PLANNING COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL CAPITAL PLANNING COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL COUNCIL ON DISABILITY",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL COUNCIL ON DISABILITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL CREDIT UNION ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL CREDIT UNION ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL FOUNDATION OF THE ARTS AND THE HUMANITIES",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL FOUNDATION OF THE ARTS AND THE HUMANITIES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL FOUNDATION ON THE ARTS AND HUMANITIES",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL FOUNDATION ON THE ARTS AND HUMANITIES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL FOUNDATION ON THE ARTS AND THE HUMANITIES",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL FOUNDATION ON THE ARTS AND THE HUMANITIES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL INDIAN GAMING COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL INDIAN GAMING COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL LABOR RELATIONS BOARD",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL LABOR RELATIONS BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL RAILROAD PASSENGER CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL RAILROAD PASSENGER CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL SCIENCE FOUNDATION",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL SCIENCE FOUNDATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL TRANSPORTATION SAFETY BOARD",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL TRANSPORTATION SAFETY BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL TRANSPORTATION SAFETY BOARD (NTSB)",
+                    "description": "Exact non-null AGENCY heading text `NATIONAL TRANSPORTATION SAFETY BOARD (NTSB)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NEIGHBORHOOD REINVESTMENT CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `NEIGHBORHOOD REINVESTMENT CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NORTHERN BORDER REGIONAL COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `NORTHERN BORDER REGIONAL COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NUCLEAR REGULATORY COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `NUCLEAR REGULATORY COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NUCLEAR WASTE TECHNICAL REVIEW BOARD",
+                    "description": "Exact non-null AGENCY heading text `NUCLEAR WASTE TECHNICAL REVIEW BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OCCUPATIONAL SAFETY AND HEALTH REVIEW COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `OCCUPATIONAL SAFETY AND HEALTH REVIEW COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF GOVERNMENT ETHICS",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF GOVERNMENT ETHICS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF MANAGEMENT AND BUDGET",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF MANAGEMENT AND BUDGET` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF NATIONAL DRUG CONTROL POLICY",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF NATIONAL DRUG CONTROL POLICY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF PERSONNEL MANAGEMENT",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF PERSONNEL MANAGEMENT` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF SCIENCE AND TECHNOLOGY POLICY",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF SCIENCE AND TECHNOLOGY POLICY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF SPECIAL COUNSEL",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF SPECIAL COUNSEL` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF THE DIRECTOR OF NATIONAL INTELLIGENCE",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF THE DIRECTOR OF NATIONAL INTELLIGENCE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF THE FEDERAL REGISTER",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF THE FEDERAL REGISTER` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE",
+                    "description": "Exact non-null AGENCY heading text `OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PEACE CORPS",
+                    "description": "Exact non-null AGENCY heading text `PEACE CORPS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PENSION BENEFIT GUARANTY CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `PENSION BENEFIT GUARANTY CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PERSONNEL MANAGEMENT OFFICE",
+                    "description": "Exact non-null AGENCY heading text `PERSONNEL MANAGEMENT OFFICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "POSTAL REGULATORY COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `POSTAL REGULATORY COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "POSTAL SERVICE",
+                    "description": "Exact non-null AGENCY heading text `POSTAL SERVICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PRESIDENT'S COMMITTEE ON THE ARTS AND THE HUMANITIES",
+                    "description": "Exact non-null AGENCY heading text `PRESIDENT'S COMMITTEE ON THE ARTS AND THE HUMANITIES` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PRESIDIO TRUST",
+                    "description": "Exact non-null AGENCY heading text `PRESIDIO TRUST` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PRIVACY AND CIVIL LIBERTIES OVERSIGHT BOARD",
+                    "description": "Exact non-null AGENCY heading text `PRIVACY AND CIVIL LIBERTIES OVERSIGHT BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "PUBLIC BUILDINGS REFORM BOARD",
+                    "description": "Exact non-null AGENCY heading text `PUBLIC BUILDINGS REFORM BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "RAILROAD RETIREMENT BOARD",
+                    "description": "Exact non-null AGENCY heading text `RAILROAD RETIREMENT BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "REGULATORY INFORMATION SERVICE CENTER",
+                    "description": "Exact non-null AGENCY heading text `REGULATORY INFORMATION SERVICE CENTER` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Railroad Retirement Board",
+                    "description": "Exact non-null AGENCY heading text `Railroad Retirement Board` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SCIENCE AND TECHNOLOGY POLICY OFFICE",
+                    "description": "Exact non-null AGENCY heading text `SCIENCE AND TECHNOLOGY POLICY OFFICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SECURITIES AND EXCHANGE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `SECURITIES AND EXCHANGE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SECURITIES EXCHANGE ACT OF 1934",
+                    "description": "Exact non-null AGENCY heading text `SECURITIES EXCHANGE ACT OF 1934` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SELECTIVE SERVICE SYSTEM",
+                    "description": "Exact non-null AGENCY heading text `SELECTIVE SERVICE SYSTEM` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SMALL BUSINESS ADMINISNTRATION",
+                    "description": "Exact non-null AGENCY heading text `SMALL BUSINESS ADMINISNTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SMALL BUSINESS ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `SMALL BUSINESS ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SMALL BUSINESS ADMINISTRATIONS",
+                    "description": "Exact non-null AGENCY heading text `SMALL BUSINESS ADMINISTRATIONS` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SOCIAL SECURITY ADMINISTRATION",
+                    "description": "Exact non-null AGENCY heading text `SOCIAL SECURITY ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "STATE JUSTICE INSTITUTE",
+                    "description": "Exact non-null AGENCY heading text `STATE JUSTICE INSTITUTE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SURFACE TRANSPORTATION BOARD",
+                    "description": "Exact non-null AGENCY heading text `SURFACE TRANSPORTATION BOARD` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "SUSQUEHANNA RIVER BASIN COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `SUSQUEHANNA RIVER BASIN COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "TENNESSEE VALLEY AUTHORITY",
+                    "description": "Exact non-null AGENCY heading text `TENNESSEE VALLEY AUTHORITY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "THE PRESIDIO TRUST",
+                    "description": "Exact non-null AGENCY heading text `THE PRESIDIO TRUST` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "TRADE AND DEVELOPMENT AGENCY",
+                    "description": "Exact non-null AGENCY heading text `TRADE AND DEVELOPMENT AGENCY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. AGENCY FOR GLOBAL MEDIA",
+                    "description": "Exact non-null AGENCY heading text `U.S. AGENCY FOR GLOBAL MEDIA` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. COMMITTEE ON THE MARINE TRANSPORTATION SYSTEM",
+                    "description": "Exact non-null AGENCY heading text `U.S. COMMITTEE ON THE MARINE TRANSPORTATION SYSTEM` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. INTERNATIONAL DEVELOPMENT FINANCE CORPORATION",
+                    "description": "Exact non-null AGENCY heading text `U.S. INTERNATIONAL DEVELOPMENT FINANCE CORPORATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. International Development Finance Corporation",
+                    "description": "Exact non-null AGENCY heading text `U.S. International Development Finance Corporation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S.-CHINA ECONOMIC AND SECURITY REVIEW COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `U.S.-CHINA ECONOMIC AND SECURITY REVIEW COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNIFIED CARRIER REGISTRATION PLAN",
+                    "description": "Exact non-null AGENCY heading text `UNIFIED CARRIER REGISTRATION PLAN` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES AFRICAN DEVELOPMENT FOUNDATION",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES AFRICAN DEVELOPMENT FOUNDATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES AFRICAN DEVELOPMENT FOUNDATON",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES AFRICAN DEVELOPMENT FOUNDATON` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES AGENCY FOR GLOBAL MEDIA",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES AGENCY FOR GLOBAL MEDIA` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES DEPARTMENT OF JUSTICE",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES DEPARTMENT OF JUSTICE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES INSTITUTE OF PEACE",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES INSTITUTE OF PEACE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES INTERNATIONAL TRADE COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES INTERNATIONAL TRADE COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "UNITED STATES SENTENCING COMMISSION",
+                    "description": "Exact non-null AGENCY heading text `UNITED STATES SENTENCING COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "subagency",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first SUBAGY element, preserving the source's subagency heading when one is present.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "10 CFR Part 600",
+                    "description": "Exact non-null SUBAGY text `10 CFR Part 600` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "12 CFR Part 1033",
+                    "description": "Exact non-null SUBAGY text `12 CFR Part 1033` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "29 CFR Part 9",
+                    "description": "Exact non-null SUBAGY text `29 CFR Part 9` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "38 CFR Part 17",
+                    "description": "Exact non-null SUBAGY text `38 CFR Part 17` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "38 CFR Parts 36 and 42",
+                    "description": "Exact non-null SUBAGY text `38 CFR Parts 36 and 42` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "39 CFR Part 111",
+                    "description": "Exact non-null SUBAGY text `39 CFR Part 111` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "40 CFR Part 174",
+                    "description": "Exact non-null SUBAGY text `40 CFR Part 174` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "40 CFR Part 180",
+                    "description": "Exact non-null SUBAGY text `40 CFR Part 180` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "40 CFR Part 300",
+                    "description": "Exact non-null SUBAGY text `40 CFR Part 300` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "40 CFR Part 52",
+                    "description": "Exact non-null SUBAGY text `40 CFR Part 52` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "40 CFR Part 705",
+                    "description": "Exact non-null SUBAGY text `40 CFR Part 705` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "47 CFR Parts 1 and 27",
+                    "description": "Exact non-null SUBAGY text `47 CFR Parts 1 and 27` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "49 CFR Part 1002",
+                    "description": "Exact non-null SUBAGY text `49 CFR Part 1002` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": ">Federal Energy Regulatory Commission",
+                    "description": "Exact non-null SUBAGY text `>Federal Energy Regulatory Commission` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Administration for Children and Families",
+                    "description": "Exact non-null SUBAGY text `Administration for Children and Families` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Administration for Community Living",
+                    "description": "Exact non-null SUBAGY text `Administration for Community Living` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Administration for Strategic Preparedness and Response",
+                    "description": "Exact non-null SUBAGY text `Administration for Strategic Preparedness and Response` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Advisory Committee on Reactor Safeguards (ACRS)",
+                    "description": "Exact non-null SUBAGY text `Advisory Committee on Reactor Safeguards (ACRS)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency For Healthcare Research and Quality",
+                    "description": "Exact non-null SUBAGY text `Agency For Healthcare Research and Quality` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency Information Collection Activities",
+                    "description": "Exact non-null SUBAGY text `Agency Information Collection Activities` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency Information Collection Activities; Submission for OMB",
+                    "description": "Exact non-null SUBAGY text `Agency Information Collection Activities; Submission for OMB` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency Information Collection Activities; Submission for OMB Review;",
+                    "description": "Exact non-null SUBAGY text `Agency Information Collection Activities; Submission for OMB Review;` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency Information Collection Activities; Submission for OMB Review; Comment",
+                    "description": "Exact non-null SUBAGY text `Agency Information Collection Activities; Submission for OMB Review; Comment` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency for Healthcare Research and Quality",
+                    "description": "Exact non-null SUBAGY text `Agency for Healthcare Research and Quality` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agency for Toxic Substances and Disease Registry",
+                    "description": "Exact non-null SUBAGY text `Agency for Toxic Substances and Disease Registry` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agricultural Marketing Service",
+                    "description": "Exact non-null SUBAGY text `Agricultural Marketing Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Agricultural Research Service",
+                    "description": "Exact non-null SUBAGY text `Agricultural Research Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Alcohol and Tobacco Tax and Trade Bureau",
+                    "description": "Exact non-null SUBAGY text `Alcohol and Tobacco Tax and Trade Bureau` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Animal and Plant Health Inspection Service",
+                    "description": "Exact non-null SUBAGY text `Animal and Plant Health Inspection Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Antitrust Division",
+                    "description": "Exact non-null SUBAGY text `Antitrust Division` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bonneville Power Administration",
+                    "description": "Exact non-null SUBAGY text `Bonneville Power Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau Of Industry and Security",
+                    "description": "Exact non-null SUBAGY text `Bureau Of Industry and Security` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau Of Land Management",
+                    "description": "Exact non-null SUBAGY text `Bureau Of Land Management` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Alcohol, Tobacco, Firearms, and Explosives",
+                    "description": "Exact non-null SUBAGY text `Bureau of Alcohol, Tobacco, Firearms, and Explosives` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Economic Analysis",
+                    "description": "Exact non-null SUBAGY text `Bureau of Economic Analysis` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Indian Affairs",
+                    "description": "Exact non-null SUBAGY text `Bureau of Indian Affairs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Industry and Security",
+                    "description": "Exact non-null SUBAGY text `Bureau of Industry and Security` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Labor Statistics",
+                    "description": "Exact non-null SUBAGY text `Bureau of Labor Statistics` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Land Management",
+                    "description": "Exact non-null SUBAGY text `Bureau of Land Management` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Ocean Energy Management",
+                    "description": "Exact non-null SUBAGY text `Bureau of Ocean Energy Management` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Ocean Energy Management [Docket No. BOEM-2023-0065]",
+                    "description": "Exact non-null SUBAGY text `Bureau of Ocean Energy Management [Docket No. BOEM-2023-0065]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Prisons",
+                    "description": "Exact non-null SUBAGY text `Bureau of Prisons` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Reclamation",
+                    "description": "Exact non-null SUBAGY text `Bureau of Reclamation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Safety and Environmental Enforcement",
+                    "description": "Exact non-null SUBAGY text `Bureau of Safety and Environmental Enforcement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of Transportation Statistics",
+                    "description": "Exact non-null SUBAGY text `Bureau of Transportation Statistics` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Bureau of the Fiscal Service",
+                    "description": "Exact non-null SUBAGY text `Bureau of the Fiscal Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Census Bureau",
+                    "description": "Exact non-null SUBAGY text `Census Bureau` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Centers for Disease Control and Prevention",
+                    "description": "Exact non-null SUBAGY text `Centers for Disease Control and Prevention` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Centers for Medicare & Medicaid Services",
+                    "description": "Exact non-null SUBAGY text `Centers for Medicare & Medicaid Services` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Children and Families Administration",
+                    "description": "Exact non-null SUBAGY text `Children and Families Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Coast Guard",
+                    "description": "Exact non-null SUBAGY text `Coast Guard` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Commodity Credit Corporation",
+                    "description": "Exact non-null SUBAGY text `Commodity Credit Corporation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Commodity Credit Corporation Farm Service Agency",
+                    "description": "Exact non-null SUBAGY text `Commodity Credit Corporation Farm Service Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Community Development Financial Institutions Fund",
+                    "description": "Exact non-null SUBAGY text `Community Development Financial Institutions Fund` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Comptroller of the Currency",
+                    "description": "Exact non-null SUBAGY text `Comptroller of the Currency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Copyright Office",
+                    "description": "Exact non-null SUBAGY text `Copyright Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Copyright Royalty Board",
+                    "description": "Exact non-null SUBAGY text `Copyright Royalty Board` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Customs and Border Protection",
+                    "description": "Exact non-null SUBAGY text `Customs and Border Protection` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Cybersecurity and Infrastructure Security Agency",
+                    "description": "Exact non-null SUBAGY text `Cybersecurity and Infrastructure Security Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "DEPARTMENT OF AGRICULTURE",
+                    "description": "Exact non-null SUBAGY text `DEPARTMENT OF AGRICULTURE` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Defense Acquisition Regulations System",
+                    "description": "Exact non-null SUBAGY text `Defense Acquisition Regulations System` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Air Force",
+                    "description": "Exact non-null SUBAGY text `Department of the Air Force` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army",
+                    "description": "Exact non-null SUBAGY text `Department of the Army` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army, Army Corps of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army, Army Corps of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army, Corps Of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army, Corps Of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army, Corps of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army, Corps of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army, Engineer Corps",
+                    "description": "Exact non-null SUBAGY text `Department of the Army, Engineer Corps` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army, U.S. Army Corps of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army, U.S. Army Corps of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army; Army Corps of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army; Army Corps of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Army; Corps of Engineers",
+                    "description": "Exact non-null SUBAGY text `Department of the Army; Corps of Engineers` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Navy",
+                    "description": "Exact non-null SUBAGY text `Department of the Navy` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Department of the Treasury.",
+                    "description": "Exact non-null SUBAGY text `Department of the Treasury.` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Disability Employment Policy Office",
+                    "description": "Exact non-null SUBAGY text `Disability Employment Policy Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Drug Enforcement Administration",
+                    "description": "Exact non-null SUBAGY text `Drug Enforcement Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "EPA-HQ-OAR-2022-0070; FRL-13137-01-OMS]",
+                    "description": "Exact non-null SUBAGY text `EPA-HQ-OAR-2022-0070; FRL-13137-01-OMS]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Economic Development Administration",
+                    "description": "Exact non-null SUBAGY text `Economic Development Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Economic Research Service",
+                    "description": "Exact non-null SUBAGY text `Economic Research Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Employee Benefits Security Administration",
+                    "description": "Exact non-null SUBAGY text `Employee Benefits Security Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Employment and Training Administration",
+                    "description": "Exact non-null SUBAGY text `Employment and Training Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Energy Information Administration",
+                    "description": "Exact non-null SUBAGY text `Energy Information Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Executive Office for Immigration Review",
+                    "description": "Exact non-null SUBAGY text `Executive Office for Immigration Review` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "FEDERAL ENERGY REGULATORY COMMISSION",
+                    "description": "Exact non-null SUBAGY text `FEDERAL ENERGY REGULATORY COMMISSION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Farm Production and Conservation Business Center",
+                    "description": "Exact non-null SUBAGY text `Farm Production and Conservation Business Center` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Farm Service Agency",
+                    "description": "Exact non-null SUBAGY text `Farm Service Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Aviation Administration",
+                    "description": "Exact non-null SUBAGY text `Federal Aviation Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Bureau of Investigation",
+                    "description": "Exact non-null SUBAGY text `Federal Bureau of Investigation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Bureau of Prisons",
+                    "description": "Exact non-null SUBAGY text `Federal Bureau of Prisons` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Contract Compliance Program Office",
+                    "description": "Exact non-null SUBAGY text `Federal Contract Compliance Program Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Council on the Arts and the Humanities",
+                    "description": "Exact non-null SUBAGY text `Federal Council on the Arts and the Humanities` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Crop Insurance Corporation",
+                    "description": "Exact non-null SUBAGY text `Federal Crop Insurance Corporation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Emergency Management Agency",
+                    "description": "Exact non-null SUBAGY text `Federal Emergency Management Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Energy Regulatory Commission",
+                    "description": "Exact non-null SUBAGY text `Federal Energy Regulatory Commission` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Highway Administration",
+                    "description": "Exact non-null SUBAGY text `Federal Highway Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Motor Carrier Safety Administration",
+                    "description": "Exact non-null SUBAGY text `Federal Motor Carrier Safety Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Prevailing Rate Advisory Committee",
+                    "description": "Exact non-null SUBAGY text `Federal Prevailing Rate Advisory Committee` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Railroad Administration",
+                    "description": "Exact non-null SUBAGY text `Federal Railroad Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Federal Transit Administration",
+                    "description": "Exact non-null SUBAGY text `Federal Transit Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Financial Crimes Enforcement Network",
+                    "description": "Exact non-null SUBAGY text `Financial Crimes Enforcement Network` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Financial Crimes Enforcement Network (FinCEN)",
+                    "description": "Exact non-null SUBAGY text `Financial Crimes Enforcement Network (FinCEN)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "First Responder Network Authority",
+                    "description": "Exact non-null SUBAGY text `First Responder Network Authority` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Fiscal Service",
+                    "description": "Exact non-null SUBAGY text `Fiscal Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Fish and Wildlife Service",
+                    "description": "Exact non-null SUBAGY text `Fish and Wildlife Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Food Safety and Inspection Service",
+                    "description": "Exact non-null SUBAGY text `Food Safety and Inspection Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Food and Drug Administration",
+                    "description": "Exact non-null SUBAGY text `Food and Drug Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Food and Nutrition Service",
+                    "description": "Exact non-null SUBAGY text `Food and Nutrition Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Foreign Agricultural Service",
+                    "description": "Exact non-null SUBAGY text `Foreign Agricultural Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Foreign Claims Settlement Commission",
+                    "description": "Exact non-null SUBAGY text `Foreign Claims Settlement Commission` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Foreign-Trade Zones Board",
+                    "description": "Exact non-null SUBAGY text `Foreign-Trade Zones Board` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Forest Service",
+                    "description": "Exact non-null SUBAGY text `Forest Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Geological Survey",
+                    "description": "Exact non-null SUBAGY text `Geological Survey` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Great Lakes St. Lawrence Seaway Development Corporation",
+                    "description": "Exact non-null SUBAGY text `Great Lakes St. Lawrence Seaway Development Corporation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Hatteras Venture Partners IV SBIC, L.P.",
+                    "description": "Exact non-null SUBAGY text `Hatteras Venture Partners IV SBIC, L.P.` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Health Resources and Services Administration",
+                    "description": "Exact non-null SUBAGY text `Health Resources and Services Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "INTERNATIONAL TRADE ADMINISTRATION",
+                    "description": "Exact non-null SUBAGY text `INTERNATIONAL TRADE ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Immigration and Customs Enforcement",
+                    "description": "Exact non-null SUBAGY text `Immigration and Customs Enforcement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Indian Health Service",
+                    "description": "Exact non-null SUBAGY text `Indian Health Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Institute of Museum and Library Services",
+                    "description": "Exact non-null SUBAGY text `Institute of Museum and Library Services` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Internal Revenue Service",
+                    "description": "Exact non-null SUBAGY text `Internal Revenue Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "International Trade Administration",
+                    "description": "Exact non-null SUBAGY text `International Trade Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Investigation No. 731-TA-1661 (Final)]",
+                    "description": "Exact non-null SUBAGY text `Investigation No. 731-TA-1661 (Final)]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Investigation Nos. 701-TA-459 and 731-TA-1155 (Third Review)]",
+                    "description": "Exact non-null SUBAGY text `Investigation Nos. 701-TA-459 and 731-TA-1155 (Third Review)]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Investment Company Act Release No. 35487; File No. 812-15629",
+                    "description": "Exact non-null SUBAGY text `Investment Company Act Release No. 35487; File No. 812-15629` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Investment Company Act Release No. 35735; File No. 812-15801",
+                    "description": "Exact non-null SUBAGY text `Investment Company Act Release No. 35735; File No. 812-15801` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Maritime Administration",
+                    "description": "Exact non-null SUBAGY text `Maritime Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Mine Safety and Health Administration",
+                    "description": "Exact non-null SUBAGY text `Mine Safety and Health Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Minority Business Development Agency",
+                    "description": "Exact non-null SUBAGY text `Minority Business Development Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NATIONAL HIGHWAY TRAFFIC SAFETY ADMINISTRATION",
+                    "description": "Exact non-null SUBAGY text `NATIONAL HIGHWAY TRAFFIC SAFETY ADMINISTRATION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "NRC-2024-0001]",
+                    "description": "Exact non-null SUBAGY text `NRC-2024-0001]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Agricultural Library",
+                    "description": "Exact non-null SUBAGY text `National Agricultural Library` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Agricultural Statistics Service",
+                    "description": "Exact non-null SUBAGY text `National Agricultural Statistics Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Assessment Governing Board",
+                    "description": "Exact non-null SUBAGY text `National Assessment Governing Board` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Endowment for the Arts",
+                    "description": "Exact non-null SUBAGY text `National Endowment for the Arts` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Endowment for the Humanities",
+                    "description": "Exact non-null SUBAGY text `National Endowment for the Humanities` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Highway Traffic Safety Administration",
+                    "description": "Exact non-null SUBAGY text `National Highway Traffic Safety Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Indian Gaming",
+                    "description": "Exact non-null SUBAGY text `National Indian Gaming` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Indian Gaming Commission",
+                    "description": "Exact non-null SUBAGY text `National Indian Gaming Commission` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institute for Standards and Technology",
+                    "description": "Exact non-null SUBAGY text `National Institute for Standards and Technology` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institute of Corrections",
+                    "description": "Exact non-null SUBAGY text `National Institute of Corrections` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institute of Food and Agriculture",
+                    "description": "Exact non-null SUBAGY text `National Institute of Food and Agriculture` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institute of Justice",
+                    "description": "Exact non-null SUBAGY text `National Institute of Justice` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institute of Standards and Technology",
+                    "description": "Exact non-null SUBAGY text `National Institute of Standards and Technology` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institutes of Health",
+                    "description": "Exact non-null SUBAGY text `National Institutes of Health` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Institutes of Health,",
+                    "description": "Exact non-null SUBAGY text `National Institutes of Health,` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Nuclear Security Administration",
+                    "description": "Exact non-null SUBAGY text `National Nuclear Security Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Oceanic and Atmospheric Administration",
+                    "description": "Exact non-null SUBAGY text `National Oceanic and Atmospheric Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Oceanic and Atmospheric Administration (NOAA)",
+                    "description": "Exact non-null SUBAGY text `National Oceanic and Atmospheric Administration (NOAA)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Oceanic and Atmospheric Agency",
+                    "description": "Exact non-null SUBAGY text `National Oceanic and Atmospheric Agency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Park Service",
+                    "description": "Exact non-null SUBAGY text `National Park Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Technical Information Service",
+                    "description": "Exact non-null SUBAGY text `National Technical Information Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "National Telecommunications and Information Administration",
+                    "description": "Exact non-null SUBAGY text `National Telecommunications and Information Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Natural Resources Conservation Service",
+                    "description": "Exact non-null SUBAGY text `Natural Resources Conservation Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OFFICE OF FEDERAL PROCUREMENT POLICY",
+                    "description": "Exact non-null SUBAGY text `OFFICE OF FEDERAL PROCUREMENT POLICY` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "OMB Number 1105-0091",
+                    "description": "Exact non-null SUBAGY text `OMB Number 1105-0091` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Occupational Safety and Health Administration",
+                    "description": "Exact non-null SUBAGY text `Occupational Safety and Health Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Disability Employment Policy",
+                    "description": "Exact non-null SUBAGY text `Office of Disability Employment Policy` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Federal Contract Compliance Programs",
+                    "description": "Exact non-null SUBAGY text `Office of Federal Contract Compliance Programs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Federal Procurement Policy",
+                    "description": "Exact non-null SUBAGY text `Office of Federal Procurement Policy` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Financial Research",
+                    "description": "Exact non-null SUBAGY text `Office of Financial Research` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Foreign Assets Control",
+                    "description": "Exact non-null SUBAGY text `Office of Foreign Assets Control` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Government Information Services",
+                    "description": "Exact non-null SUBAGY text `Office of Government Information Services` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Inspector General",
+                    "description": "Exact non-null SUBAGY text `Office of Inspector General` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Investment Security",
+                    "description": "Exact non-null SUBAGY text `Office of Investment Security` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Justice Programs",
+                    "description": "Exact non-null SUBAGY text `Office of Justice Programs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Labor-Management Standards",
+                    "description": "Exact non-null SUBAGY text `Office of Labor-Management Standards` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of National Drug Control Policy",
+                    "description": "Exact non-null SUBAGY text `Office of National Drug Control Policy` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Natural Resources Revenue",
+                    "description": "Exact non-null SUBAGY text `Office of Natural Resources Revenue` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Nuclear Energy",
+                    "description": "Exact non-null SUBAGY text `Office of Nuclear Energy` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Partnerships and Public Engagement",
+                    "description": "Exact non-null SUBAGY text `Office of Partnerships and Public Engagement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Procurement and Property Management",
+                    "description": "Exact non-null SUBAGY text `Office of Procurement and Property Management` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Refugee Resettlement",
+                    "description": "Exact non-null SUBAGY text `Office of Refugee Resettlement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Secretary",
+                    "description": "Exact non-null SUBAGY text `Office of Secretary` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Secretary of Transportation",
+                    "description": "Exact non-null SUBAGY text `Office of Secretary of Transportation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Surface Mining Reclamation and Enforcement",
+                    "description": "Exact non-null SUBAGY text `Office of Surface Mining Reclamation and Enforcement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Workers' Compensation Programs",
+                    "description": "Exact non-null SUBAGY text `Office of Workers' Compensation Programs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of Workers' Compensation Programs.",
+                    "description": "Exact non-null SUBAGY text `Office of Workers' Compensation Programs.` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Acting Secretary",
+                    "description": "Exact non-null SUBAGY text `Office of the Acting Secretary` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Assistant Secretary for Administration and Management",
+                    "description": "Exact non-null SUBAGY text `Office of the Assistant Secretary for Administration and Management` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Attorney General",
+                    "description": "Exact non-null SUBAGY text `Office of the Attorney General` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Comptroller of the Currency",
+                    "description": "Exact non-null SUBAGY text `Office of the Comptroller of the Currency` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Department of the Air Force",
+                    "description": "Exact non-null SUBAGY text `Office of the Department of the Air Force` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary of Defense",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary of Defense` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary of Labor",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary of Labor` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary of Transportation",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary of Transportation` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary of the Interior",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary of the Interior` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Secretary of the Treasury",
+                    "description": "Exact non-null SUBAGY text `Office of the Secretary of the Treasury` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Solicitor",
+                    "description": "Exact non-null SUBAGY text `Office of the Solicitor` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Under Secretary for Economic Affairs",
+                    "description": "Exact non-null SUBAGY text `Office of the Under Secretary for Economic Affairs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Under Secretary of Economic Affairs",
+                    "description": "Exact non-null SUBAGY text `Office of the Under Secretary of Economic Affairs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Worker's Compensation Programs",
+                    "description": "Exact non-null SUBAGY text `Office of the Worker's Compensation Programs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Office of the Workers' Compensation Programs",
+                    "description": "Exact non-null SUBAGY text `Office of the Workers' Compensation Programs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Parole Commission",
+                    "description": "Exact non-null SUBAGY text `Parole Commission` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Patent and Trademark Office",
+                    "description": "Exact non-null SUBAGY text `Patent and Trademark Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Pipeline and Hazardous Materials Safety Administration",
+                    "description": "Exact non-null SUBAGY text `Pipeline and Hazardous Materials Safety Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Pipeline and Hazardous Materials Safety Administration (PHMSA)",
+                    "description": "Exact non-null SUBAGY text `Pipeline and Hazardous Materials Safety Administration (PHMSA)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Public Notice: 12683",
+                    "description": "Exact non-null SUBAGY text `Public Notice: 12683` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Release No. 34-100938; File No. SR-CBOE-2024-038]",
+                    "description": "Exact non-null SUBAGY text `Release No. 34-100938; File No. SR-CBOE-2024-038]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Release No. 34-102078; File No. SR-BX-2024-060]",
+                    "description": "Exact non-null SUBAGY text `Release No. 34-102078; File No. SR-BX-2024-060]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Rural Business Cooperative Service",
+                    "description": "Exact non-null SUBAGY text `Rural Business Cooperative Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Rural Business Service",
+                    "description": "Exact non-null SUBAGY text `Rural Business Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Rural Business-Cooperative Service",
+                    "description": "Exact non-null SUBAGY text `Rural Business-Cooperative Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Rural Housing Service",
+                    "description": "Exact non-null SUBAGY text `Rural Housing Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Rural Utilities Service",
+                    "description": "Exact non-null SUBAGY text `Rural Utilities Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Secret Service",
+                    "description": "Exact non-null SUBAGY text `Secret Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Southeastern Power Administration",
+                    "description": "Exact non-null SUBAGY text `Southeastern Power Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Southwestern Power Administration",
+                    "description": "Exact non-null SUBAGY text `Southwestern Power Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Substance Abuse and Mental Health Services Administration",
+                    "description": "Exact non-null SUBAGY text `Substance Abuse and Mental Health Services Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Substance Abuse and Mental Health Services Administration (SAMHSA)",
+                    "description": "Exact non-null SUBAGY text `Substance Abuse and Mental Health Services Administration (SAMHSA)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Surface Transportation Board",
+                    "description": "Exact non-null SUBAGY text `Surface Transportation Board` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "The U.S. Codex Office",
+                    "description": "Exact non-null SUBAGY text `The U.S. Codex Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Transportation Security Administration",
+                    "description": "Exact non-null SUBAGY text `Transportation Security Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Transportation Statistics Bureau",
+                    "description": "Exact non-null SUBAGY text `Transportation Statistics Bureau` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. CUSTOMS AND BORDER PROTECTION",
+                    "description": "Exact non-null SUBAGY text `U.S. CUSTOMS AND BORDER PROTECTION` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Citizenship and Immigration Services",
+                    "description": "Exact non-null SUBAGY text `U.S. Citizenship and Immigration Services` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Codex Office",
+                    "description": "Exact non-null SUBAGY text `U.S. Codex Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Copyright Office",
+                    "description": "Exact non-null SUBAGY text `U.S. Copyright Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Customs and Border Protection",
+                    "description": "Exact non-null SUBAGY text `U.S. Customs and Border Protection` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Immigration and Customs Enforcement",
+                    "description": "Exact non-null SUBAGY text `U.S. Immigration and Customs Enforcement` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "U.S. Marshals Service",
+                    "description": "Exact non-null SUBAGY text `U.S. Marshals Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Under Secretary for Economic Affairs",
+                    "description": "Exact non-null SUBAGY text `Under Secretary for Economic Affairs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Under Secretary of Economic Affairs",
+                    "description": "Exact non-null SUBAGY text `Under Secretary of Economic Affairs` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "United States Coast Guard",
+                    "description": "Exact non-null SUBAGY text `United States Coast Guard` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "United States Marshals Service",
+                    "description": "Exact non-null SUBAGY text `United States Marshals Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "United States Mint",
+                    "description": "Exact non-null SUBAGY text `United States Mint` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "United States Patent and Trademark Office",
+                    "description": "Exact non-null SUBAGY text `United States Patent and Trademark Office` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Veterans' Employment and Training Service",
+                    "description": "Exact non-null SUBAGY text `Veterans' Employment and Training Service` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Veterans' Employment and Training Service (VETS)",
+                    "description": "Exact non-null SUBAGY text `Veterans' Employment and Training Service (VETS)` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Wage and Hour Division",
+                    "description": "Exact non-null SUBAGY text `Wage and Hour Division` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "Western Area Power Administration",
+                    "description": "Exact non-null SUBAGY text `Western Area Power Administration` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "[Investigation No. 337-TA-1466]",
+                    "description": "Exact non-null SUBAGY text `[Investigation No. 337-TA-1466]` observed in the complete 2024-2025 build input and live datasource."
+                  },
+                  {
+                    "value": "[NASA Document Number: 24-077; NASA Docket Number: NASA-2024-0013]",
+                    "description": "Exact non-null SUBAGY text `[NASA Document Number: 24-077; NASA Docket Number: NASA-2024-0013]` observed in the complete 2024-2025 build input and live datasource."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "subject",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first SUBJECT element; the Federal Register XML guide defines SUBJECT as the subject title.",
+              "nullable": true
+            },
+            {
+              "name": "action",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first ACT element, identifying the action taken by the agency, such as a final rule, proposed rule, notice, or request for comments.",
+              "nullable": true
+            },
+            {
+              "name": "cfr",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first CFR element, identifying its Code of Federal Regulations citation when present.",
+              "nullable": true
+            },
+            {
+              "name": "rin",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Flattened text of the document's first RIN element; a Regulation Identifier Number identifies the regulatory action associated with a rule or notice when present.",
+              "nullable": true
+            },
+            {
+              "name": "volume",
+              "type": "BIGINT",
+              "role": "dimension",
+              "description": "Federal Register publication volume number read from the containing issue's top-level VOL element.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 89,
+                    "description": "Federal Register volume 89, containing the complete 2024 issue collection in this benchmark."
+                  },
+                  {
+                    "value": 90,
+                    "description": "Federal Register volume 90, containing the complete 2025 issue collection in this benchmark."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "issue_number",
+              "type": "BIGINT",
+              "role": "dimension",
+              "description": "Daily issue number within the Federal Register volume, read from the containing issue's top-level NO element; issue 1 is the first issue published in a year.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Federal Register daily issue number 1, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Federal Register daily issue number 2, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Federal Register daily issue number 3, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Federal Register daily issue number 4, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Federal Register daily issue number 5, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Federal Register daily issue number 6, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 7,
+                    "description": "Federal Register daily issue number 7, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 8,
+                    "description": "Federal Register daily issue number 8, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 9,
+                    "description": "Federal Register daily issue number 9, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 10,
+                    "description": "Federal Register daily issue number 10, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 11,
+                    "description": "Federal Register daily issue number 11, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 12,
+                    "description": "Federal Register daily issue number 12, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 13,
+                    "description": "Federal Register daily issue number 13, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 14,
+                    "description": "Federal Register daily issue number 14, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 15,
+                    "description": "Federal Register daily issue number 15, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 16,
+                    "description": "Federal Register daily issue number 16, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 17,
+                    "description": "Federal Register daily issue number 17, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 18,
+                    "description": "Federal Register daily issue number 18, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 19,
+                    "description": "Federal Register daily issue number 19, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 20,
+                    "description": "Federal Register daily issue number 20, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 21,
+                    "description": "Federal Register daily issue number 21, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 22,
+                    "description": "Federal Register daily issue number 22, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 23,
+                    "description": "Federal Register daily issue number 23, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 24,
+                    "description": "Federal Register daily issue number 24, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 25,
+                    "description": "Federal Register daily issue number 25, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 26,
+                    "description": "Federal Register daily issue number 26, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 27,
+                    "description": "Federal Register daily issue number 27, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 28,
+                    "description": "Federal Register daily issue number 28, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 29,
+                    "description": "Federal Register daily issue number 29, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 30,
+                    "description": "Federal Register daily issue number 30, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 31,
+                    "description": "Federal Register daily issue number 31, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 32,
+                    "description": "Federal Register daily issue number 32, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 33,
+                    "description": "Federal Register daily issue number 33, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 34,
+                    "description": "Federal Register daily issue number 34, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 35,
+                    "description": "Federal Register daily issue number 35, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 36,
+                    "description": "Federal Register daily issue number 36, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 37,
+                    "description": "Federal Register daily issue number 37, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 38,
+                    "description": "Federal Register daily issue number 38, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 39,
+                    "description": "Federal Register daily issue number 39, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 40,
+                    "description": "Federal Register daily issue number 40, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 41,
+                    "description": "Federal Register daily issue number 41, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 42,
+                    "description": "Federal Register daily issue number 42, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 43,
+                    "description": "Federal Register daily issue number 43, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 44,
+                    "description": "Federal Register daily issue number 44, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 45,
+                    "description": "Federal Register daily issue number 45, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 46,
+                    "description": "Federal Register daily issue number 46, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 47,
+                    "description": "Federal Register daily issue number 47, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 48,
+                    "description": "Federal Register daily issue number 48, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 49,
+                    "description": "Federal Register daily issue number 49, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 50,
+                    "description": "Federal Register daily issue number 50, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 51,
+                    "description": "Federal Register daily issue number 51, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 52,
+                    "description": "Federal Register daily issue number 52, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 53,
+                    "description": "Federal Register daily issue number 53, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 54,
+                    "description": "Federal Register daily issue number 54, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 55,
+                    "description": "Federal Register daily issue number 55, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 56,
+                    "description": "Federal Register daily issue number 56, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 57,
+                    "description": "Federal Register daily issue number 57, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 58,
+                    "description": "Federal Register daily issue number 58, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 59,
+                    "description": "Federal Register daily issue number 59, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 60,
+                    "description": "Federal Register daily issue number 60, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 61,
+                    "description": "Federal Register daily issue number 61, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 62,
+                    "description": "Federal Register daily issue number 62, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 63,
+                    "description": "Federal Register daily issue number 63, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 64,
+                    "description": "Federal Register daily issue number 64, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 65,
+                    "description": "Federal Register daily issue number 65, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 66,
+                    "description": "Federal Register daily issue number 66, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 67,
+                    "description": "Federal Register daily issue number 67, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 68,
+                    "description": "Federal Register daily issue number 68, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 69,
+                    "description": "Federal Register daily issue number 69, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 70,
+                    "description": "Federal Register daily issue number 70, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 71,
+                    "description": "Federal Register daily issue number 71, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 72,
+                    "description": "Federal Register daily issue number 72, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 73,
+                    "description": "Federal Register daily issue number 73, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 74,
+                    "description": "Federal Register daily issue number 74, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 75,
+                    "description": "Federal Register daily issue number 75, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 76,
+                    "description": "Federal Register daily issue number 76, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 77,
+                    "description": "Federal Register daily issue number 77, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 78,
+                    "description": "Federal Register daily issue number 78, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 79,
+                    "description": "Federal Register daily issue number 79, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 80,
+                    "description": "Federal Register daily issue number 80, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 81,
+                    "description": "Federal Register daily issue number 81, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 82,
+                    "description": "Federal Register daily issue number 82, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 83,
+                    "description": "Federal Register daily issue number 83, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 84,
+                    "description": "Federal Register daily issue number 84, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 85,
+                    "description": "Federal Register daily issue number 85, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 86,
+                    "description": "Federal Register daily issue number 86, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 87,
+                    "description": "Federal Register daily issue number 87, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 88,
+                    "description": "Federal Register daily issue number 88, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 89,
+                    "description": "Federal Register daily issue number 89, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 90,
+                    "description": "Federal Register daily issue number 90, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 91,
+                    "description": "Federal Register daily issue number 91, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 92,
+                    "description": "Federal Register daily issue number 92, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 93,
+                    "description": "Federal Register daily issue number 93, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 94,
+                    "description": "Federal Register daily issue number 94, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 95,
+                    "description": "Federal Register daily issue number 95, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 96,
+                    "description": "Federal Register daily issue number 96, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 97,
+                    "description": "Federal Register daily issue number 97, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 98,
+                    "description": "Federal Register daily issue number 98, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 99,
+                    "description": "Federal Register daily issue number 99, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 100,
+                    "description": "Federal Register daily issue number 100, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 101,
+                    "description": "Federal Register daily issue number 101, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 102,
+                    "description": "Federal Register daily issue number 102, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 103,
+                    "description": "Federal Register daily issue number 103, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 104,
+                    "description": "Federal Register daily issue number 104, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 105,
+                    "description": "Federal Register daily issue number 105, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 106,
+                    "description": "Federal Register daily issue number 106, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 107,
+                    "description": "Federal Register daily issue number 107, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 108,
+                    "description": "Federal Register daily issue number 108, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 109,
+                    "description": "Federal Register daily issue number 109, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 110,
+                    "description": "Federal Register daily issue number 110, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 111,
+                    "description": "Federal Register daily issue number 111, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 112,
+                    "description": "Federal Register daily issue number 112, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 113,
+                    "description": "Federal Register daily issue number 113, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 114,
+                    "description": "Federal Register daily issue number 114, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 115,
+                    "description": "Federal Register daily issue number 115, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 116,
+                    "description": "Federal Register daily issue number 116, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 117,
+                    "description": "Federal Register daily issue number 117, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 118,
+                    "description": "Federal Register daily issue number 118, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 119,
+                    "description": "Federal Register daily issue number 119, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 120,
+                    "description": "Federal Register daily issue number 120, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 121,
+                    "description": "Federal Register daily issue number 121, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 122,
+                    "description": "Federal Register daily issue number 122, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 123,
+                    "description": "Federal Register daily issue number 123, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 124,
+                    "description": "Federal Register daily issue number 124, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 125,
+                    "description": "Federal Register daily issue number 125, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 126,
+                    "description": "Federal Register daily issue number 126, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 127,
+                    "description": "Federal Register daily issue number 127, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 128,
+                    "description": "Federal Register daily issue number 128, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 129,
+                    "description": "Federal Register daily issue number 129, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 130,
+                    "description": "Federal Register daily issue number 130, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 131,
+                    "description": "Federal Register daily issue number 131, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 132,
+                    "description": "Federal Register daily issue number 132, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 133,
+                    "description": "Federal Register daily issue number 133, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 134,
+                    "description": "Federal Register daily issue number 134, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 135,
+                    "description": "Federal Register daily issue number 135, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 136,
+                    "description": "Federal Register daily issue number 136, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 137,
+                    "description": "Federal Register daily issue number 137, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 138,
+                    "description": "Federal Register daily issue number 138, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 139,
+                    "description": "Federal Register daily issue number 139, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 140,
+                    "description": "Federal Register daily issue number 140, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 141,
+                    "description": "Federal Register daily issue number 141, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 142,
+                    "description": "Federal Register daily issue number 142, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 143,
+                    "description": "Federal Register daily issue number 143, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 144,
+                    "description": "Federal Register daily issue number 144, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 145,
+                    "description": "Federal Register daily issue number 145, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 146,
+                    "description": "Federal Register daily issue number 146, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 147,
+                    "description": "Federal Register daily issue number 147, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 148,
+                    "description": "Federal Register daily issue number 148, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 149,
+                    "description": "Federal Register daily issue number 149, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 150,
+                    "description": "Federal Register daily issue number 150, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 151,
+                    "description": "Federal Register daily issue number 151, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 152,
+                    "description": "Federal Register daily issue number 152, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 153,
+                    "description": "Federal Register daily issue number 153, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 154,
+                    "description": "Federal Register daily issue number 154, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 155,
+                    "description": "Federal Register daily issue number 155, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 156,
+                    "description": "Federal Register daily issue number 156, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 157,
+                    "description": "Federal Register daily issue number 157, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 158,
+                    "description": "Federal Register daily issue number 158, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 159,
+                    "description": "Federal Register daily issue number 159, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 160,
+                    "description": "Federal Register daily issue number 160, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 161,
+                    "description": "Federal Register daily issue number 161, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 162,
+                    "description": "Federal Register daily issue number 162, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 163,
+                    "description": "Federal Register daily issue number 163, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 164,
+                    "description": "Federal Register daily issue number 164, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 165,
+                    "description": "Federal Register daily issue number 165, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 166,
+                    "description": "Federal Register daily issue number 166, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 167,
+                    "description": "Federal Register daily issue number 167, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 168,
+                    "description": "Federal Register daily issue number 168, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 169,
+                    "description": "Federal Register daily issue number 169, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 170,
+                    "description": "Federal Register daily issue number 170, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 171,
+                    "description": "Federal Register daily issue number 171, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 172,
+                    "description": "Federal Register daily issue number 172, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 173,
+                    "description": "Federal Register daily issue number 173, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 174,
+                    "description": "Federal Register daily issue number 174, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 175,
+                    "description": "Federal Register daily issue number 175, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 176,
+                    "description": "Federal Register daily issue number 176, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 177,
+                    "description": "Federal Register daily issue number 177, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 178,
+                    "description": "Federal Register daily issue number 178, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 179,
+                    "description": "Federal Register daily issue number 179, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 180,
+                    "description": "Federal Register daily issue number 180, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 181,
+                    "description": "Federal Register daily issue number 181, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 182,
+                    "description": "Federal Register daily issue number 182, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 183,
+                    "description": "Federal Register daily issue number 183, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 184,
+                    "description": "Federal Register daily issue number 184, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 185,
+                    "description": "Federal Register daily issue number 185, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 186,
+                    "description": "Federal Register daily issue number 186, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 187,
+                    "description": "Federal Register daily issue number 187, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 188,
+                    "description": "Federal Register daily issue number 188, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 189,
+                    "description": "Federal Register daily issue number 189, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 190,
+                    "description": "Federal Register daily issue number 190, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 191,
+                    "description": "Federal Register daily issue number 191, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 192,
+                    "description": "Federal Register daily issue number 192, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 193,
+                    "description": "Federal Register daily issue number 193, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 194,
+                    "description": "Federal Register daily issue number 194, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 195,
+                    "description": "Federal Register daily issue number 195, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 196,
+                    "description": "Federal Register daily issue number 196, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 197,
+                    "description": "Federal Register daily issue number 197, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 198,
+                    "description": "Federal Register daily issue number 198, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 199,
+                    "description": "Federal Register daily issue number 199, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 200,
+                    "description": "Federal Register daily issue number 200, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 201,
+                    "description": "Federal Register daily issue number 201, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 202,
+                    "description": "Federal Register daily issue number 202, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 203,
+                    "description": "Federal Register daily issue number 203, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 204,
+                    "description": "Federal Register daily issue number 204, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 205,
+                    "description": "Federal Register daily issue number 205, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 206,
+                    "description": "Federal Register daily issue number 206, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 207,
+                    "description": "Federal Register daily issue number 207, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 208,
+                    "description": "Federal Register daily issue number 208, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 209,
+                    "description": "Federal Register daily issue number 209, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 210,
+                    "description": "Federal Register daily issue number 210, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 211,
+                    "description": "Federal Register daily issue number 211, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 212,
+                    "description": "Federal Register daily issue number 212, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 213,
+                    "description": "Federal Register daily issue number 213, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 214,
+                    "description": "Federal Register daily issue number 214, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 215,
+                    "description": "Federal Register daily issue number 215, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 216,
+                    "description": "Federal Register daily issue number 216, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 217,
+                    "description": "Federal Register daily issue number 217, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 218,
+                    "description": "Federal Register daily issue number 218, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 219,
+                    "description": "Federal Register daily issue number 219, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 220,
+                    "description": "Federal Register daily issue number 220, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 221,
+                    "description": "Federal Register daily issue number 221, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 222,
+                    "description": "Federal Register daily issue number 222, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 223,
+                    "description": "Federal Register daily issue number 223, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 224,
+                    "description": "Federal Register daily issue number 224, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 225,
+                    "description": "Federal Register daily issue number 225, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 226,
+                    "description": "Federal Register daily issue number 226, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 227,
+                    "description": "Federal Register daily issue number 227, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 228,
+                    "description": "Federal Register daily issue number 228, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 229,
+                    "description": "Federal Register daily issue number 229, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 230,
+                    "description": "Federal Register daily issue number 230, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 231,
+                    "description": "Federal Register daily issue number 231, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 232,
+                    "description": "Federal Register daily issue number 232, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 233,
+                    "description": "Federal Register daily issue number 233, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 234,
+                    "description": "Federal Register daily issue number 234, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 235,
+                    "description": "Federal Register daily issue number 235, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 236,
+                    "description": "Federal Register daily issue number 236, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 237,
+                    "description": "Federal Register daily issue number 237, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 238,
+                    "description": "Federal Register daily issue number 238, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 239,
+                    "description": "Federal Register daily issue number 239, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 240,
+                    "description": "Federal Register daily issue number 240, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 241,
+                    "description": "Federal Register daily issue number 241, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 242,
+                    "description": "Federal Register daily issue number 242, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 243,
+                    "description": "Federal Register daily issue number 243, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 244,
+                    "description": "Federal Register daily issue number 244, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 245,
+                    "description": "Federal Register daily issue number 245, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 246,
+                    "description": "Federal Register daily issue number 246, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 247,
+                    "description": "Federal Register daily issue number 247, observed in volume 89 (2024) and volume 90 (2025)."
+                  },
+                  {
+                    "value": 248,
+                    "description": "Federal Register daily issue number 248, observed in volume 89 (2024)."
+                  },
+                  {
+                    "value": 249,
+                    "description": "Federal Register daily issue number 249, observed in volume 89 (2024)."
+                  },
+                  {
+                    "value": 250,
+                    "description": "Federal Register daily issue number 250, observed in volume 89 (2024)."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "source_issue",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Relative member path of the daily Federal Register XML issue file from which the document row was extracted.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:0[1-9]|1[0-2])/FR-(?:2024|2025)-\\d{2}-\\d{2}\\.xml$",
+                "description": "Two-digit month directory followed by the Federal Register daily issue filename FR-YYYY-MM-DD.xml for 2024 or 2025."
+              }
+            }
+          ],
+          "metrics": []
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "GovInfo Federal Register bulk XML",
+      "uri": "https://www.govinfo.gov/bulkdata/FR",
+      "version": "Complete 2024 volume 89 and 2025 volume 90 issue collections",
+      "license": "Generally unrestricted reuse; U.S. Government works are not subject to copyright"
+    },
+    {
+      "name": "Federal Register XML User Guide",
+      "uri": "https://www.govinfo.gov/bulkdata/FR/resources/FDsys_OFR-XML_User-Guide-v1.pdf",
+      "version": "Version 1",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "druid_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:18888",
+      "endpoint": "/druid/v2/sql/",
+      "datasource": "druid_federal_register"
+    }
+  }
+}

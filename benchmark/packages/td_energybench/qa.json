@@ -1,0 +1,2219 @@
+{
+  "database_id": "td_energybench",
+  "qa": [
+    {
+      "id": "td_energybench-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many energy observations were recorded for the ECRG commercial collection?",
+      "gold_query": "SELECT COUNT(*) FROM energy_readings WHERE source_dataset='ECRG-Commercial'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all stored details for the Shopping Mall's energy readings.",
+      "gold_query": "SELECT * FROM energy_readings WHERE entity_id='Shopping Mall'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From March 25, 2017 onward, what were the average, highest, and lowest power readings for each ECRG commercial building profile?",
+      "gold_query": "SELECT entity_id,AVG(reading) AS avg_kw,MAX(reading) AS max_kw,MIN(reading) AS min_kw FROM energy_readings WHERE source_dataset='ECRG-Commercial' AND ts>='2017-03-25 00:00:00' GROUP BY entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "entity_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_kw": "avg_kw",
+              "max_kw": "max_kw",
+              "min_kw": "min_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-004",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the final seven days of 2019, compare the first-floor CU-BEMS circuits with more than ten readings by their average power, standard deviation, and observed range, listing the most variable first.",
+      "gold_query": "SELECT entity_id,AVG(reading) AS avg_kw,STDDEV(reading) AS stddev_kw,MAX(reading)-MIN(reading) AS range_kw FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>'2019-12-24 23:45:00' GROUP BY entity_id HAVING COUNT(*)>10 ORDER BY stddev_kw DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "stddev_kw",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "entity_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_kw": "avg_kw",
+              "stddev_kw": "stddev_kw",
+              "range_kw": "range_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From July 1 through July 3, 2019, how much did the readings of each first-floor CU-BEMS circuit vary relative to its average demand, considering only circuits with a nonzero average demand?",
+      "gold_query": "SELECT entity_id,100.0*STDDEV(reading)/ABS(AVG(reading)) AS relative_variability_pct FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-04 00:00:00' GROUP BY entity_id HAVING AVG(reading)<>0",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which commercial-building energy series are available, and which published source profile does each come from? Group the list by source profile and alphabetize the series names.",
+      "gold_query": "SELECT TAGS entity_id,source_file FROM energy_readings WHERE sector='Commercial' ORDER BY source_file,entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What is the approximate median power reading in the CLEMD commercial collection?",
+      "gold_query": "SELECT APERCENTILE(reading,50) AS approx_median_kw FROM energy_readings WHERE source_dataset='CLEMD'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all stored details for first-floor CU-BEMS circuit readings above 700 kW on July 1, 2019.",
+      "gold_query": "SELECT * FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND reading>700 AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many CLEMD power readings are available, and what are the highest and lowest values?",
+      "gold_query": "SELECT COUNT(reading) AS sample_count,MAX(reading) AS max_kw,MIN(reading) AS min_kw FROM energy_readings WHERE source_dataset='CLEMD'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "sample_count": "sample_count",
+              "max_kw": "max_kw",
+              "min_kw": "min_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What is the approximate interquartile range of residential power readings in the AMPD collection?",
+      "gold_query": "SELECT APERCENTILE(reading,75)-APERCENTILE(reading,25) AS interquartile_range_kw FROM energy_readings WHERE source_dataset='AMPD'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all stored details for the Honda SMART Home energy readings captured on June 1, 2020.",
+      "gold_query": "SELECT * FROM energy_readings WHERE source_dataset='Honda-Smart-Home' AND ts BETWEEN '2020-06-01 00:00:00' AND '2020-06-01 23:45:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the average CLEMD power reading in each hour on September 22, 2023?",
+      "gold_query": "SELECT TIMETRUNCATE(ts,1h) AS hour_start,AVG(reading) AS avg_kw FROM energy_readings WHERE source_dataset='CLEMD' AND ts>='2023-09-22 00:00:00' AND ts<'2023-09-23 00:00:00' GROUP BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From midnight to 3:00 on September 22, 2023, how many CLEMD samples fell in each 30-minute period? List the periods chronologically.",
+      "gold_query": "SELECT COUNT(*) AS sample_count,_wstart AS bucket_start FROM energy_readings WHERE source_dataset='CLEMD' AND ts>='2023-09-22 00:00:00' AND ts<'2023-09-22 03:00:00' INTERVAL(30m) ORDER BY bucket_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 8:00 and noon on July 1, 2019, what were the hourly average power and sample count for each circuit on the first floor of the CU-BEMS building?",
+      "gold_query": "SELECT TIMETRUNCATE(ts,1h) AS hour_start,entity_id,AVG(reading) AS avg_kw,COUNT(reading) AS sample_count FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-07-01 08:00:00' AND ts<'2019-07-01 12:00:00' GROUP BY entity_id,hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_start",
+              "entity_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_kw": "avg_kw",
+              "sample_count": "sample_count"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all stored details for AMPD residential power readings after midnight on April 2 and before midnight on April 3, 2012.",
+      "gold_query": "SELECT * FROM energy_readings WHERE source_dataset='AMPD' AND ts>'2012-04-02 00:00:00' AND ts<'2012-04-03 00:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 8:00 and noon on July 1, 2019, how did zone 1 lighting and plug-load power on the first floor change from one reading to the next? List each circuit's changes chronologically.",
+      "gold_query": "SELECT ts, entity_id, reading_change FROM (SELECT ts,entity_id,reading,DIFF(reading) AS reading_change FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-07-01 08:00:00' AND ts<'2019-07-01 12:00:00' PARTITION BY entity_id ORDER BY entity_id,ts) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "entity_id"
+          ],
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 8:00 and noon on July 1, 2019, what was the final power reading in each complete rolling three-sample window for first-floor zone 1 lighting and plug load? List each circuit's windows chronologically.",
+      "gold_query": "SELECT window_start,window_end,entity_id,last_kw FROM (SELECT _wstart AS window_start,_wend AS window_end,entity_id,COUNT(*) AS sample_count,LAST(reading) AS last_kw FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-07-01 08:00:00' AND ts<'2019-07-01 12:00:00' PARTITION BY entity_id COUNT_WINDOW(3,1)) WHERE sample_count=3 ORDER BY entity_id,window_end",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "entity_id"
+          ],
+          "order_by": [
+            {
+              "column": "window_end",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For first-floor zone 1 plug-load power on July 1, 2019, what were the average and population standard deviation in each of the first ten complete rolling four-reading windows?",
+      "gold_query": "SELECT window_start,window_end,rolling_avg_kw,SQRT(rolling_avg_sq-rolling_avg_kw*rolling_avg_kw) AS rolling_stddev_kw FROM (SELECT _wstart AS window_start,_wend AS window_end,AVG(reading) AS rolling_avg_kw,AVG(reading*reading) AS rolling_avg_sq FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Plug(kW)' AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00' COUNT_WINDOW(4,1)) ORDER BY window_start LIMIT 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start",
+              "window_end"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "rolling_avg_kw": "rolling_avg_kw",
+              "rolling_stddev_kw": "rolling_stddev_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How were first-floor CU-BEMS power readings distributed by order of magnitude on July 1, 2019? Exclude readings at or below 0.000001 kW and list the bands from smallest to largest.",
+      "gold_query": "SELECT POW(10,FLOOR(LOG(reading)/LOG(10))) AS bucket_kw,COUNT(*) AS sample_count FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND reading>0.000001 AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00' GROUP BY bucket_kw ORDER BY bucket_kw",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Using readings from 8:00 to noon on July 1, 2019, what was the one-hour moving average for first-floor zone 1 lighting and plug load in complete windows starting every 15 minutes from 8:00 through 11:00? List each circuit's windows chronologically.",
+      "gold_query": "SELECT window_start,entity_id,moving_avg_kw FROM (SELECT _wstart AS window_start,entity_id,AVG(reading) AS moving_avg_kw,COUNT(*) AS sample_count FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-07-01 08:00:00' AND ts<'2019-07-01 12:00:00' PARTITION BY entity_id INTERVAL(1h) SLIDING(15m)) WHERE window_start>='2019-07-01 08:00:00' AND window_start<='2019-07-01 11:00:00' AND sample_count=4 ORDER BY entity_id,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "entity_id"
+          ],
+          "order_by": [
+            {
+              "column": "window_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "When on July 1, 2019 did first-floor zone 1 lighting power exceed its average for that day, and what average was being exceeded? List the readings chronologically.",
+      "gold_query": "SELECT ts,reading,(SELECT AVG(reading) FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00') AS avg_kw FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00' AND reading>(SELECT AVG(reading) FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2019-07-01 00:00:00' AND ts<'2019-07-02 00:00:00') ORDER BY ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 08:00 and 10:00 on July 2, 2018, when were readings available for both the zone 1 lighting and plug circuits on CU-BEMS floor 1?",
+      "gold_query": "SELECT l.ts FROM (SELECT ts FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2018-07-02 08:00:00' AND ts<'2018-07-02 10:00:00') l JOIN (SELECT ts FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Plug(kW)' AND ts>='2018-07-02 08:00:00' AND ts<'2018-07-02 10:00:00') p ON l.ts=p.ts ORDER BY l.ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first week of July 2018, at what times did the lighting load on the first floor exceed the plug load on that floor?",
+      "gold_query": "SELECT l.ts FROM (SELECT ts, reading FROM td_energybench.energy_readings WHERE source_file = '15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id = 'z1_Light(kW)' AND ts >= '2018-07-01 00:00:00' AND ts < '2018-07-08 00:00:00') l JOIN (SELECT ts, reading FROM td_energybench.energy_readings WHERE source_file = '15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id = 'z1_Plug(kW)' AND ts >= '2018-07-01 00:00:00' AND ts < '2018-07-08 00:00:00') p ON l.ts = p.ts WHERE l.reading > p.reading",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When and at what hourly-equivalent rate did the CU-BEMS floor-1 zone 1 lighting load move between successive quarter-hour readings on July 2, 2018?",
+      "gold_query": "SELECT ts AS event_time,DIFF(reading)*4.0 AS ramp_kw_per_hour FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2018-07-02 00:00:00' AND ts<'2018-07-03 00:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between the first-floor lighting and plug circuits, which one recorded the highest observed demand, and when did it happen?",
+      "gold_query": "SELECT ts, entity_id FROM (SELECT ts, entity_id, reading FROM td_energybench.energy_readings WHERE source_file = '15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)', 'z1_Plug(kW)') ORDER BY reading DESC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the DFAB, SolAc and UMAR NEST profiles during the first week of July 2020 UTC, locate the five highest individual load readings and return their times and entity identities.",
+      "gold_query": "SELECT ts, entity_id, reading FROM energy_readings WHERE source_dataset = 'NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts >= '2020-07-01T00:00:00Z' AND ts < '2020-07-08T00:00:00Z' ORDER BY reading DESC LIMIT 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which January 2019 days did zone 2 AC2's closing demand rise from the preceding day's close?",
+      "gold_query": "SELECT w,d FROM (SELECT w,DIFF(v) d FROM (SELECT _wstart w,LAST(reading) v FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z2_AC2(kW)' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' INTERVAL(1d))) WHERE d>0 ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did zone 1 lighting have its steepest 15-minute demand drop on January 2, 2019?",
+      "gold_query": "SELECT ts,d FROM (SELECT ts,DIFF(reading) d FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z1_Light(kW)' AND ts>='2019-01-02 00:00:00.000' AND ts<'2019-01-03 00:00:00.000') ORDER BY d,ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When was zone 2 plug demand's second-largest absolute 15-minute change during January 2019?",
+      "gold_query": "SELECT ts,d FROM (SELECT ts,DIFF(reading) d FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z2_Plug(kW)' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000') ORDER BY ABS(d) DESC,ts LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the daily average-demand gap between zone 1 lighting and plug circuits change across the floor-1 history?",
+      "gold_query": "SELECT w,DIFF(g) daily_change FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z1_Light(kW)' THEN reading END)-AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) g FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') INTERVAL(1d)) ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the seven-day ratio of average zone 1 lighting demand to average zone 1 plug demand change from the preceding seven-day period across the complete CU-BEMS floor-1 record?",
+      "gold_query": "SELECT w,DIFF(r) period_change FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z1_Light(kW)' THEN reading END)/AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) r FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') INTERVAL(7d)) ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the three NEST profiles compare in their day-to-day changes in average load during July 2020?",
+      "gold_query": "SELECT window_start,entity_id,DIFF(mean_reading) AS mean_change FROM (SELECT _wstart AS window_start,entity_id,AVG(reading) AS mean_reading FROM energy_readings WHERE source_dataset='NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts>='2020-07-01 00:00:00' AND ts<'2020-08-01 00:00:00' PARTITION BY entity_id INTERVAL(1d)) PARTITION BY entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "entity_id"
+            ],
+            "value_columns": {
+              "mean_change": "{field}"
+            },
+            "fields": {
+              "DFAB": "DFAB",
+              "SolAc": "SolAc",
+              "UMAR": "UMAR"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-033",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which floor-1 monitoring day had the largest rise from the preceding day in average demand across its circuits?",
+      "gold_query": "SELECT w,d FROM (SELECT w,DIFF(a) d FROM (SELECT _wstart w,AVG(reading) a FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' INTERVAL(1d))) ORDER BY d DESC,w LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From January 1 through January 14, 2007, rank the six-hour periods by their IHEPC opening-to-closing power change, from the largest rise to the largest fall.",
+      "gold_query": "SELECT _wstart AS window_start,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_dataset='IHEPC' AND entity_id='Global_active_power' AND ts>='2007-01-01 00:00:00' AND ts<'2007-01-15 00:00:00' INTERVAL(6h) ORDER BY net_change DESC,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "net_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which five seven-day periods ranked sixth through tenth for absolute change in DFAB's peak load from the preceding period during the second half of 2020?",
+      "gold_query": "SELECT window_start FROM (SELECT window_start,peak_change FROM (SELECT window_start,DIFF(peak_reading) AS peak_change FROM (SELECT _wstart AS window_start,MAX(reading) AS peak_reading FROM energy_readings WHERE source_dataset='NEST' AND entity_id='DFAB' AND ts>='2020-07-01 00:00:00' AND ts<'2021-01-01 00:00:00' INTERVAL(7d))) WHERE peak_change IS NOT NULL ORDER BY ABS(peak_change) DESC,window_start LIMIT 5 OFFSET 5) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did zone 2 AC2 have the largest absolute change in quarter-hour interval-energy use across the floor-1 history?",
+      "gold_query": "SELECT ts,0.25*d interval_energy_change FROM (SELECT ts,DIFF(reading) d FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z2_AC2(kW)') ORDER BY ABS(interval_energy_change) DESC,ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which January 2019 days saw zone 3 lighting's average demand change by more than 100 kilowatts from the preceding day?",
+      "gold_query": "SELECT w,d FROM (SELECT w,DIFF(a) d FROM (SELECT _wstart w,AVG(reading) a FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id='z3_Light(kW)' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' INTERVAL(1d))) WHERE ABS(d)>100 ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which six-hour periods from January 1 through 7, 2007 ended with lower IHEPC power than they began with, and by how much?",
+      "gold_query": "SELECT window_start,net_change FROM (SELECT _wstart AS window_start,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_dataset='IHEPC' AND entity_id='Global_active_power' AND ts>='2007-01-01 00:00:00' AND ts<'2007-01-08 00:00:00' INTERVAL(6h)) WHERE net_change<0",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first week of July 2018, how did the percentage opening-to-closing load change compare among the CU-BEMS floor-1 zone 1 lighting, zone 1 plug, and zone 2 AC1 circuits in each six-hour period?",
+      "gold_query": "SELECT window_start,entity_id,100.0*(closing_reading-opening_reading)/ABS(opening_reading) AS percent_change FROM (SELECT _wstart AS window_start,entity_id,FIRST(reading) AS opening_reading,LAST(reading) AS closing_reading FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)','z2_AC1(kW)') AND ts>='2018-07-01 00:00:00' AND ts<'2018-07-08 00:00:00' PARTITION BY entity_id INTERVAL(6h)) WHERE opening_reading<>0",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "entity_id"
+            ],
+            "value_columns": {
+              "percent_change": "{field}"
+            },
+            "fields": {
+              "z1_Light(kW)": "z1_Light(kW)",
+              "z1_Plug(kW)": "z1_Plug(kW)",
+              "z2_AC1(kW)": "z2_AC1(kW)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During February 2019, how much did zone 2 lighting's daily share of combined zone 2 lighting-and-plug demand change from the preceding day for each day after the first, with the share calculated as the lighting total divided by the combined total?",
+      "gold_query": "SELECT w,DIFF(r) daily_change FROM (SELECT _wstart w,SUM(CASE WHEN entity_id='z2_Light(kW)' THEN reading END)/SUM(reading) r FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z2_Light(kW)','z2_Plug(kW)') AND ts>='2019-02-01 00:00:00.000' AND ts<'2019-03-01 00:00:00.000' INTERVAL(1d)) ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During July 2020, how did the daily opening-to-closing load change compare among the DFAB, SolAc, and UMAR NEST profiles?",
+      "gold_query": "SELECT _wstart AS window_start,entity_id,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_dataset='NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts>='2020-07-01 00:00:00' AND ts<'2020-08-01 00:00:00' PARTITION BY entity_id INTERVAL(1d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "entity_id"
+            ],
+            "value_columns": {
+              "net_change": "{field}"
+            },
+            "fields": {
+              "DFAB": "DFAB",
+              "SolAc": "SolAc",
+              "UMAR": "UMAR"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the floor-1 circuits rank by the change in average demand from the first week of July 2018 to the final week of December 2019?",
+      "gold_query": "SELECT entity_id,AVG(CASE WHEN ts>='2019-12-25 00:00:00.000' AND ts<'2020-01-01 00:00:00.000' THEN reading END)-AVG(CASE WHEN ts>='2018-07-01 00:00:00.000' AND ts<'2018-07-08 00:00:00.000' THEN reading END) period_change FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' PARTITION BY entity_id ORDER BY period_change DESC,entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "period_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the first January 2019 day when zone 1 plug demand averaged above zone 1 lighting demand?",
+      "gold_query": "SELECT w FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z1_Light(kW)' THEN reading END) lighting_mean,AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) plug_mean FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' INTERVAL(1d)) WHERE plug_mean>lighting_mean ORDER BY w LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the last February 2019 day when zone 3 plug demand averaged below zone 1 plug demand?",
+      "gold_query": "SELECT w FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z3_Plug(kW)' THEN reading END) zone3_mean,AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) zone1_mean FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z3_Plug(kW)','z1_Plug(kW)') AND ts>='2019-02-01 00:00:00.000' AND ts<'2019-03-01 00:00:00.000' INTERVAL(1d)) WHERE zone3_mean<zone1_mean ORDER BY w DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do floor-1 circuits rank by their largest increase in daily average demand from the preceding day?",
+      "gold_query": "SELECT entity_id,MAX(d) largest_daily_increase FROM (SELECT entity_id,w,DIFF(a) d FROM (SELECT entity_id,_wstart w,AVG(reading) a FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' PARTITION BY entity_id INTERVAL(1d)) PARTITION BY entity_id) GROUP BY entity_id ORDER BY largest_daily_increase DESC,entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_daily_increase",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the complete CU-BEMS floor-2 record, which zone 1 circuit had the more stable average demand, the lighting circuit or the plug load circuit, based on the mean absolute change between adjacent twelve-hour periods?",
+      "gold_query": "SELECT entity_id FROM (SELECT entity_id,AVG(ABS(block_change_kw)) AS mean_block_shift FROM (SELECT block_start,entity_id,DIFF(avg_kw) AS block_change_kw FROM (SELECT _wstart AS block_start,entity_id,AVG(reading) AS avg_kw FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor2.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') PARTITION BY entity_id INTERVAL(12h)) PARTITION BY entity_id) PARTITION BY entity_id) WHERE mean_block_shift=(SELECT MIN(mean_block_shift) FROM (SELECT entity_id,AVG(ABS(block_change_kw)) AS mean_block_shift FROM (SELECT block_start,entity_id,DIFF(avg_kw) AS block_change_kw FROM (SELECT _wstart AS block_start,entity_id,AVG(reading) AS avg_kw FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor2.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') PARTITION BY entity_id INTERVAL(12h)) PARTITION BY entity_id) PARTITION BY entity_id))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On which January 2019 days did the daily average-demand gap between zone 1 lighting and plug circuits reverse sign?",
+      "gold_query": "SELECT w,g,d FROM (SELECT w,g,DIFF(g) d FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z1_Light(kW)' THEN reading END)-AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) g FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' INTERVAL(1d))) WHERE g*(g-d)<0 ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2019, on which days did zone 2 AC1 and AC2 average demand move in opposite directions from the preceding day?",
+      "gold_query": "SELECT w,d1,d2 FROM (SELECT w,DIFF(a1) d1,DIFF(a2) d2 FROM (SELECT _wstart w,AVG(CASE WHEN entity_id='z2_AC1(kW)' THEN reading END) a1,AVG(CASE WHEN entity_id='z2_AC2(kW)' THEN reading END) a2 FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z2_AC1(kW)','z2_AC2(kW)') AND ts>='2019-07-01 00:00:00.000' AND ts<'2019-08-01 00:00:00.000' INTERVAL(1d))) WHERE d1*d2<0 ORDER BY w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which January 2019 hour had the highest ratio of zone 1 lighting to plug demand?",
+      "gold_query": "SELECT _wstart w,AVG(CASE WHEN entity_id='z1_Light(kW)' THEN reading END)/AVG(CASE WHEN entity_id='z1_Plug(kW)' THEN reading END) r FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' INTERVAL(1h) ORDER BY r DESC,w LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each distinct CU-BEMS floor-1 circuit series in January 2019, which days had average demand above 100 kilowatts?",
+      "gold_query": "SELECT entity_id,w FROM (SELECT TBNAME series_table,entity_id,_wstart w,AVG(reading) a FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' PARTITION BY TBNAME INTERVAL(1d)) WHERE a>100 ORDER BY series_table,w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each distinct CU-BEMS floor-1 circuit series in July 2019, which hours had a peak-to-trough demand spread above 50 kilowatts?",
+      "gold_query": "SELECT entity_id,w FROM (SELECT TBNAME series_table,entity_id,_wstart w,MAX(reading)-MIN(reading) s FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-07-01 00:00:00.000' AND ts<'2019-08-01 00:00:00.000' PARTITION BY TBNAME INTERVAL(1h)) WHERE s>50 ORDER BY series_table,w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each distinct CU-BEMS floor-1 circuit series in February 2019, which days had all 96 expected quarter-hour readings?",
+      "gold_query": "SELECT entity_id,w FROM (SELECT TBNAME series_table,entity_id,_wstart w,COUNT(*) n FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-02-01 00:00:00.000' AND ts<'2019-03-01 00:00:00.000' PARTITION BY TBNAME INTERVAL(1d)) WHERE n=96 ORDER BY series_table,w",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across floor-1 circuits on January 2, 2019, which circuit and time had the largest absolute 15-minute demand change?",
+      "gold_query": "SELECT entity_id,ts,d FROM (SELECT entity_id,ts,DIFF(reading) d FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-02 00:00:00.000' AND ts<'2019-01-03 00:00:00.000' PARTITION BY entity_id) ORDER BY ABS(d) DESC,entity_id,ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-054",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During January 2019, which floor-1 circuit first reached at least twice its own preceding recorded demand?",
+      "gold_query": "SELECT entity_id,ts FROM (SELECT entity_id,ts,reading,DIFF(reading) d FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' PARTITION BY entity_id) WHERE reading-d>0 AND reading>=2*(reading-d) ORDER BY ts,entity_id LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across all CU-BEMS floor-1 circuits on January 1, 2019, which circuit recorded the highest demand, when did it occur, and what was the reading?",
+      "gold_query": "SELECT entity_id,ts,reading FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-01-02 00:00:00.000' AND reading=(SELECT MAX(reading) FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-01-02 00:00:00.000')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each CU-BEMS floor-1 circuit on July 1, 2019, when did its demand peak, and what was the peak reading?",
+      "gold_query": "SELECT e.entity_id,e.peak_time AS ts,e.reading FROM (SELECT CAST(0 AS TIMESTAMP) AS join_ts,ts AS peak_time,entity_id,reading FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-07-01 00:00:00.000' AND ts<'2019-07-02 00:00:00.000') e JOIN (SELECT CAST(0 AS TIMESTAMP) AS join_ts,entity_id,MAX(reading) AS peak_reading FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-07-01 00:00:00.000' AND ts<'2019-07-02 00:00:00.000' GROUP BY entity_id) p ON e.join_ts=p.join_ts AND e.entity_id=p.entity_id WHERE e.reading=p.peak_reading",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the DFAB, SolAc, and UMAR NEST profiles in the second half of 2020, which seven profile-days had the largest percentage swing from opening to closing load?",
+      "gold_query": "SELECT window_start, entity_id FROM (SELECT window_start,entity_id,percent_change FROM (SELECT _wstart AS window_start,entity_id,FIRST(reading) AS opening_reading,100.0*(LAST(reading)-FIRST(reading))/ABS(FIRST(reading)) AS percent_change FROM energy_readings WHERE source_dataset='NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts>='2020-07-01 00:00:00' AND ts<'2021-01-01 00:00:00' PARTITION BY entity_id INTERVAL(1d)) WHERE opening_reading<>0 ORDER BY ABS(percent_change) DESC,entity_id,window_start LIMIT 7) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank every six-hour window in July 2018 across the CU-BEMS floor-1 zone 1 lighting, zone 1 plug, and zone 2 AC1 circuits by absolute opening-to-closing load change; break ties by signed change, circuit, then time.",
+      "gold_query": "SELECT window_start,entity_id,net_change,ABS(net_change) AS change_magnitude FROM (SELECT _wstart AS window_start,entity_id,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)','z2_AC1(kW)') AND ts>='2018-07-01 00:00:00' AND ts<'2018-08-01 00:00:00' PARTITION BY entity_id INTERVAL(6h)) ORDER BY change_magnitude DESC,net_change DESC,entity_id,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which circuit-period changes occupy ranks 6 through 11 when absolute changes in thirty-day average demand are compared across the CU-BEMS floor-1 zone 1 lighting, zone 1 plug, and zone 2 AC1 circuits?",
+      "gold_query": "SELECT window_start,entity_id,mean_change FROM (SELECT window_start,entity_id,DIFF(mean_reading) AS mean_change FROM (SELECT _wstart AS window_start,entity_id,AVG(reading) AS mean_reading FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)','z2_AC1(kW)') AND ts>='2018-07-01 00:00:00' AND ts<'2020-01-01 00:00:00' PARTITION BY entity_id INTERVAL(30d)) PARTITION BY entity_id) WHERE mean_change IS NOT NULL ORDER BY ABS(mean_change) DESC,entity_id,window_start LIMIT 6 OFFSET 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among the January 2007 days when the IHEPC household's aggregate active power reading finished higher than its opening level, which seven had the highest estimated electricity use?",
+      "gold_query": "SELECT window_start FROM (SELECT _wstart AS window_start,SUM(reading)*0.25 AS energy_kwh,LAST(reading)-FIRST(reading) AS net_power_change_kw FROM energy_readings WHERE source_dataset='IHEPC' AND entity_id='Global_active_power' AND ts>='2007-01-01 00:00:00' AND ts<'2007-02-01 00:00:00' INTERVAL(1d)) WHERE net_power_change_kw>0 ORDER BY energy_kwh DESC,window_start LIMIT 7",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How do floor-1 circuits rank by their largest increase in seven-day interval-energy equivalent?",
+      "gold_query": "SELECT entity_id,MAX(d) largest_energy_increase FROM (SELECT entity_id,w,DIFF(e) d FROM (SELECT entity_id,_wstart w,0.25*SUM(reading) e FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' PARTITION BY entity_id INTERVAL(7d)) PARTITION BY entity_id) GROUP BY entity_id ORDER BY largest_energy_increase DESC,entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_energy_increase",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between the CU-BEMS floor-2 zone 1 lighting and plug circuits, which circuit showed the more stable weekly load factor across the complete record, based on the smaller mean absolute change between adjacent weeks?",
+      "gold_query": "SELECT entity_id FROM (SELECT entity_id,AVG(ABS(load_factor_change)) AS typical_load_factor_change FROM (SELECT window_start,entity_id,DIFF(load_factor) AS load_factor_change FROM (SELECT _wstart AS window_start,entity_id,AVG(reading)/NULLIF(MAX(reading),0) AS load_factor FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor2.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') PARTITION BY entity_id INTERVAL(7d)) PARTITION BY entity_id) WHERE load_factor_change IS NOT NULL PARTITION BY entity_id) WHERE typical_load_factor_change=(SELECT MIN(typical_load_factor_change) FROM (SELECT entity_id,AVG(ABS(load_factor_change)) AS typical_load_factor_change FROM (SELECT window_start,entity_id,DIFF(load_factor) AS load_factor_change FROM (SELECT _wstart AS window_start,entity_id,AVG(reading)/NULLIF(MAX(reading),0) AS load_factor FROM energy_readings WHERE source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor2.parquet' AND entity_id IN ('z1_Light(kW)','z1_Plug(kW)') PARTITION BY entity_id INTERVAL(7d)) PARTITION BY entity_id) WHERE load_factor_change IS NOT NULL PARTITION BY entity_id))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which floor-1 circuit and January 2019 day had the largest change from the preceding day in within-day demand variability?",
+      "gold_query": "SELECT entity_id,w,d FROM (SELECT entity_id,w,DIFF(v) d FROM (SELECT entity_id,_wstart w,STDDEV(reading) v FROM energy_readings WHERE source_dataset='CU-BEMS' AND source_file='15min/Commercial/CU-BEMS/CUBEMS_15_minutes_floor1.parquet' AND ts>='2019-01-01 00:00:00.000' AND ts<'2019-02-01 00:00:00.000' PARTITION BY entity_id INTERVAL(1d)) PARTITION BY entity_id) ORDER BY ABS(d) DESC,entity_id,w LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "td_energybench-qa-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the DFAB, SolAc, and UMAR NEST profiles in the second half of 2020, which three seven-day periods had the strongest opening-to-closing rise, and which three had the strongest fall?",
+      "gold_query": "SELECT window_start, entity_id, extreme FROM (SELECT window_start,entity_id,net_change,'rise' AS extreme FROM (SELECT window_start,entity_id,net_change FROM (SELECT _wstart AS window_start,entity_id,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_dataset='NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts>='2020-07-01 00:00:00' AND ts<'2021-01-01 00:00:00' PARTITION BY entity_id INTERVAL(7d)) ORDER BY net_change DESC,entity_id,window_start LIMIT 3) UNION ALL SELECT window_start,entity_id,net_change,'fall' AS extreme FROM (SELECT window_start,entity_id,net_change FROM (SELECT _wstart AS window_start,entity_id,LAST(reading)-FIRST(reading) AS net_change FROM energy_readings WHERE source_dataset='NEST' AND entity_id IN ('DFAB','SolAc','UMAR') AND ts>='2020-07-01 00:00:00' AND ts<'2021-01-01 00:00:00' PARTITION BY entity_id INTERVAL(7d)) ORDER BY net_change ASC,entity_id,window_start LIMIT 3)) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "package": {
+    "id": "quest_okx_equities",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "QuestDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "QuestDB NASDAQ equity trade replay",
+      "description": "NASDAQ equity trades replayed by the official QuestDB trading-data demo; despite the retained final entry ID, this specific payload is not OKX digital-asset data.",
+      "engine": {
+        "name": "questdb",
+        "version": "9.4.0"
+      },
+      "query_language": "QuestDB SQL: The SQL dialect implemented by QuestDB for relational time-series tables, with QuestDB timestamp functions and SAMPLE BY available.",
+      "time": {
+        "current_time": "2025-03-28T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2025-03-24T08:00:00.077580Z",
+            "end": "2025-03-27T23:59:59.352550Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "nasdaq_trades",
+          "description": "Each row is one U.S. equity trade event observed on Nasdaq during the four-day March 2025 replay included in QuestDB's official trading-data demo.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "symbol",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Equity ticker symbol attached to the trade event.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AAPL",
+                    "description": "Apple Inc."
+                  },
+                  {
+                    "value": "AMZN",
+                    "description": "Amazon.com, Inc."
+                  },
+                  {
+                    "value": "BABA",
+                    "description": "Alibaba Group Holding Limited American depositary shares."
+                  },
+                  {
+                    "value": "GOOG",
+                    "description": "Alphabet Inc. Class C shares."
+                  },
+                  {
+                    "value": "META",
+                    "description": "Meta Platforms, Inc."
+                  },
+                  {
+                    "value": "MSFT",
+                    "description": "Microsoft Corporation."
+                  },
+                  {
+                    "value": "NFLX",
+                    "description": "Netflix, Inc."
+                  },
+                  {
+                    "value": "NVDA",
+                    "description": "NVIDIA Corporation."
+                  },
+                  {
+                    "value": "ORCL",
+                    "description": "Oracle Corporation."
+                  },
+                  {
+                    "value": "QSG",
+                    "description": "QuantaSing Group Limited American depositary shares under the ticker used during March 2025."
+                  },
+                  {
+                    "value": "TSLA",
+                    "description": "Tesla, Inc."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "side",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Buy-or-sell side classification supplied for the trade event; the source does not further define whether this is aggressor side.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "buy",
+                    "description": "The source classifies the event as a buy trade."
+                  },
+                  {
+                    "value": "sell",
+                    "description": "The source classifies the event as a sell trade."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "price",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Execution price recorded for one share in the trade event.",
+              "unit": "USD per share",
+              "nullable": true,
+              "value_semantics": "A positive U.S.-dollar price per share; continuous prices are not enumerated."
+            },
+            {
+              "name": "amount",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Trade size recorded for the event; QuestDB's source queries sum this field to compute traded share volume.",
+              "unit": "shares",
+              "nullable": true,
+              "value_semantics": "A positive number of shares in the event; sum(amount) is share volume, while count() is the number of trade rows."
+            },
+            {
+              "name": "timestamp",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC timestamp of the trade event with microsecond precision; this is the table's designated timestamp.",
+              "nullable": true
+            }
+          ],
+          "time_index": {
+            "column": "timestamp"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "timestamp"
+            ],
+            "description": "QuestDB physically partitions the table by UTC calendar day using the designated trade timestamp."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "QuestDB trading-data demo tradesNasdaq.csv",
+      "uri": "https://github.com/questdb/questdb-trading-data-demo/blob/main/notebooks/tradesNasdaq.csv",
+      "version": "3acb9c909fc849015e5563d132b9c4f3c84c89df",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "SEC company ticker and exchange data",
+      "uri": "https://www.sec.gov/files/company_tickers_exchange.json",
+      "version": "2026-08-19 retrieval",
+      "license": "U.S. government public domain"
+    }
+  ],
+  "runner": {
+    "type": "questdb_http",
+    "config": {
+      "base_url": "http://127.0.0.1:19130",
+      "endpoint": "/exec"
+    }
+  }
+}

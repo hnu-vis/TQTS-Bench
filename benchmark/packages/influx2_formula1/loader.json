@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_formula1",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Amazon Timestream/timestream_formula1",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/f1db-csv.zip",
+        "role": "build input / complete F1DB v2026.11.0 CSV release",
+        "bytes": 4469990,
+        "sha256": "d5461cd30c573890810d61c9a6c4a88a814d4d9e09a9da890fc9513f15a50e9f"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "image_digest": "sha256:05ea1901ea421acf031b74e65b737fc911500e7f61189380596f84da18963fd1",
+    "org": "tsbench",
+    "bucket": "influx2_formula1",
+    "retention": "1752000h",
+    "shard_group_duration": "876000h",
+    "write_batch_lines": 5000,
+    "container": "influxdb2-local",
+    "host_port": 28086
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb2/docker-compose.yml",
+      "container": "influxdb2-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb2-local",
+      "command": ["influx", "ping"],
+      "retries": 10,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "transform",
+        "--package", "influx2_formula1", "--output-dir",
+        "benchmark/packages/influx2_formula1/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "reset-bucket",
+        "--package", "influx2_formula1"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "load",
+        "--package", "influx2_formula1", "--output-dir",
+        "benchmark/packages/influx2_formula1/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "verify",
+        "--package", "influx2_formula1", "--output-dir",
+        "benchmark/packages/influx2_formula1/data/line_protocol"
+      ]
+    }
+  ]
+}

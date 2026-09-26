@@ -1,0 +1,3157 @@
+{
+  "database_id": "iotdb_gas_dynamic",
+  "qa": [
+    {
+      "id": "iotdb_gas_dynamic-qa-001",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How far into the ethylene-carbon monoxide experiment did the first TGS2602 sensor reach its highest raw response, and what did the second TGS2602 sensor read at that moment?",
+      "gold_query": "SELECT max_by(Time, sensor_01), max_by(sensor_02, sensor_01) FROM root.iotdb_gas_dynamic.experiment.ethylene_co;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_by(time, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_by(time, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "max_by(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_by(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "From 3 minutes 19.5 seconds through 3 minutes 20.5 seconds after the ethylene-carbon monoxide run began, including both endpoints, what ethylene set point and first TGS2602 sensor response were recorded?",
+      "gold_query": "SELECT ethylene_concentration_ppm, sensor_01 FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 199500 AND Time <= 200500;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-003",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "At what times did the ethylene set point most recently change during the ethylene-carbon monoxide experiment, and what were its two latest settings?",
+      "gold_query": "SELECT change_points(ethylene_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.ethylene_co ORDER BY Time DESC LIMIT 2;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From the 11-hour mark onward, when did each gas-mixture experiment record its final complete sensor-array observation, and what did that observation contain?",
+      "gold_query": "SELECT last_value(*), MAX_TIME(*) FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 39600000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "max_time(source_time_ms)",
+            "max_time(sample_ordinal)",
+            "max_time(ethylene_concentration_ppm)",
+            "max_time(co_concentration_ppm)",
+            "max_time(sensor_02)",
+            "max_time(sensor_03)",
+            "max_time(sensor_04)",
+            "max_time(sensor_05)",
+            "max_time(sensor_06)",
+            "max_time(sensor_07)",
+            "max_time(sensor_08)",
+            "max_time(sensor_09)",
+            "max_time(sensor_10)",
+            "max_time(sensor_11)",
+            "max_time(sensor_12)",
+            "max_time(sensor_13)",
+            "max_time(sensor_14)",
+            "max_time(sensor_15)",
+            "max_time(sensor_16)"
+          ],
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "device"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "last_value(source_time_ms)": "last_value(source_time_ms)",
+              "last_value(sample_ordinal)": "last_value(sample_ordinal)",
+              "last_value(ethylene_concentration_ppm)": "last_value(ethylene_concentration_ppm)",
+              "last_value(co_concentration_ppm)": "last_value(co_concentration_ppm)",
+              "last_value(sensor_10)": "last_value(sensor_10)",
+              "last_value(sensor_11)": "last_value(sensor_11)",
+              "last_value(sensor_12)": "last_value(sensor_12)",
+              "last_value(sensor_01)": "last_value(sensor_01)",
+              "last_value(sensor_13)": "last_value(sensor_13)",
+              "last_value(sensor_02)": "last_value(sensor_02)",
+              "last_value(sensor_14)": "last_value(sensor_14)",
+              "last_value(sensor_03)": "last_value(sensor_03)",
+              "last_value(sensor_15)": "last_value(sensor_15)",
+              "last_value(sensor_04)": "last_value(sensor_04)",
+              "last_value(sensor_16)": "last_value(sensor_16)",
+              "last_value(sensor_05)": "last_value(sensor_05)",
+              "last_value(sensor_06)": "last_value(sensor_06)",
+              "last_value(sensor_07)": "last_value(sensor_07)",
+              "last_value(sensor_08)": "last_value(sensor_08)",
+              "last_value(sensor_09)": "last_value(sensor_09)",
+              "max_time(sensor_01)": "max_time(sensor_01)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "During the first 20 milliseconds of the ethylene-carbon monoxide run, which complete observations needed a positive timestamp tie-breaking adjustment?",
+      "gold_query": "SELECT * FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE sample_ordinal > 0 AND Time >= 0 AND Time < 20;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms": "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal": "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each sensor channel in the ethylene-carbon monoxide run, what were its lowest and highest raw responses?",
+      "gold_query": "SELECT min_value(sensor_*), max_value(sensor_*) FROM root.iotdb_gas_dynamic.experiment.ethylene_co;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "min_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What did the first TGS2610 sensor report in the ethylene-methane experiment from 3 minutes 20 seconds after the run began up to, but not including, 3 minutes 20.1 seconds?",
+      "gold_query": "SELECT sensor_05 FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE Time >= 200000 AND Time < 200100;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What complete sensor-array observations were recorded in the ethylene-carbon monoxide run from 3 minutes 19.990 seconds through 3 minutes 20.020 seconds after it began, including both endpoints?",
+      "gold_query": "SELECT * FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 199990 AND Time <= 200020;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms": "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal": "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Within the ethylene-carbon monoxide run from 3 minutes 19.990 seconds through 3 minutes 20.100 seconds, how much did the first TGS2602 sensor's raw response change from one included observation to the next, treating a missing reading as a row rather than skipping it?",
+      "gold_query": "SELECT DIFF(sensor_01, 'ignoreNull'='false') AS sensor_response_change FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 199990 AND Time <= 200100;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During each of the first three one-hour intervals of the ethylene-carbon monoxide run, what was the first raw response recorded by the first TGS2602 sensor?",
+      "gold_query": "SELECT first_value(sensor_01) AS first_sensor_response FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,10800000),1h);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "On a complete millisecond-by-millisecond timeline from 3 minutes 19.990 seconds through 3 minutes 20.020 seconds of the ethylene-carbon monoxide run, what was the first TGS2602 sensor's response, carrying its last observed value forward through milliseconds with no sample?",
+      "gold_query": "SELECT first_value(sensor_01) AS first_sensor_response FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([199990,200021),1ms) FILL(PREVIOUS);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For every first TGS2602 observation in the ethylene-carbon monoxide run from 3 minutes 19.990 seconds through 3 minutes 20.030 seconds, what did the same sensor in the ethylene-methane run report at exactly the same relative time, if anything?",
+      "gold_query": "SELECT ethylene_co.sensor_01, ethylene_methane.sensor_01 FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 199990 AND Time <= 200030 AND ethylene_co.sensor_01 IS NOT NULL;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01",
+              "root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_01"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the ethylene-carbon monoxide and ethylene-methane runs from 3 minutes 19.990 seconds through 3 minutes 20.030 seconds, what did the second TGS2602 sensor report at every relative time present in either experiment?",
+      "gold_query": "SELECT ethylene_co.sensor_02, ethylene_methane.sensor_02 FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 199990 AND Time <= 200030;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02",
+              "root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_02": "root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_02"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On a complete millisecond-by-millisecond timeline from 3 minutes 19.990 seconds through 3 minutes 20.020 seconds, how did the first TGS2602 sensor in the ethylene-carbon monoxide run compare with the second TGS2602 sensor in the ethylene-methane run, using the first reading in each millisecond and carrying the prior value forward through a gap?",
+      "gold_query": "SELECT first_value(ethylene_co.sensor_01) AS co_sensor_response, first_value(ethylene_methane.sensor_02) AS methane_sensor_response FROM root.iotdb_gas_dynamic.experiment GROUP BY ([199990,200021),1ms) FILL(PREVIOUS);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "co_sensor_response": "co_sensor_response",
+              "methane_sensor_response": "methane_sensor_response"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 6 to 7 hours after each run began, what were the first TGS2602 sensor's mean raw response and the resistance implied by that mean in each gas-mixture experiment?",
+      "gold_query": "SELECT AVG(sensor_01), 40000.0 / AVG(sensor_01) FROM root.iotdb_gas_dynamic.experiment.ethylene_co, root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE time >= 21600000 AND time < 25200000 ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "device"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "avg(sensor_01)": "avg(sensor_01)",
+              "40000.0 / avg(sensor_01)": "40000.0 / avg(sensor_01)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each experiment, by how much did the standard deviation of the fourth TGS2620 sensor's raw response change from one half-hour block to the next over the first 11 hours 30 minutes?",
+      "gold_query": "SELECT difference(STDDEV(sensor_16)) FROM root.iotdb_gas_dynamic.experiment.* WHERE time >= 0 AND time < 41400000 GROUP BY ([0,41400000),1800000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": [
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "device"
+              ],
+              "value_columns": {
+                "difference(stddev(sensor_16))": "{field}"
+              },
+              "fields": {
+                "root.iotdb_gas_dynamic.experiment.ethylene_co": "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16))",
+                "root.iotdb_gas_dynamic.experiment.ethylene_methane": "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_16))"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "reject"
+            },
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "_field"
+              ],
+              "value_columns": {
+                "_value": "{field}"
+              },
+              "fields": {
+                "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_16))": "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_16))",
+                "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16))": "difference(stddev(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16))"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "preserve"
+            }
+          ],
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For the ethylene–carbon-monoxide experiment, by how much did the standard deviation of the first TGS2602 sensor's raw response change from the first 15-minute block to the second and from the second block to the third?",
+      "gold_query": "SELECT difference(STDDEV(sensor_01)) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE time >= 0 AND time < 2700000 GROUP BY ([0,2700000),900000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first two minutes after hour 1, how did the ten-second mean ratio between the first two TGS2602 responses change from block to block in the ethylene–carbon-monoxide experiment?",
+      "gold_query": "SELECT DIFF(AVG(sensor_01) / AVG(sensor_02)) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE time >= 3600000 AND time < 3720000 GROUP BY ([3600000,3720000), 10000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the 5 minutes beginning 2 hours after each run started, by how much did the mean ethylene concentration change from one 30-second block to the next in each experiment?",
+      "gold_query": "SELECT difference(AVG(ethylene_concentration_ppm)) FROM root.iotdb_gas_dynamic.experiment.* WHERE time >= 7200000 AND time < 7500000 GROUP BY ([7200000,7500000),30000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": [
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "device"
+              ],
+              "value_columns": {
+                "difference(avg(ethylene_concentration_ppm))": "{field}"
+              },
+              "fields": {
+                "root.iotdb_gas_dynamic.experiment.ethylene_co": "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm))",
+                "root.iotdb_gas_dynamic.experiment.ethylene_methane": "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm))"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "reject"
+            },
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "_field"
+              ],
+              "value_columns": {
+                "_value": "{field}"
+              },
+              "fields": {
+                "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm))": "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm))",
+                "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm))": "difference(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm))"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "preserve"
+            }
+          ],
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "During the first minute of the ethylene–carbon-monoxide experiment, what was the per-second rate of change in the first TGS2600 channel at each sample?",
+      "gold_query": "SELECT source_time_ms+sample_ordinal AS elapsed_ms,derivative(sensor_03)*1000 AS rate_per_second FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time>=0 AND Time<60000",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-021",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across both experiments during the 10 minutes beginning 60 minutes after the runs started, which three 2-minute blocks had the largest difference between the mean responses of the second and first TGS2610 sensors, calculated as the second sensor's mean minus the first sensor's mean?",
+      "gold_query": "SELECT first_value(source_time_ms + sample_ordinal) AS block_start_ms FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 3600000 AND Time < 4200000 GROUP BY ([3600000,4200000),120000ms) HAVING count(sensor_05)>0 ORDER BY avg(sensor_06)-avg(sensor_05) DESC LIMIT 3 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the 30 minutes beginning 120 minutes after the ethylene–methane run started, what was the standard deviation of the methane concentration in each consecutive 5-minute block?",
+      "gold_query": "SELECT stddev(co_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE Time >= 7200000 AND Time < 9000000 GROUP BY ([7200000,9000000),300000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did five-minute average ethylene and second-gas set points evolve together from minute 180 through minute 200 of the ethylene–carbon-monoxide run?",
+      "gold_query": "SELECT avg(ethylene_concentration_ppm),avg(co_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 10800000 AND Time < 12000000 GROUP BY ([10800000,12000000),300000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "avg(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "avg(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "avg(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "avg(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across both experiments during the 10 minutes beginning 210 minutes after the runs started, which experiment and relative time had the largest sample-to-sample decrease in the first TGS2610 sensor's response divided by the second sensor's response?",
+      "gold_query": "SELECT source_time_ms + sample_ordinal AS elapsed_time_ms FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 12600000 AND Time < 13200000 ORDER BY difference(sensor_05/sensor_06) LIMIT 1 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How many observations are available for every recorded channel during the first minute of the ethylene–carbon-monoxide experiment?",
+      "gold_query": "SELECT count(*) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 0 AND Time < 60000",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the complete ethylene–carbon-monoxide experiment, what was the percentage change in the third TGS2602 channel from the start to the end of each hour?",
+      "gold_query": "SELECT (last_value(sensor_09) - first_value(sensor_09)) / first_value(sensor_09) * 100 AS hourly_response_change FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 0 AND Time < 42087551 GROUP BY ([0,42087551),1h)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did the first TGS2602 channel reach its three highest readings in the ethylene–carbon-monoxide experiment, expressed in thousands of raw-response units?",
+      "gold_query": "SELECT TOP_K(sensor_01 / 1000, 'k'='3') FROM root.iotdb_gas_dynamic.experiment.ethylene_co",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the complete ethylene–methane experiment, which three samples had the largest one-sample drops in the first TGS2610 channel?",
+      "gold_query": "SELECT BOTTOM_K(DIFF(sensor_05), 'k'='3') FROM root.iotdb_gas_dynamic.experiment.ethylene_methane",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-029",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Within the first second of the ethylene–carbon-monoxide experiment, what complete records required a timestamp tie-breaking shift, and what percentage of one millisecond was that shift?",
+      "gold_query": "SELECT *, sample_ordinal * 100 AS shift_pct_of_ms FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 0 AND Time < 1000 AND sample_ordinal > 0",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms": "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal": "root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm": "root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08",
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09": "root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09",
+              "shift_pct_of_ms": "shift_pct_of_ms"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-030",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At each minute boundary during the first ten minutes of the ethylene–carbon-monoxide experiment, how much had the first TGS2600 channel moved from that minute’s beginning to its end?",
+      "gold_query": "SELECT last_value(sensor_03) - first_value(sensor_03) AS minute_change FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 0 AND Time < 600000 GROUP BY ([0,600000),1m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-031",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between hours four and six, when did ethylene concentration reach its minimum in each experiment within every twenty-minute block, and what was their average concentration difference?",
+      "gold_query": "SELECT min_time(ethylene_co.ethylene_concentration_ppm), min_time(ethylene_methane.ethylene_concentration_ppm), avg(ethylene_co.ethylene_concentration_ppm) - avg(ethylene_methane.ethylene_concentration_ppm) AS mean_gap FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 14400000 AND Time < 21600000 GROUP BY ([14400000,21600000),20m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "min_time(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "min_time(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)": "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)",
+              "mean_gap": "mean_gap"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first hour, what was the maximum value of each recorded measurement in each experiment within every 20-minute block?",
+      "gold_query": "SELECT max_value(*) FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 0 AND Time < 3600000 GROUP BY ([0,3600000),20m) ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_value(source_time_ms)": "max_value(source_time_ms)",
+              "max_value(sample_ordinal)": "max_value(sample_ordinal)",
+              "max_value(ethylene_concentration_ppm)": "max_value(ethylene_concentration_ppm)",
+              "max_value(co_concentration_ppm)": "max_value(co_concentration_ppm)",
+              "max_value(sensor_10)": "max_value(sensor_10)",
+              "max_value(sensor_11)": "max_value(sensor_11)",
+              "max_value(sensor_12)": "max_value(sensor_12)",
+              "max_value(sensor_01)": "max_value(sensor_01)",
+              "max_value(sensor_13)": "max_value(sensor_13)",
+              "max_value(sensor_02)": "max_value(sensor_02)",
+              "max_value(sensor_14)": "max_value(sensor_14)",
+              "max_value(sensor_03)": "max_value(sensor_03)",
+              "max_value(sensor_15)": "max_value(sensor_15)",
+              "max_value(sensor_04)": "max_value(sensor_04)",
+              "max_value(sensor_16)": "max_value(sensor_16)",
+              "max_value(sensor_05)": "max_value(sensor_05)",
+              "max_value(sensor_06)": "max_value(sensor_06)",
+              "max_value(sensor_07)": "max_value(sensor_07)",
+              "max_value(sensor_08)": "max_value(sensor_08)",
+              "max_value(sensor_09)": "max_value(sensor_09)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-033",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From 3 to 5 hours after the runs began, considering relative times at which both experiments recorded the first TGS2602 sensor, when was the ethylene–carbon-monoxide response minus the ethylene–methane response greatest in each 20-minute block, and how much greater was that maximum gap than the block's opening gap?",
+      "gold_query": "SELECT max_by(ethylene_co.source_time_ms + ethylene_co.sample_ordinal, ethylene_co.sensor_01 - ethylene_methane.sensor_01), max_value(ethylene_co.sensor_01 - ethylene_methane.sensor_01) - first_value(ethylene_co.sensor_01 - ethylene_methane.sensor_01) AS gap_rise FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 10800000 AND Time < 18000000 GROUP BY ([10800000,18000000),20m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_by(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms + root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01 - root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_01)": "max_by(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms + root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal, root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01 - root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_01)",
+              "gap_rise": "gap_rise"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During hour eleven of the ethylene–carbon-monoxide experiment, when did every available numeric channel peak in each fifteen-minute block, how did it change from block start to block end, and how complete was its coverage?",
+      "gold_query": "SELECT count(*), max_time(*), first_value(*), last_value(*) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 36000000 AND Time < 39600000 GROUP BY ([36000000,39600000),15m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "count(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sample_ordinal)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.ethylene_concentration_ppm)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.co_concentration_ppm)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_11)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_12)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_03)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_15)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_04)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_16)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_08)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-035",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across both complete experiment runs, what was the mean ethylene concentration in each experiment within every consecutive 30-minute block?",
+      "gold_query": "SELECT avg(ethylene_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.* GROUP BY ([0,42087551),1800000ms) ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the complete ethylene–methane experiment, when did the methane concentration reach its high and low points within each 45-minute block?",
+      "gold_query": "SELECT max_time(co_concentration_ppm), min_time(co_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE Time >= 0 AND Time < 41790191 GROUP BY ([0,41790191),45m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)",
+              "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across hourly blocks of the complete ethylene–carbon-monoxide experiment, compare the peak raw responses of the first TGS2602 and first TGS2610 channels.",
+      "gold_query": "SELECT max_value(sensor_01), max_value(sensor_05) FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,43200000),3600000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within each elapsed hour of the complete ethylene–carbon-monoxide experiment, did the first TGS2620 channel close above or below its opening response, and which source-time reading closed the block?",
+      "gold_query": "SELECT first_value(sensor_07), last_value(sensor_07), last_value(source_time_ms) FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,43200000),3600000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the complete ethylene–methane experiment, what were the methane set point and unadjusted elapsed source time of the final observation in each consecutive half-hour block?",
+      "gold_query": "SELECT last_value(co_concentration_ppm), last_value(source_time_ms) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane GROUP BY ([0,43200000),1800000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)",
+              "last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms)": "last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the eleventh hour of the ethylene–carbon-monoxide experiment, when were the three largest upward steps in the fourth TGS2602 sensor's response, measured as a percentage of the level reached?",
+      "gold_query": "SELECT source_time_ms+sample_ordinal AS elapsed_ms FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time>=35999990 AND Time<39600000 ORDER BY CASE WHEN Time>=36000000 THEN DIFF(sensor_10)/sensor_10*100 ELSE 0 END DESC NULLS LAST LIMIT 3",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "elapsed_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From the fourth through sixth elapsed hours of the ethylene–methane experiment, which gas set point changed more in absolute terms from the start to the end of the interval?",
+      "gold_query": "SELECT abs(last_value(co_concentration_ppm)-first_value(co_concentration_ppm)), abs(last_value(ethylene_concentration_ppm)-first_value(ethylene_concentration_ppm)) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE time >= 14400000 AND time < 21600000;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "abs(last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm) - first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm))": "abs(last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm) - first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm))",
+              "abs(last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm) - first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm))": "abs(last_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm) - first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm))"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the fourth elapsed hour of the ethylene–methane experiment, which gas set point spanned the wider range in each 15-minute block, and when were their block highs and lows reached?",
+      "gold_query": "SELECT max_value(co_concentration_ppm)-min_value(co_concentration_ppm), max_time(co_concentration_ppm), min_time(co_concentration_ppm), max_value(ethylene_concentration_ppm)-min_value(ethylene_concentration_ppm), max_time(ethylene_concentration_ppm), min_time(ethylene_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE time >= 10800000 AND time < 14400000 GROUP BY ([10800000,14400000),900000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)",
+              "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)": "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.co_concentration_ppm)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)",
+              "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)": "min_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.ethylene_concentration_ppm)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-043",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the third elapsed hour of the ethylene–carbon-monoxide experiment, what was the mean raw response across the four TGS2602 sensors and across the four TGS2610 sensors in each 15-minute block?",
+      "gold_query": "SELECT (avg(sensor_01)+avg(sensor_02)+avg(sensor_09)+avg(sensor_10))/4, (avg(sensor_05)+avg(sensor_06)+avg(sensor_13)+avg(sensor_14))/4 FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE time >= 7200000 AND time < 10800000 GROUP BY ([7200000,10800000),900000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)) / 4": "(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_02) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_10)) / 4",
+              "(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)) / 4": "(avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_05) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_06) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13) + avg(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_14)) / 4"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the 10 minutes beginning 1 hour after the runs started, considering relative times with readings in both experiments, when were the two largest sample-to-sample increases in the signed percentage gap between the first TGS2602 responses, defined as the ethylene–carbon-monoxide response minus the ethylene–methane response and expressed as a percentage of their mean?",
+      "gold_query": "SELECT ethylene_co.source_time_ms + ethylene_co.sample_ordinal AS elapsed_time_ms FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 3600000 AND Time < 4200000 AND ethylene_co.sensor_01 IS NOT NULL AND ethylene_methane.sensor_01 IS NOT NULL ORDER BY DIFF((ethylene_co.sensor_01-ethylene_methane.sensor_01)/((ethylene_co.sensor_01+ethylene_methane.sensor_01)/2)*100) DESC NULLS LAST LIMIT 2",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-045",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Which experiment runs are currently listed under the gas-sensor experiment collection?",
+      "gold_query": "SHOW CHILD NODES root.iotdb_gas_dynamic.experiment",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-046",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Which experiment runs have a recorded companion-gas concentration series, and what data type is it stored as?",
+      "gold_query": "SHOW TIMESERIES root.iotdb_gas_dynamic.experiment.*.co_concentration_ppm",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across half-hour blocks of the complete ethylene–carbon-monoxide experiment, which of the first and third TGS2602 sensors peaked later, by how many seconds, and how did that lead or lag vary?",
+      "gold_query": "SELECT max_time(sensor_01), max_time(sensor_09), (max_time(sensor_01)-max_time(sensor_09))/1000 FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,43200000),1800000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)",
+              "(max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01) - max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)) / 1000": "(max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_01) - max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_09)) / 1000"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-048",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For each experiment, at which elapsed times from 599 seconds up to, but not including, 600 seconds did it report a positive ethylene concentration?",
+      "gold_query": "SELECT source_time_ms + sample_ordinal AS elapsed_time_ms FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 599000 AND Time < 600000 AND ethylene_concentration_ppm > 0 ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-049",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "From 1 minute after each run started up to, but not including, the 5-minute mark, what fraction of the combined mean gas concentration was contributed by the non-ethylene gas in each experiment?",
+      "gold_query": "SELECT avg(co_concentration_ppm)/(avg(co_concentration_ppm)+avg(ethylene_concentration_ppm)) FROM root.iotdb_gas_dynamic.experiment.* WHERE Time >= 60000 AND Time < 300000 ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were the two latest sample-to-sample response changes of the first TGS2620 channel during elapsed minutes 5–15 of the ethylene–carbon-monoxide experiment, and at which elapsed source times did they occur?",
+      "gold_query": "SELECT source_time_ms,DIFF(sensor_07) FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 300000 AND Time < 900000 ORDER BY TIME DESC LIMIT 2 OFFSET 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms": "root.iotdb_gas_dynamic.experiment.ethylene_co.source_time_ms",
+              "diff(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)": "diff(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-051",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across both complete experiments, what were the lowest and highest raw responses of the second TGS2620 sensor within each consecutive one-hour block?",
+      "gold_query": "SELECT max_value(sensor_08),min_value(sensor_08) FROM root.iotdb_gas_dynamic.experiment.* GROUP BY ([0,42087551),3600000ms) ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_value(sensor_08)": "max_value(sensor_08)",
+              "min_value(sensor_08)": "min_value(sensor_08)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each experiment from 1 minute after the run started up to, but not including, the 9-minute mark, by how much did the ratio of the standard deviation to the mean ethylene concentration change from one 1-minute block to the next?",
+      "gold_query": "SELECT difference(stddev(ethylene_co.ethylene_concentration_ppm)/avg(ethylene_co.ethylene_concentration_ppm)) AS ethylene_co_cv_change, difference(stddev(ethylene_methane.ethylene_concentration_ppm)/avg(ethylene_methane.ethylene_concentration_ppm)) AS ethylene_methane_cv_change FROM root.iotdb_gas_dynamic.experiment WHERE Time >= 0 AND Time < 540000 GROUP BY ([0,540000),60000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": [
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "device"
+              ],
+              "value_columns": {
+                "difference(stddev(ethylene_concentration_ppm) / avg(ethylene_concentration_ppm))": "{field}"
+              },
+              "fields": {
+                "root.iotdb_gas_dynamic.experiment.ethylene_co": "ethylene_co_cv_change",
+                "root.iotdb_gas_dynamic.experiment.ethylene_methane": "ethylene_methane_cv_change"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "reject"
+            },
+            {
+              "type": "tabular",
+              "row_keys": [
+                "time"
+              ],
+              "field_columns": [
+                "_field"
+              ],
+              "value_columns": {
+                "_value": "{field}"
+              },
+              "fields": {
+                "ethylene_co_cv_change": "ethylene_co_cv_change",
+                "ethylene_methane_cv_change": "ethylene_methane_cv_change"
+              },
+              "missing_fields": "preserve",
+              "unknown_fields": "preserve"
+            }
+          ],
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-053",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Is the third TGS2610 sensor response available in both experiment runs, and what encoding does it use?",
+      "gold_query": "SHOW TIMESERIES root.iotdb_gas_dynamic.experiment.*.sensor_13",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-054",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "What measurements, including the fields that preserve source timing, are currently available for the ethylene–methane experiment, and how are they stored?",
+      "gold_query": "SHOW TIMESERIES root.iotdb_gas_dynamic.experiment.ethylene_methane.*",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within each one-minute interval over the first 30 minutes of the ethylene–carbon-monoxide experiment, which sample-to-sample changes in the first TGS2600 sensor's raw response and their times are retained when the summary preserves the interval's first, last, minimum, and maximum changes?",
+      "gold_query": "SELECT M4(difference(sensor_03), 'timeInterval'='60000', 'displayWindowBegin'='0', 'displayWindowEnd'='1800000') FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE time >= 0 AND time < 1800000;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the 30-minute mean response of the first TGS2602 sensor change from the preceding window throughout the ethylene–carbon-monoxide experiment?",
+      "gold_query": "SELECT DIFF(avg(sensor_01)) FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,42087551),1800000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each complete experiment, when did the opening response of the first TGS2620 sensor make its two largest declines between successive half-hour blocks?",
+      "gold_query": "SELECT BOTTOM_K(difference(first_value(sensor_07)), 'k'='2') FROM root.iotdb_gas_dynamic.experiment.* GROUP BY ([0,42087551), 1800000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "bottom_k(difference(first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_07)), \"k\"=\"2\")": "bottom_k(difference(first_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.sensor_07)), \"k\"=\"2\")",
+              "bottom_k(difference(first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)), \"k\"=\"2\")": "bottom_k(difference(first_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_07)), \"k\"=\"2\")"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 1 to 3 hours after the ethylene–carbon-monoxide run began, what was the percentage change in the first TGS2602 sensor's inferred resistance from the first to the last recorded value within each 15-minute interval?",
+      "gold_query": "SELECT (last_value(40000 / sensor_01) - first_value(40000 / sensor_01)) / first_value(40000 / sensor_01) * 100 AS resistance_change_pct FROM root.iotdb_gas_dynamic.experiment.ethylene_co WHERE Time >= 3600000 AND Time < 10800000 GROUP BY ([3600000,10800000),15m)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between elapsed minutes 50 and 110 of the ethylene–methane experiment, when both first and second TGS2610 responses exceeded 100, what was the ratio of their mean inferred resistances in each 10-minute interval under the dataset's Figaro convention?",
+      "gold_query": "SELECT avg(40000.0 / sensor_05) / avg(40000.0 / sensor_06) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane WHERE time >= 3000000 AND time < 6600000 AND sensor_05 > 100 AND sensor_06 > 100 GROUP BY ([3000000,6600000), 600000ms);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-060",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When within each 90-minute window did the third TGS2600 sensor bottom out in each complete experiment, and how much had it recovered by the window close?",
+      "gold_query": "SELECT FLOOR(min_value(source_time_ms+sample_ordinal)/5400000)*5400000 AS window_start_ms,min_by(source_time_ms+sample_ordinal,sensor_11) AS minimum_time_ms,last_value(sensor_11)-min_value(sensor_11) AS recovery FROM root.iotdb_gas_dynamic.experiment.* GROUP BY ([0,42087551),90m) ALIGN BY DEVICE",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          },
+          "exclude": [
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "window_start_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "minimum_time_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start_ms",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "minimum_time_ms": "minimum_time_ms",
+              "recovery": "recovery"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-061",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "During the first two hours of each experiment, by how much did the first TGS2602 sensor's response change from the opening to the close?",
+      "gold_query": "SELECT abs(last_value(sensor_01)-first_value(sensor_01)) FROM root.iotdb_gas_dynamic.experiment.* WHERE time >= 0 AND time < 7200000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between the sixth and eighth elapsed hours of each experiment, how far below its interval peak did the companion-gas concentration finish?",
+      "gold_query": "SELECT max_value(co_concentration_ppm)-last_value(co_concentration_ppm) FROM root.iotdb_gas_dynamic.experiment.* WHERE time >= 21600000 AND time < 28800000 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within each one-hour window of the complete ethylene–carbon-monoxide experiment, when did the third TGS2610 sensor peak, and how far had it fallen by the window close?",
+      "gold_query": "SELECT max_time(sensor_13),max_value(sensor_13)-last_value(sensor_13) FROM root.iotdb_gas_dynamic.experiment.ethylene_co GROUP BY ([0,42087551),3600000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13) - last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13) - last_value(root.iotdb_gas_dynamic.experiment.ethylene_co.sensor_13)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_gas_dynamic-qa-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the complete ethylene–methane experiment, how much source time did each 90-minute interval cover, and when did its largest duplicate-time adjustment occur?",
+      "gold_query": "SELECT max_value(source_time_ms)-min_value(source_time_ms),max_value(sample_ordinal),max_time(sample_ordinal) FROM root.iotdb_gas_dynamic.experiment.ethylene_methane GROUP BY ([0,41790191),5400000ms)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms) - min_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.source_time_ms)",
+              "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.sample_ordinal)": "max_value(root.iotdb_gas_dynamic.experiment.ethylene_methane.sample_ordinal)",
+              "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.sample_ordinal)": "max_time(root.iotdb_gas_dynamic.experiment.ethylene_methane.sample_ordinal)"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_everest",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_everest",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/LoRaWAN_DISN_transmission_meta_data.csv",
+        "role": "build input",
+        "bytes": 2983695165,
+        "sha256": "6b11b77819290fafe00fbb07329d4ac485804a7e1fa80f7e353ead5e8a44bac4"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "TimescaleDB",
+    "version": "TimescaleDB 2.27.0 on PostgreSQL 18.4",
+    "database": "tsbench_timescale_everest",
+    "container": "timescaledb-local"
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/timescaledb/docker-compose.yml",
+      "container": "timescaledb-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "timescaledb-local",
+      "command": ["pg_isready", "-U", "postgres", "-d", "postgres"],
+      "retries": 12,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_timescaledb.py", "load", "--package", "timescale_everest"]
+    }
+  ]
+}

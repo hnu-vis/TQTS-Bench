@@ -1,0 +1,2717 @@
+{
+  "database_id": "iotdb_pvdaq",
+  "qa": [
+    {
+      "id": "iotdb_pvdaq-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full history of plane-of-array irradiance observations for PVDAQ system 10, how many records were stored, and how many contain a usable irradiance measurement?",
+      "gold_query": "SELECT count(source_time_ms) AS stored_record_count, count(value) AS usable_irradiance_count FROM root.iotdb_pvdaq.system_10.metric_421;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "stored_record_count": "stored_record_count",
+              "usable_irradiance_count": "usable_irradiance_count"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across inverter 4's AC-power history at PVDAQ system 1199, how many observations were stored, and what was the combined timestamp-adjustment offset applied while loading them?",
+      "gold_query": "SELECT count(sample_ordinal) AS stored_observation_count, sum(sample_ordinal) AS total_timestamp_adjustment_ms FROM root.iotdb_pvdaq.system_1199.metric_2731;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "stored_observation_count": "stored_observation_count",
+              "total_timestamp_adjustment_ms": "total_timestamp_adjustment_ms"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the highest inverter temperature recorded for inverter 1 at PVDAQ system 1199?",
+      "gold_query": "SELECT max_value(value) AS highest_inverter_temperature FROM root.iotdb_pvdaq.system_1199.metric_2720;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Create an hourly AC-power timeline for inverter 1 at PVDAQ system 1200 from noon to 6:00 p.m. on November 30, 2013, using the first reading in each hour and carrying the previous value forward when an hour has no reading.",
+      "gold_query": "SELECT first_value(value) AS first_ac_power FROM root.iotdb_pvdaq.system_1200.metric_2757 WHERE Time >= 1385812800000 AND Time < 1385834400000 GROUP BY ([1385812800000, 1385834400000), 1h) FILL (PREVIOUS);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What is the latest stored inverter-temperature record for inverter 1 at PVDAQ system 1199?",
+      "gold_query": "SELECT * FROM root.iotdb_pvdaq.system_1199.metric_2720 ORDER BY Time DESC LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "root.iotdb_pvdaq.system_1199.metric_2720.source_time_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_pvdaq.system_1199.metric_2720.source_time_ms": "root.iotdb_pvdaq.system_1199.metric_2720.source_time_ms",
+              "root.iotdb_pvdaq.system_1199.metric_2720.value": "root.iotdb_pvdaq.system_1199.metric_2720.value",
+              "root.iotdb_pvdaq.system_1199.metric_2720.sample_ordinal": "root.iotdb_pvdaq.system_1199.metric_2720.sample_ordinal"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-006",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "At PVDAQ system 1200, when did each AC-frequency monitoring session begin and end, and what was its average frequency, if a gap of more than four hours starts a new session?",
+      "gold_query": "SELECT __endTime, avg(value) AS mean_frequency FROM root.iotdb_pvdaq.system_1200.metric_4199 GROUP BY SESSION(4h);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "__endtime": "__endtime",
+              "mean_frequency": "mean_frequency"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which plane-of-array irradiance observations were recorded for PVDAQ system 1200 between 4:45 and 8:15 p.m. on October 3, 2010, and when did each originate in the source data?",
+      "gold_query": "SELECT value, source_time_ms FROM root.iotdb_pvdaq.system_1200.metric_2753 WHERE Time >= 1286124300000 AND Time < 1286136900000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "root.iotdb_pvdaq.system_1200.metric_2753.source_time_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_pvdaq.system_1200.metric_2753.value": "root.iotdb_pvdaq.system_1200.metric_2753.value",
+              "root.iotdb_pvdaq.system_1200.metric_2753.source_time_ms": "root.iotdb_pvdaq.system_1200.metric_2753.source_time_ms"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "How did the six inverters at PVDAQ system 1200 compare in average AC power by hour from noon to 6:00 p.m. on November 30, 2013?",
+      "gold_query": "SELECT avg(value) AS mean_ac_power FROM root.iotdb_pvdaq.system_1200.metric_2757, root.iotdb_pvdaq.system_1200.metric_2762, root.iotdb_pvdaq.system_1200.metric_2767, root.iotdb_pvdaq.system_1200.metric_2772, root.iotdb_pvdaq.system_1200.metric_2777, root.iotdb_pvdaq.system_1200.metric_2782 WHERE Time >= 1385812800000 AND Time < 1385834400000 GROUP BY ([1385812800000, 1385834400000), 1h) ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "How did the highest recorded inverter temperatures compare between inverters 1 and 2 at PVDAQ system 1199?",
+      "gold_query": "SELECT max_value(metric_2720.value) AS inverter_1_max_temperature, max_value(metric_2725.value) AS inverter_2_max_temperature FROM root.iotdb_pvdaq.system_1199;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "inverter_1_max_temperature": "inverter_1_max_temperature",
+              "inverter_2_max_temperature": "inverter_2_max_temperature"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show me every stored AC-power record for inverter 1 at PVDAQ system 1200 from noon to 6:00 p.m. on November 30, 2013, provided that it contains an actual power measurement.",
+      "gold_query": "SELECT * FROM root.iotdb_pvdaq.system_1200.metric_2757 WHERE value IS NOT NULL AND Time >= 1385812800000 AND Time < 1385834400000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "root.iotdb_pvdaq.system_1200.metric_2757.source_time_ms": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_pvdaq.system_1200.metric_2757.source_time_ms": "root.iotdb_pvdaq.system_1200.metric_2757.source_time_ms",
+              "root.iotdb_pvdaq.system_1200.metric_2757.value": "root.iotdb_pvdaq.system_1200.metric_2757.value",
+              "root.iotdb_pvdaq.system_1200.metric_2757.sample_ordinal": "root.iotdb_pvdaq.system_1200.metric_2757.sample_ordinal"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For inverter 4 at PVDAQ system 1199, how does the AC-power reading of exactly 5,474.1765 W look when rounded to the nearest watt?",
+      "gold_query": "SELECT round(value, 0) AS rounded_ac_power FROM root.iotdb_pvdaq.system_1199.metric_2731 WHERE value = 5474.1765;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From noon to 6:00 p.m. on November 30, 2013, how did inverter 1's AC power at PVDAQ system 1200 change from one stored reading to the next?",
+      "gold_query": "SELECT difference(value) AS ac_power_change FROM root.iotdb_pvdaq.system_1200.metric_2757 WHERE Time >= 1385812800000 AND Time < 1385834400000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Among the three AC-power readings recorded for inverter 1 at PVDAQ system 1200 between 12:55 and 2:00 p.m. on November 30, 2013, which two were the lowest?",
+      "gold_query": "SELECT bottom_k(value, \"k\"=\"2\") AS two_lowest_readings FROM root.iotdb_pvdaq.system_1200.metric_2757 WHERE Time >= 1385816100000 AND Time < 1385820000000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For PVDAQ system 1200's plane-of-array irradiance observations from 4:00 to 9:00 p.m. on October 3, 2010, when did the first observation in each hour originate in the source data?",
+      "gold_query": "SELECT first_value(source_time_ms) AS first_source_timestamp FROM root.iotdb_pvdaq.system_1200.metric_2753 WHERE Time >= 1286121600000 AND Time < 1286139600000 GROUP BY ([1286121600000, 1286139600000), 1h);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_source_timestamp": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the first AC-frequency reading in each six-hour period at PVDAQ system 1200 on November 30, 2013?",
+      "gold_query": "SELECT first_value(value) AS first_frequency FROM root.iotdb_pvdaq.system_1200.metric_4199 WHERE Time >= 1385769600000 AND Time < 1385856000000 GROUP BY ([1385769600000, 1385856000000), 6h);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What DC-voltage readings were recorded for inverter 1 at PVDAQ system 1199 from 1:45 to 10:00 p.m. on May 26, 2010?",
+      "gold_query": "SELECT value FROM root.iotdb_pvdaq.system_1199.metric_2718 WHERE Time >= 1274881529000 AND Time < 1274911217000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "When did inverter 4's minimum AC power first appear in the stored history at PVDAQ system 1199, and which original source time accompanies it?",
+      "gold_query": "SELECT min_by(Time, value) AS lowest_power_storage_time, min_by(source_time_ms, value) AS lowest_power_source_time FROM root.iotdb_pvdaq.system_1199.metric_2731;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "lowest_power_storage_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "lowest_power_source_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lowest_power_storage_time": "lowest_power_storage_time",
+              "lowest_power_source_time": "lowest_power_source_time"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Build aligned hourly AC-power timelines for inverters 1 and 2 at PVDAQ system 1200 from noon to 6:00 p.m. on November 30, 2013, using the first reading in each hour and carrying the previous value forward across an empty hour.",
+      "gold_query": "SELECT first_value(metric_2757.value) AS inverter_1_first_power, first_value(metric_2762.value) AS inverter_2_first_power FROM root.iotdb_pvdaq.system_1200 WHERE Time >= 1385812800000 AND Time < 1385834400000 GROUP BY ([1385812800000, 1385834400000), 1h) FILL (PREVIOUS);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "inverter_1_first_power": "inverter_1_first_power",
+              "inverter_2_first_power": "inverter_2_first_power"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many AC-power readings were recorded for each of the six inverters at PVDAQ system 1200?",
+      "gold_query": "SELECT count(value) AS reading_count FROM root.iotdb_pvdaq.system_1200.metric_2757, root.iotdb_pvdaq.system_1200.metric_2762, root.iotdb_pvdaq.system_1200.metric_2767, root.iotdb_pvdaq.system_1200.metric_2772, root.iotdb_pvdaq.system_1200.metric_2777, root.iotdb_pvdaq.system_1200.metric_2782 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which of the six inverters at PVDAQ system 1200 have at least 92,200 recorded AC-power readings?",
+      "gold_query": "SELECT count(value)*0+1 AS _carrier FROM root.iotdb_pvdaq.system_1200.metric_2757, root.iotdb_pvdaq.system_1200.metric_2762, root.iotdb_pvdaq.system_1200.metric_2767, root.iotdb_pvdaq.system_1200.metric_2772, root.iotdb_pvdaq.system_1200.metric_2777, root.iotdb_pvdaq.system_1200.metric_2782 HAVING count(value) >= 92200 ALIGN BY DEVICE;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_carrier",
+            "time"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For every hour when inverter 2 reported AC power from noon to 6:00 p.m. on November 30, 2013, what were the two inverters' hourly average powers, leaving inverter 1 unavailable when it had no reading?",
+      "gold_query": "SELECT avg(metric_2757.value) AS inverter_1_mean_power, avg(metric_2762.value) AS inverter_2_mean_power FROM root.iotdb_pvdaq.system_1200 WHERE Time >= 1385812800000 AND Time < 1385834400000 GROUP BY ([1385812800000, 1385834400000), 1h) HAVING count(metric_2762.value) > 0;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "inverter_1_mean_power": "inverter_1_mean_power",
+              "inverter_2_mean_power": "inverter_2_mean_power"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "During which hours from noon to 6:00 p.m. on November 30, 2013 was inverter 1's average AC power within 200 W of inverter 2's at PVDAQ system 1200, and what was inverter 1's average?",
+      "gold_query": "SELECT avg(metric_2757.value) AS inverter_1_mean_power FROM root.iotdb_pvdaq.system_1200 WHERE Time >= 1385812800000 AND Time < 1385834400000 GROUP BY ([1385812800000, 1385834400000), 1h) HAVING abs(avg(metric_2757.value) - avg(metric_2762.value)) <= 200;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "On June 15, 2017, how did total AC output change from one report to the next at Hunt Valley and the BWI Hilton array during the six hours from noon?",
+      "gold_query": "SELECT DIFF(system_1199.metric_2714.value), DIFF(system_1200.metric_2751.value) FROM root.iotdb_pvdaq WHERE time >= 1497528000000 AND time < 1497549600000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "diff(root.iotdb_pvdaq.system_1199.metric_2714.value)": "diff(root.iotdb_pvdaq.system_1199.metric_2714.value)",
+              "diff(root.iotdb_pvdaq.system_1200.metric_2751.value)": "diff(root.iotdb_pvdaq.system_1200.metric_2751.value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During July 2017, when were Hunt Valley’s total AC and DC outputs both above 40 kilowatts?",
+      "gold_query": "SELECT metric_2714.value, metric_2715.value FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1498867200000 AND Time < 1501545600000 AND metric_2714.value > 40000 AND metric_2715.value > 40000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "root.iotdb_pvdaq.system_1199.metric_2714.value": "root.iotdb_pvdaq.system_1199.metric_2714.value",
+              "root.iotdb_pvdaq.system_1199.metric_2715.value": "root.iotdb_pvdaq.system_1199.metric_2715.value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did the NREL CIS array’s average AC output evolve in 180-day periods over its complete record?",
+      "gold_query": "SELECT avg(value) FROM root.iotdb_pvdaq.system_10.metric_423 GROUP BY ([956503500000,1677653940012),15552000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across Hunt Valley’s complete total-AC record, by how many watts did output change from the opening to the closing observation of each ninety-day block?",
+      "gold_query": "SELECT last_value(value) - first_value(value) AS block_change FROM root.iotdb_pvdaq.system_1199.metric_2714 WHERE Time >= 1274886016000 AND Time < 1533341450014 GROUP BY ([1274886016000,1533341450014),90d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did AC power at the NREL CIS array make its steepest report-to-report drop over the complete record?",
+      "gold_query": "SELECT difference(value) FROM root.iotdb_pvdaq.system_10.metric_423 ORDER BY difference(value) LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among PVDAQ metric streams with observations on or after March 1, 2023, which stream has the most recent original source timestamp, and at what observation time does that record occur? If streams tie, choose the first stream alphabetically.",
+      "gold_query": "SELECT max_by(Time,source_time_ms) AS observation_time FROM root.iotdb_pvdaq.*.* WHERE Time >= 1677628800000 ORDER BY max_value(source_time_ms) DESC, DEVICE ASC LIMIT 1 ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "max_time(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During July 2017, what was the average mismatch between Hunt Valley’s first inverter’s reported DC power and the electrical power implied by its voltage and current?",
+      "gold_query": "SELECT avg(metric_2717.value - metric_2718.value * metric_2719.value) AS mean_dc_power_mismatch FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1498867200000 AND Time < 1501545600000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day of July 2017, what was the first one-observation change in Hunt Valley’s total AC output?",
+      "gold_query": "SELECT first_value(DIFF(value)) FROM root.iotdb_pvdaq.system_1199.metric_2714 WHERE Time >= 1498867200000 AND Time < 1501545600000 GROUP BY ([1498867200000,1501545600000),1d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the NREL CIS inverter temperature rise most sharply from one reading to the next during August 2020?",
+      "gold_query": "SELECT difference(value) FROM root.iotdb_pvdaq.system_10.metric_432 WHERE Time >= 1596240000000 AND Time < 1598918400000 ORDER BY difference(value) DESC LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did inverter temperature at the NREL CIS array cool at the fastest per-second rate during March 2022?",
+      "gold_query": "SELECT derivative(value) FROM root.iotdb_pvdaq.system_10.metric_432 WHERE Time >= 1646092800000 AND Time < 1648771200000 ORDER BY derivative(value) LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the complete early BWI Hilton archive, how did the ratio of inverter 1's to inverter 6's seven-day mean AC output change week to week?",
+      "gold_query": "SELECT DIFF(AVG(system_1200.metric_2757.value) / AVG(system_1200.metric_2782.value)) FROM root.iotdb_pvdaq GROUP BY ([1286064000000,1385942400000), 604800000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each consecutive 60-day period across the complete records of the first two NREL CIS module sensors, what was sensor 1’s mean temperature minus sensor 2’s mean temperature?",
+      "gold_query": "SELECT avg(metric_429.value)-avg(metric_430.value) FROM root.iotdb_pvdaq.system_10 GROUP BY ([967454880000,1677653940012),5184000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each consecutive 180-day period across the complete records of Hunt Valley inverters 1 and 2, what was the standard deviation of inverter 1’s AC output divided by that of inverter 2?",
+      "gold_query": "SELECT stddev(metric_2716.value)/stddev(metric_2721.value) FROM root.iotdb_pvdaq.system_1199 GROUP BY ([1274882416000,1595782835028),15552000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each consecutive 365-day block across NREL CIS-1’s complete AC-output record, what were the first and last sample-to-sample changes recorded within the block?",
+      "gold_query": "SELECT first_value(DIFF(value)), last_value(DIFF(value)) FROM root.iotdb_pvdaq.system_10.metric_423 WHERE Time >= 956503500000 AND Time < 1677653940011 GROUP BY ([956503500000,1677653940011),365d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(diff(root.iotdb_pvdaq.system_10.metric_423.value))": "first_value(diff(root.iotdb_pvdaq.system_10.metric_423.value))",
+              "last_value(diff(root.iotdb_pvdaq.system_10.metric_423.value))": "last_value(diff(root.iotdb_pvdaq.system_10.metric_423.value))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day in July 2019, by how many watts did BWI Hilton’s daily mean apparent-power estimate change from the preceding day, where apparent power is metered AC output divided by power factor and only readings with a power factor above 0.2 are included?",
+      "gold_query": "SELECT difference(avg(metric_4197.value / metric_4198.value)) AS daily_apparent_power_change FROM root.iotdb_pvdaq.system_1200 WHERE Time >= 1561852800000 AND Time < 1564617600000 AND metric_4198.value > 0.2 GROUP BY ([1561852800000,1564617600000),1d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day from June through August 2018, what was Hunt Valley inverter 1’s mean AC power minus inverter 2’s mean AC power?",
+      "gold_query": "SELECT avg(metric_2716.value)-avg(metric_2721.value) FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1527811200000 AND Time < 1535760000000 GROUP BY ([1527811200000,1535760000000),86400000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During July 2019, when did BWI Hilton’s metered AC output undergo its three largest absolute one-observation shifts?",
+      "gold_query": "SELECT source_time_ms+sample_ordinal AS event_time FROM root.iotdb_pvdaq.system_1200.metric_4197 WHERE Time>=1561939200000 AND Time<1564617600000 ORDER BY ABS(DIFF(value)) DESC NULLS LAST LIMIT 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "event_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which Hunt Valley inverter-temperature stream and 14-day period from June through September 2019 had the largest increase from its opening reading to its closing reading, and what were those two temperatures?",
+      "gold_query": "SELECT first_value(value),last_value(value) FROM root.iotdb_pvdaq.system_1199.metric_2720,root.iotdb_pvdaq.system_1199.metric_2725,root.iotdb_pvdaq.system_1199.metric_2730,root.iotdb_pvdaq.system_1199.metric_2735,root.iotdb_pvdaq.system_1199.metric_2740,root.iotdb_pvdaq.system_1199.metric_2745,root.iotdb_pvdaq.system_1199.metric_2750 WHERE Time >= 1559347200000 AND Time < 1569888000000 GROUP BY ([1559347200000,1569888000000),1209600000ms) HAVING count(value)>0 ORDER BY last_value(value)-first_value(value) DESC LIMIT 1 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(value)": "first_value(value)",
+              "last_value(value)": "last_value(value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-041",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At each seven-day boundary in July 2017, what were the first AC-output readings from Hunt Valley’s first and second inverters?",
+      "gold_query": "SELECT first_value(metric_2716.value), first_value(metric_2721.value) FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1498867200000 AND Time < 1501545600000 GROUP BY ([1498867200000,1501545600000),7d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(root.iotdb_pvdaq.system_1199.metric_2716.value)": "first_value(root.iotdb_pvdaq.system_1199.metric_2716.value)",
+              "first_value(root.iotdb_pvdaq.system_1199.metric_2721.value)": "first_value(root.iotdb_pvdaq.system_1199.metric_2721.value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-042",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At each three-day boundary in July 2022, what were the closing ambient and module-temperature readings at NREL CIS-1?",
+      "gold_query": "SELECT last_value(metric_428.value), last_value(metric_429.value) FROM root.iotdb_pvdaq.system_10 WHERE Time >= 1656633600000 AND Time < 1659312000000 GROUP BY ([1656633600000,1659312000000),3d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "last_value(root.iotdb_pvdaq.system_10.metric_428.value)": "last_value(root.iotdb_pvdaq.system_10.metric_428.value)",
+              "last_value(root.iotdb_pvdaq.system_10.metric_429.value)": "last_value(root.iotdb_pvdaq.system_10.metric_429.value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which consecutive 30-day periods in BWI Hilton’s complete AC-frequency record tied for the largest ratio of their closing reading to their opening reading, and what was that ratio?",
+      "gold_query": "SELECT last_value(value)/first_value(value) FROM root.iotdb_pvdaq.system_1200.metric_4199 GROUP BY ([1385764560000,1595797200154),2592000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within each 180-day block of BWI Hilton’s complete metered-AC record, when was the steepest one-observation output drop, and what was its signed magnitude?",
+      "gold_query": "SELECT min_time(DIFF(value)), min_value(DIFF(value)) FROM root.iotdb_pvdaq.system_1200.metric_4197 WHERE Time >= 1385764560000 AND Time < 1595797200103 GROUP BY ([1385764560000,1595797200103),180d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "min_time(diff(root.iotdb_pvdaq.system_1200.metric_4197.value))": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "min_time(diff(root.iotdb_pvdaq.system_1200.metric_4197.value))": "min_time(diff(root.iotdb_pvdaq.system_1200.metric_4197.value))",
+              "min_value(diff(root.iotdb_pvdaq.system_1200.metric_4197.value))": "min_value(diff(root.iotdb_pvdaq.system_1200.metric_4197.value))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day in January 2022, by how much did the NREL CIS array’s ratio of mean AC power to mean DC power change from the preceding day?",
+      "gold_query": "SELECT difference(AVG(system_10.metric_423.value) / AVG(system_10.metric_422.value)) FROM root.iotdb_pvdaq WHERE time >= 1640908800000 AND time < 1643673600000 GROUP BY ([1640908800000,1643673600000), 86400000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each hour in June 2017, by how much did the mean squared temperature difference between Hunt Valley inverters 1 and 7 change from the preceding hour?",
+      "gold_query": "SELECT DIFF(AVG((system_1199.metric_2720.value - system_1199.metric_2750.value) * (system_1199.metric_2720.value - system_1199.metric_2750.value)), 'ignoreNull'='false') FROM root.iotdb_pvdaq WHERE time >= 1496271600000 AND time < 1498867200000 GROUP BY ([1496271600000,1498867200000), 3600000ms) HAVING count(system_1199.metric_2720.source_time_ms)>=0 OFFSET 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each six-hour period in June 2012, by how many degrees Celsius did BWI Hilton’s mean module-temperature-minus-ambient-temperature gap, based on Fahrenheit readings, change from the preceding period, considering only module temperatures from −40 to 100 °C and ambient temperatures from −40 to 60 °C?",
+      "gold_query": "SELECT DIFF(AVG(system_1200.metric_2755.value) - AVG(system_1200.metric_2754.value)) * 5.0 / 9.0 FROM root.iotdb_pvdaq WHERE time >= 1338508800000 AND time < 1341100800000 AND system_1200.metric_2755.value >= -40 AND system_1200.metric_2755.value <= 212 AND system_1200.metric_2754.value >= -40 AND system_1200.metric_2754.value <= 140 GROUP BY ([1338508800000,1341100800000), 21600000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day during the first week of July 2017, by how much did the daily mean of each numeric value recorded in Hunt Valley’s first-inverter AC record change from the preceding day?",
+      "gold_query": "SELECT difference(avg(*)) FROM root.iotdb_pvdaq.system_1199.metric_2716 WHERE Time >= 1498780800000 AND Time < 1499472000000 GROUP BY ([1498780800000,1499472000000),1d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.source_time_ms))": "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.source_time_ms))",
+              "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.value))": "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.value))",
+              "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.sample_ordinal))": "difference(avg(root.iotdb_pvdaq.system_1199.metric_2716.sample_ordinal))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which two combinations of NREL CIS module-temperature sensor and consecutive 30-day period in 2021 had the lowest temperature standard deviation, and what was the standard deviation for each?",
+      "gold_query": "SELECT stddev(value) FROM root.iotdb_pvdaq.system_10.metric_429,root.iotdb_pvdaq.system_10.metric_430,root.iotdb_pvdaq.system_10.metric_431 WHERE Time >= 1609459200000 AND Time < 1640995200000 GROUP BY ([1609459200000,1640995200000),2592000000ms) ORDER BY stddev(value) ASC NULLS LAST, DEVICE ASC, TIME ASC LIMIT 2 ALIGN BY DEVICE;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within each seven-day block of July 2017, when and at what level did AC output peak for Hunt Valley’s first two inverters?",
+      "gold_query": "SELECT max_time(metric_2716.value), max_value(metric_2716.value), max_time(metric_2721.value), max_value(metric_2721.value) FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1498867200000 AND Time < 1501545600000 GROUP BY ([1498867200000,1501545600000),7d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "max_time(root.iotdb_pvdaq.system_1199.metric_2716.value)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_time(root.iotdb_pvdaq.system_1199.metric_2721.value)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "max_time(root.iotdb_pvdaq.system_1199.metric_2716.value)": "max_time(root.iotdb_pvdaq.system_1199.metric_2716.value)",
+              "max_value(root.iotdb_pvdaq.system_1199.metric_2716.value)": "max_value(root.iotdb_pvdaq.system_1199.metric_2716.value)",
+              "max_time(root.iotdb_pvdaq.system_1199.metric_2721.value)": "max_time(root.iotdb_pvdaq.system_1199.metric_2721.value)",
+              "max_value(root.iotdb_pvdaq.system_1199.metric_2721.value)": "max_value(root.iotdb_pvdaq.system_1199.metric_2721.value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did daily DC-to-AC conversion efficiency compare between the NREL CIS and Hunt Valley arrays throughout June 2017?",
+      "gold_query": "SELECT AVG(system_10.metric_423.value) / AVG(system_10.metric_422.value), AVG(system_1199.metric_2714.value) / AVG(system_1199.metric_2715.value) FROM root.iotdb_pvdaq WHERE time >= 1496275200000 AND time < 1498867200000 GROUP BY ([1496275200000,1498867200000), 86400000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "avg(root.iotdb_pvdaq.system_10.metric_423.value) / avg(root.iotdb_pvdaq.system_10.metric_422.value)": "avg(root.iotdb_pvdaq.system_10.metric_423.value) / avg(root.iotdb_pvdaq.system_10.metric_422.value)",
+              "avg(root.iotdb_pvdaq.system_1199.metric_2714.value) / avg(root.iotdb_pvdaq.system_1199.metric_2715.value)": "avg(root.iotdb_pvdaq.system_1199.metric_2714.value) / avg(root.iotdb_pvdaq.system_1199.metric_2715.value)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of July 2017, when did the difference between Hunt Valley’s total DC and AC output undergo its two largest absolute one-observation shifts?",
+      "gold_query": "SELECT metric_2714.source_time_ms+metric_2714.sample_ordinal AS event_time FROM root.iotdb_pvdaq.system_1199 WHERE Time>=1498867200000 AND Time<1499472000000 ORDER BY ABS(DIFF(metric_2715.value-metric_2714.value)) DESC NULLS LAST LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "time"
+          ]
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "event_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each numeric value recorded in the AC records of Hunt Valley’s first and second inverters, when were the two largest absolute sample-to-sample changes during the first week of July 2017, and what were their magnitudes?",
+      "gold_query": "SELECT TOP_K(ABS(DIFF(*)), 'k'='2') FROM root.iotdb_pvdaq.system_1199.metric_2716, root.iotdb_pvdaq.system_1199.metric_2721 WHERE Time >= 1498867200000 AND Time < 1499472000000 ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "top_k(abs(diff(source_time_ms)), \"k\"=\"2\")": "top_k(abs(diff(source_time_ms)), \"k\"=\"2\")",
+              "top_k(abs(diff(value)), \"k\"=\"2\")": "top_k(abs(diff(value)), \"k\"=\"2\")",
+              "top_k(abs(diff(sample_ordinal)), \"k\"=\"2\")": "top_k(abs(diff(sample_ordinal)), \"k\"=\"2\")"
+            },
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-054",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During February 2017, what were the opening and closing ratios of AC output to 7-kilowatt nameplate capacity for Hunt Valley’s first two inverters?",
+      "gold_query": "SELECT first_value(value)/7000,last_value(value)/7000 FROM root.iotdb_pvdaq.system_1199.metric_2716,root.iotdb_pvdaq.system_1199.metric_2721 WHERE Time >= 1485907200000 AND Time < 1488326400000 ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(value) / 7000": "first_value(value) / 7000",
+              "last_value(value) / 7000": "last_value(value) / 7000"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During July 2017, when and at what level did every numeric channel stored for Hunt Valley’s first and second inverter AC records peak?",
+      "gold_query": "SELECT max_by(Time,source_time_ms) AS source_time_ms_peak_time,max_by(Time,value) AS value_peak_time,max_by(Time,sample_ordinal) AS sample_ordinal_peak_time,max_value(source_time_ms) AS source_time_ms_peak_value,max_value(value) AS value_peak_value,max_value(sample_ordinal) AS sample_ordinal_peak_value FROM root.iotdb_pvdaq.system_1199.metric_2716,root.iotdb_pvdaq.system_1199.metric_2721 WHERE Time>=1498867200000 AND Time<1501545600000 ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "source_time_ms_peak_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "value_peak_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "sample_ordinal_peak_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "source_time_ms_peak_value": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "source_time_ms_peak_time": "source_time_ms_peak_time",
+              "value_peak_time": "value_peak_time",
+              "sample_ordinal_peak_time": "sample_ordinal_peak_time",
+              "source_time_ms_peak_value": "source_time_ms_peak_value",
+              "value_peak_value": "value_peak_value",
+              "sample_ordinal_peak_value": "sample_ordinal_peak_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across consecutive seven-day blocks in Hunt Valley’s complete inverter archive, by how many watts did each block’s maximum inverter-1-minus-inverter-2 AC-output gap change from the preceding block?",
+      "gold_query": "SELECT DIFF(MAX_VALUE(system_1199.metric_2716.value - system_1199.metric_2721.value)) FROM root.iotdb_pvdaq GROUP BY ([1274832000000,1595808000000), 604800000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day in BWI Hilton’s complete power-quality archive, by how much did the day’s minimum power factor and maximum AC frequency change from their respective values on the preceding day?",
+      "gold_query": "SELECT DIFF(MIN_VALUE(system_1200.metric_4198.value)), DIFF(MAX_VALUE(system_1200.metric_4199.value)) FROM root.iotdb_pvdaq GROUP BY ([1385683200000,1595808000000), 86400000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "diff(min_value(root.iotdb_pvdaq.system_1200.metric_4198.value))": "diff(min_value(root.iotdb_pvdaq.system_1200.metric_4198.value))",
+              "diff(max_value(root.iotdb_pvdaq.system_1200.metric_4199.value))": "diff(max_value(root.iotdb_pvdaq.system_1200.metric_4199.value))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across consecutive 30-day periods in the NREL CIS archive, by how many degrees Celsius did each period’s maximum sensor-1-minus-sensor-2 module-temperature gap change from the preceding period?",
+      "gold_query": "SELECT DIFF(MAX_VALUE(system_10.metric_429.value - system_10.metric_430.value), 'ignoreNull'='false') FROM root.iotdb_pvdaq GROUP BY ([967334400000,1677715200000), 2592000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each consecutive 365-day block across the complete stored record for Hunt Valley’s first-inverter AC output, what was the minimum sample-to-sample change in each recorded numeric value?",
+      "gold_query": "SELECT min_value(DIFF(*)) FROM root.iotdb_pvdaq.system_1199.metric_2716 WHERE Time >= 1274882416000 AND Time < 1595782835001 GROUP BY ([1274882416000,1595782835001),365d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.source_time_ms))": "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.source_time_ms))",
+              "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.value))": "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.value))",
+              "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.sample_ordinal))": "min_value(diff(root.iotdb_pvdaq.system_1199.metric_2716.sample_ordinal))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across consecutive 30-day periods in the common archive span of Hunt Valley and BWI Hilton, by how much did the maximum AC-output-to-nameplate-capacity ratio for inverter 1 at each site change from the preceding period?",
+      "gold_query": "SELECT DIFF(MAX_VALUE(system_1199.metric_2716.value) / 7000, 'ignoreNull'='false'), DIFF(MAX_VALUE(system_1200.metric_2757.value) / 8000, 'ignoreNull'='false') FROM root.iotdb_pvdaq GROUP BY ([1286064000000,1385942400000), 2592000000ms);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "diff(max_value(root.iotdb_pvdaq.system_1199.metric_2716.value) / 7000, \"ignorenull\"=\"false\")": "diff(max_value(root.iotdb_pvdaq.system_1199.metric_2716.value) / 7000, \"ignorenull\"=\"false\")",
+              "diff(max_value(root.iotdb_pvdaq.system_1200.metric_2757.value) / 8000, \"ignorenull\"=\"false\")": "diff(max_value(root.iotdb_pvdaq.system_1200.metric_2757.value) / 8000, \"ignorenull\"=\"false\")"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Within each seven-day block of July 2017, considering only observations where Hunt Valley’s total DC and AC outputs both exceeded 100 W, when was the largest absolute sample-to-sample change in the signed percentage gap calculated as 100 times DC-minus-AC output divided by their mean, and what was its magnitude?",
+      "gold_query": "SELECT max_by(metric_2714.source_time_ms + metric_2714.sample_ordinal,ABS(DIFF((metric_2715.value - metric_2714.value) / ((metric_2715.value + metric_2714.value) / 2) * 100))), max_value(ABS(DIFF((metric_2715.value - metric_2714.value) / ((metric_2715.value + metric_2714.value) / 2) * 100))) FROM root.iotdb_pvdaq.system_1199 WHERE Time >= 1498867200000 AND Time < 1501545600000 AND metric_2714.value > 100 AND metric_2715.value > 100 GROUP BY ([1498867200000,1501545600000),7d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "max_by(root.iotdb_pvdaq.system_1199.metric_2714.source_time_ms + root.iotdb_pvdaq.system_1199.metric_2714.sample_ordinal, abs(diff((root.iotdb_pvdaq.system_1199.metric_2715.value - root.iotdb_pvdaq.system_1199.metric_2714.value) / (root.iotdb_pvdaq.system_1199.metric_2715.value + root.iotdb_pvdaq.system_1199.metric_2714.value) / 2 * 100)))": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "max_by(root.iotdb_pvdaq.system_1199.metric_2714.source_time_ms + root.iotdb_pvdaq.system_1199.metric_2714.sample_ordinal, abs(diff((root.iotdb_pvdaq.system_1199.metric_2715.value - root.iotdb_pvdaq.system_1199.metric_2714.value) / (root.iotdb_pvdaq.system_1199.metric_2715.value + root.iotdb_pvdaq.system_1199.metric_2714.value) / 2 * 100)))": "max_by(root.iotdb_pvdaq.system_1199.metric_2714.source_time_ms + root.iotdb_pvdaq.system_1199.metric_2714.sample_ordinal, abs(diff((root.iotdb_pvdaq.system_1199.metric_2715.value - root.iotdb_pvdaq.system_1199.metric_2714.value) / (root.iotdb_pvdaq.system_1199.metric_2715.value + root.iotdb_pvdaq.system_1199.metric_2714.value) / 2 * 100)))",
+              "max_value(abs(diff((root.iotdb_pvdaq.system_1199.metric_2715.value - root.iotdb_pvdaq.system_1199.metric_2714.value) / (root.iotdb_pvdaq.system_1199.metric_2715.value + root.iotdb_pvdaq.system_1199.metric_2714.value) / 2 * 100)))": "max_value(abs(diff((root.iotdb_pvdaq.system_1199.metric_2715.value - root.iotdb_pvdaq.system_1199.metric_2714.value) / (root.iotdb_pvdaq.system_1199.metric_2715.value + root.iotdb_pvdaq.system_1199.metric_2714.value) / 2 * 100)))"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each seven-day block of July 2017, what were the opening, closing, and maximum values of each numeric measurement recorded in Hunt Valley’s first- and second-inverter AC records?",
+      "gold_query": "SELECT first_value(*), last_value(*), max_value(*) FROM root.iotdb_pvdaq.system_1199.metric_2716, root.iotdb_pvdaq.system_1199.metric_2721 WHERE Time >= 1498867200000 AND Time < 1501545600000 GROUP BY ([1498867200000,1501545600000),7d) ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_value(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "last_value(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_value(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(source_time_ms)": "first_value(source_time_ms)",
+              "first_value(value)": "first_value(value)",
+              "first_value(sample_ordinal)": "first_value(sample_ordinal)",
+              "last_value(source_time_ms)": "last_value(source_time_ms)",
+              "last_value(value)": "last_value(value)",
+              "last_value(sample_ordinal)": "last_value(sample_ordinal)",
+              "max_value(source_time_ms)": "max_value(source_time_ms)",
+              "max_value(value)": "max_value(value)",
+              "max_value(sample_ordinal)": "max_value(sample_ordinal)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "iotdb_pvdaq-qa-063",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each three-day block of July 2022, what were the opening and maximum values of each numeric measurement recorded in NREL CIS-1’s ambient- and module-temperature records, and when did each maximum first occur?",
+      "gold_query": "SELECT first_value(*), max_value(*), max_by(Time,source_time_ms), max_by(Time,value), max_by(Time,sample_ordinal) FROM root.iotdb_pvdaq.system_10.metric_428, root.iotdb_pvdaq.system_10.metric_429 WHERE Time >= 1656633600000 AND Time < 1659312000000 GROUP BY ([1656633600000,1659312000000),3d) ALIGN BY DEVICE",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_time": "time",
+            "metric": "_field",
+            "field": "_field",
+            "_value": "_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_value(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_value(source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_by(time, source_time_ms)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_by(time, value)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "max_by(time, sample_ordinal)": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "device"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "first_value(source_time_ms)": "first_value(source_time_ms)",
+              "first_value(value)": "first_value(value)",
+              "first_value(sample_ordinal)": "first_value(sample_ordinal)",
+              "max_value(source_time_ms)": "max_value(source_time_ms)",
+              "max_value(value)": "max_value(value)",
+              "max_value(sample_ordinal)": "max_value(sample_ordinal)",
+              "max_by(time, source_time_ms)": "max_by(time, source_time_ms)",
+              "max_by(time, value)": "max_by(time, value)",
+              "max_by(time, sample_ordinal)": "max_by(time, sample_ordinal)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,2431 @@
+{
+  "database_id": "quest_eia_balancing",
+  "qa": [
+    {
+      "id": "quest_eia_balancing-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show CISO's negative total-interchange hours during July 2026.",
+      "gold_query": "SELECT timestamp, value FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.TI.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' AND value < 0 ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the complete EIA hourly observations recorded from 6:59:01 to 7:00:00 UTC on August 2, 2026.",
+      "gold_query": "SELECT * FROM eia_hourly WHERE timestamp >= '2026-08-02T06:59:01Z' AND timestamp < '2026-08-02T07:00:01Z'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which distinct EIA operating series have observations over the previous 60 minutes?",
+      "gold_query": "SELECT DISTINCT series_id FROM eia_hourly WHERE timestamp IN '2026-08-02T06:00:01.000000Z;1h'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show the complete metadata records for EIA operating series whose declared coverage ended during week 24 of the year, regardless of year.",
+      "gold_query": "SELECT * FROM eia_series WHERE week_of_year(end_ts) = 24",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During July 2026, how do BANC's nonzero total-interchange readings rank from lowest to highest?",
+      "gold_query": "SELECT timestamp, value FROM eia_hourly WHERE series_id = 'EBA.BANC-ALL.TI.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' AND value <> 0 ORDER BY value ASC, timestamp ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-006",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For BANC's last 20 UTC-hourly day-ahead demand forecasts from the previous 24 hours, how many EIA hourly observations were timestamped within one second before or after each forecast?",
+      "gold_query": "SELECT t.series_id, t.timestamp, count() AS nearby_observations FROM eia_hourly t WINDOW JOIN eia_hourly c RANGE BETWEEN 1 second PRECEDING AND 1 second FOLLOWING EXCLUDE PREVAILING WHERE t.series_id = 'EBA.BANC-ALL.DF.H' AND t.timestamp IN '2026-08-01T07:00:01.000000Z;1d' LIMIT -20",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show CISO's hourly solar-generation readings between 8,000 and 10,000 megawatt-hours during July 2026.",
+      "gold_query": "SELECT timestamp, value FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.NG.SUN.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' AND value >= 8000 AND value <= 10000 ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each of the first five hours of August 1, 2026, how much net generation did BANC report from natural gas, solar, hydro, and other sources?",
+      "gold_query": "SELECT timestamp, SUM(CASE WHEN series_id = 'EBA.BANC-ALL.NG.NG.H' THEN value END) AS natural_gas, SUM(CASE WHEN series_id = 'EBA.BANC-ALL.NG.SUN.H' THEN value END) AS solar, SUM(CASE WHEN series_id = 'EBA.BANC-ALL.NG.WAT.H' THEN value END) AS hydro, SUM(CASE WHEN series_id NOT IN ('EBA.BANC-ALL.NG.NG.H', 'EBA.BANC-ALL.NG.SUN.H', 'EBA.BANC-ALL.NG.WAT.H') THEN value END) AS other FROM eia_hourly WHERE timestamp IN '2026-08-01T00:00:00.000000Z;5h' AND series_id IN ('EBA.BANC-ALL.NG.NG.H', 'EBA.BANC-ALL.NG.OTH.H', 'EBA.BANC-ALL.NG.SUN.H', 'EBA.BANC-ALL.NG.WAT.H') SAMPLE BY 1h LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "fuel": "series_id",
+            "source": "series_id",
+            "generation": "value",
+            "generation_mwh": "value",
+            "time": "timestamp"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "series_id": {
+              "EBA.BANC-ALL.NG.NG.H": "natural_gas",
+              "EBA.BANC-ALL.NG.SUN.H": "solar",
+              "EBA.BANC-ALL.NG.WAT.H": "hydro",
+              "EBA.BANC-ALL.NG.OTH.H": "other",
+              "NG": "natural_gas",
+              "SUN": "solar",
+              "WAT": "hydro",
+              "OTH": "other",
+              "natural gas": "natural_gas"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_column": "series_id",
+            "value_column": "value",
+            "fields": {
+              "natural_gas": "natural_gas",
+              "solar": "solar",
+              "hydro": "hydro",
+              "other": "other"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were BANC's first ten UTC-hourly demand observations recorded on the final calendar day of a month?",
+      "gold_query": "SELECT timestamp, series_id, value FROM eia_hourly WHERE date_trunc('month', dateadd('d', 1, timestamp)) <> date_trunc('month', timestamp) AND series_id = 'EBA.BANC-ALL.D.H' ORDER BY timestamp LIMIT 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was CISO's total interchange on each day of July 2026?",
+      "gold_query": "SELECT timestamp, sum(value) AS daily_total_interchange_mwh FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.TI.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' SAMPLE BY 1d ALIGN TO CALENDAR",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was BANC's third nonzero total-interchange reading in July 2026?",
+      "gold_query": "WITH ranked AS (SELECT timestamp, value, row_number() OVER (ORDER BY timestamp) AS occurrence_number FROM eia_hourly WHERE series_id = 'EBA.BANC-ALL.TI.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' AND value <> 0) SELECT timestamp, value FROM ranked WHERE occurrence_number = 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each of BANC, CISO, BPAT, and AZPS, what is its latest UTC-hourly demand observation?",
+      "gold_query": "SELECT * FROM eia_hourly WHERE series_id IN ('EBA.BANC-ALL.D.H', 'EBA.CISO-ALL.D.H', 'EBA.BPAT-ALL.D.H', 'EBA.AZPS-ALL.D.H') LATEST ON timestamp PARTITION BY series_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "series_id": {
+              "AZPS-ALL": "EBA.AZPS-ALL.D.H",
+              "BANC-ALL": "EBA.BANC-ALL.D.H",
+              "BPAT-ALL": "EBA.BPAT-ALL.D.H",
+              "CISO-ALL": "EBA.CISO-ALL.D.H",
+              "AZPS": "EBA.AZPS-ALL.D.H",
+              "BANC": "EBA.BANC-ALL.D.H",
+              "BPAT": "EBA.BPAT-ALL.D.H",
+              "CISO": "EBA.CISO-ALL.D.H"
+            },
+            "area": {
+              "AZPS-ALL": "EBA.AZPS-ALL.D.H",
+              "BANC-ALL": "EBA.BANC-ALL.D.H",
+              "BPAT-ALL": "EBA.BPAT-ALL.D.H",
+              "CISO-ALL": "EBA.CISO-ALL.D.H",
+              "AZPS": "EBA.AZPS-ALL.D.H",
+              "BANC": "EBA.BANC-ALL.D.H",
+              "BPAT": "EBA.BPAT-ALL.D.H",
+              "CISO": "EBA.CISO-ALL.D.H"
+            },
+            "area_code": {
+              "AZPS-ALL": "EBA.AZPS-ALL.D.H",
+              "BANC-ALL": "EBA.BANC-ALL.D.H",
+              "BPAT-ALL": "EBA.BPAT-ALL.D.H",
+              "CISO-ALL": "EBA.CISO-ALL.D.H",
+              "AZPS": "EBA.AZPS-ALL.D.H",
+              "BANC": "EBA.BANC-ALL.D.H",
+              "BPAT": "EBA.BPAT-ALL.D.H",
+              "CISO": "EBA.CISO-ALL.D.H"
+            }
+          },
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "When was CISO's second hourly solar-generation reading above 10,000 megawatt-hours in July 2026?",
+      "gold_query": "WITH ranked AS (SELECT timestamp, value, row_number() OVER (ORDER BY timestamp) AS occurrence_number FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.NG.SUN.H' AND timestamp >= '2026-07-01T00:00:00Z' AND timestamp < '2026-08-01T00:00:00Z' AND value > 10000) SELECT timestamp, value FROM ranked WHERE occurrence_number = 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were CISO's opening and closing hourly demand readings on August 1, 2026?",
+      "gold_query": "SELECT first(timestamp) AS opening_time, first(value) AS opening_demand_mwh, last(timestamp) AS closing_time, last(value) AS closing_demand_mwh FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.D.H' AND timestamp >= '2026-08-01T00:00:00Z' AND timestamp < '2026-08-02T00:00:00Z'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each BANC UTC-hourly day-ahead demand forecast on August 1, 2026, what was the immediately preceding forecast from that day?",
+      "gold_query": "SELECT timestamp, value, lag(value) OVER (ORDER BY timestamp) AS previous_value FROM eia_hourly WHERE timestamp IN '2026-08-01' AND series_id = 'EBA.BANC-ALL.DF.H'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Among BANC, CISO, BPAT, AZPS, AVA, EPE, PNM, and SRP, which five had the largest total day-ahead demand forecast over the previous 24 hours? Rank those five and the remaining authorities combined as six groups from largest to smallest, and show each group's percentage share of the cohort total.",
+      "gold_query": "WITH totals AS ( SELECT series_id, sum(value) AS total FROM eia_hourly WHERE timestamp IN '2026-08-01T07:00:01.000000Z;1d' AND series_id IN ('EBA.BANC-ALL.DF.H', 'EBA.CISO-ALL.DF.H', 'EBA.BPAT-ALL.DF.H', 'EBA.AZPS-ALL.DF.H', 'EBA.AVA-ALL.DF.H', 'EBA.EPE-ALL.DF.H', 'EBA.PNM-ALL.DF.H', 'EBA.SRP-ALL.DF.H') ), ranked AS ( SELECT *, row_number() OVER (ORDER BY total DESC, series_id ASC) AS ranking FROM totals ), summed AS ( SELECT SUM(total) AS grand_total FROM totals ), grouped AS ( SELECT CASE WHEN ranking <= 5 THEN series_id ELSE '-Others-' END AS series_id, SUM(total) AS total_forecast FROM ranked GROUP BY 1 ) SELECT series_id, 100.0 * total_forecast / grand_total AS percentage FROM grouped CROSS JOIN summed ORDER BY total_forecast DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "percentage",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "series_id": {
+              "-Others-": "other authorities",
+              "AVA": "EBA.AVA-ALL.DF.H",
+              "AZPS": "EBA.AZPS-ALL.DF.H",
+              "BANC": "EBA.BANC-ALL.DF.H",
+              "BPAT": "EBA.BPAT-ALL.DF.H",
+              "CISO": "EBA.CISO-ALL.DF.H",
+              "EPE": "EBA.EPE-ALL.DF.H",
+              "OTHER": "other authorities",
+              "Other": "other authorities",
+              "Others": "other authorities",
+              "PNM": "EBA.PNM-ALL.DF.H",
+              "Remaining": "other authorities",
+              "SRP": "EBA.SRP-ALL.DF.H"
+            },
+            "group_name": {
+              "-Others-": "other authorities",
+              "AVA": "EBA.AVA-ALL.DF.H",
+              "AZPS": "EBA.AZPS-ALL.DF.H",
+              "BANC": "EBA.BANC-ALL.DF.H",
+              "BPAT": "EBA.BPAT-ALL.DF.H",
+              "CISO": "EBA.CISO-ALL.DF.H",
+              "EPE": "EBA.EPE-ALL.DF.H",
+              "OTHER": "other authorities",
+              "Other": "other authorities",
+              "Others": "other authorities",
+              "PNM": "EBA.PNM-ALL.DF.H",
+              "Remaining": "other authorities",
+              "SRP": "EBA.SRP-ALL.DF.H"
+            }
+          },
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For BANC's last 20 UTC-hourly day-ahead demand forecasts in the 24 hours through 5:00 a.m. on August 2, 2026, what was the centered average forecast from two hours before through two hours after each observation? List the results chronologically.",
+      "gold_query": "SELECT t.series_id, t.timestamp, avg(c.value) AS centered_average_forecast FROM eia_hourly t WINDOW JOIN eia_hourly c ON (t.series_id = c.series_id) RANGE BETWEEN 2 hours PRECEDING AND 2 hours FOLLOWING EXCLUDE PREVAILING WHERE t.series_id = 'EBA.BANC-ALL.DF.H' AND t.timestamp IN '2026-08-01T05:00:01.000000Z;1d' ORDER BY t.timestamp LIMIT -20",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "timestamp",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each calendar day after the first in the archive, how much did PJM's average demand differ from the previous day's average, calculated as the current day minus the previous day?",
+      "gold_query": "select timestamp, daily_change from ( select timestamp, mean_demand - lag(mean_demand) over (order by timestamp) daily_change from ( select timestamp, avg(value) mean_demand from eia_hourly where series_id = 'EBA.PJM-ALL.D.H' sample by 1d align to calendar ) ) where daily_change is not null order by timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "By calendar month across the archive, what was the ratio of CISO wind generation's within-month range to its solar generation range?",
+      "gold_query": "select timestamp, wind_range / solar_range range_ratio from ( select timestamp, max(wind) - min(wind) wind_range, max(solar) - min(solar) solar_range from ( select timestamp, max(case when series_id = 'EBA.CISO-ALL.NG.WND.H' then value end) wind, max(case when series_id = 'EBA.CISO-ALL.NG.SUN.H' then value end) solar from eia_hourly where series_id in ('EBA.CISO-ALL.NG.WND.H','EBA.CISO-ALL.NG.SUN.H') group by timestamp ) timestamp(timestamp) sample by 1M align to calendar ) where solar_range > 0 order by timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Over their complete recorded histories, how much more did CISO demand change than CISO total net generation?",
+      "gold_query": "select d.net_change - g.net_change relative_net_change from (select last(value) - first(value) net_change from eia_hourly where series_id = 'EBA.CISO-ALL.D.H') d cross join (select last(value) - first(value) net_change from eia_hourly where series_id = 'EBA.CISO-ALL.NG.H') g",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What were the five earliest distinct declared coverage-end times in the catalog?",
+      "gold_query": "SELECT DISTINCT end_ts FROM eia_series WHERE end_ts IS NOT NULL ORDER BY end_ts ASC LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From July 10 through July 16, 2026, what percentage of CISO's total generation came from solar in each six-hour window?",
+      "gold_query": "with t as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.CISO-ALL.NG.H' and timestamp>='2026-07-10T00:00:00Z' and timestamp<'2026-07-17T00:00:00Z' sample by 6h align to calendar), s as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.CISO-ALL.NG.SUN.H' and timestamp>='2026-07-10T00:00:00Z' and timestamp<'2026-07-17T00:00:00Z' sample by 6h align to calendar) select t.timestamp,100.0*s.v/nullif(t.v,0) solar_share_percent from t join s on t.timestamp=s.timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between noon and 8:00 p.m. UTC on July 24, 2026, how much did BANC's generation-minus-demand margin change?",
+      "gold_query": "with x as ( select timestamp, max(case when series_id = 'EBA.BANC-ALL.NG.H' then value else null end) as generation_mwh, max(case when series_id = 'EBA.BANC-ALL.D.H' then value else null end) as demand_mwh from eia_hourly where series_id in ('EBA.BANC-ALL.NG.H','EBA.BANC-ALL.D.H') and timestamp in ('2026-07-24T12:00:00Z','2026-07-24T20:00:00Z') group by timestamp ) select max(case when timestamp = '2026-07-24T20:00:00Z' then generation_mwh - demand_mwh else null end) - max(case when timestamp = '2026-07-24T12:00:00Z' then generation_mwh - demand_mwh else null end) as generation_demand_margin_change_mwh from x",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On July 18, 2026, how much larger or smaller was California's signed demand-minus-forecast error at 11:00 p.m. than at 6:00 p.m., calculated as the later error minus the earlier one?",
+      "gold_query": "with x as ( select timestamp, max(case when series_id = 'EBA.CAL-ALL.D.H' then value else null end) as actual_mwh, max(case when series_id = 'EBA.CAL-ALL.DF.H' then value else null end) as forecast_mwh from eia_hourly where series_id in ('EBA.CAL-ALL.D.H','EBA.CAL-ALL.DF.H') and timestamp in ('2026-07-18T18:00:00Z','2026-07-18T23:00:00Z') group by timestamp ) select max(case when timestamp = '2026-07-18T23:00:00Z' then actual_mwh - forecast_mwh else null end) - max(case when timestamp = '2026-07-18T18:00:00Z' then actual_mwh - forecast_mwh else null end) as forecast_error_change_mwh from x",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was CISO's mean absolute percentage error for day-ahead demand forecasts from July 15 through July 21, 2026?",
+      "gold_query": "with h as (select a.value actual,f.value forecast from eia_hourly a join eia_hourly f on a.timestamp=f.timestamp where a.series_id='EBA.CISO-ALL.D.H' and f.series_id='EBA.CISO-ALL.DF.H' and a.timestamp>='2026-07-15T00:00:00Z' and a.timestamp<'2026-07-22T00:00:00Z' and a.value<>0) select avg(100.0*abs(forecast-actual)/abs(actual)) mape_percent from h",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each hour from 6:00 p.m. through 11:00 p.m. on January 15, 2024, how did the combined share of total generation from coal, natural gas, nuclear, and petroleum compare between CISO and PJM, and what was CISO's percentage-point difference from PJM?",
+      "gold_query": "WITH hourly AS (\n  SELECT timestamp,\n    max(CASE WHEN series_id = 'EBA.CISO-ALL.NG.COL.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.CISO-ALL.NG.NG.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.CISO-ALL.NG.NUC.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.CISO-ALL.NG.OIL.H' THEN value END) AS ciso_thermal,\n    max(CASE WHEN series_id = 'EBA.CISO-ALL.NG.H' THEN value END) AS ciso_total,\n    max(CASE WHEN series_id = 'EBA.PJM-ALL.NG.COL.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.PJM-ALL.NG.NG.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.PJM-ALL.NG.NUC.H' THEN value END)\n      + max(CASE WHEN series_id = 'EBA.PJM-ALL.NG.OIL.H' THEN value END) AS pjm_thermal,\n    max(CASE WHEN series_id = 'EBA.PJM-ALL.NG.H' THEN value END) AS pjm_total\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.NG.COL.H','EBA.CISO-ALL.NG.NG.H','EBA.CISO-ALL.NG.NUC.H','EBA.CISO-ALL.NG.OIL.H','EBA.CISO-ALL.NG.H','EBA.PJM-ALL.NG.COL.H','EBA.PJM-ALL.NG.NG.H','EBA.PJM-ALL.NG.NUC.H','EBA.PJM-ALL.NG.OIL.H','EBA.PJM-ALL.NG.H')\n    AND timestamp >= '2024-01-15T18:00:00Z' AND timestamp < '2024-01-16T00:00:00Z'\n  GROUP BY timestamp\n)\nSELECT timestamp, 100.0 * ciso_thermal / ciso_total AS ciso_thermal_share_pct,\n       100.0 * pjm_thermal / pjm_total AS pjm_thermal_share_pct,\n       100.0 * ciso_thermal / ciso_total - 100.0 * pjm_thermal / pjm_total AS share_gap_pct\nFROM hourly\nWHERE ciso_total IS NOT NULL AND ciso_total != 0 AND pjm_total IS NOT NULL AND pjm_total != 0\nORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_field": "metric",
+            "_value": "value",
+            "time": "timestamp",
+            "_time": "timestamp"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "ciso_thermal_share_pct": "ciso_thermal_share_pct",
+              "pjm_thermal_share_pct": "pjm_thermal_share_pct",
+              "share_gap_pct": "share_gap_pct"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-027",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 6–12, which day had California's largest first-hour-to-last-hour demand rise?",
+      "gold_query": "with d as ( select timestamp as day_start, first(value) as opening_demand_mwh, last(value) as closing_demand_mwh from eia_hourly where series_id = 'EBA.CAL-ALL.D.H' and timestamp >= '2026-07-06T00:00:00Z' and timestamp < '2026-07-13T00:00:00Z' sample by 1d align to calendar ), targeted_result AS (select day_start, closing_demand_mwh - opening_demand_mwh as intraday_change_mwh from d order by intraday_change_mwh desc limit 1) SELECT day_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between noon and midnight on August 20, 2024, at which hours had CISO demand risen for three consecutive readings?",
+      "gold_query": "WITH movement AS (\n  SELECT timestamp, value,\n         lag(value) OVER (ORDER BY timestamp) AS prior_value,\n         lag(value, 2) OVER (ORDER BY timestamp) AS two_hours_back\n  FROM eia_hourly\n  WHERE series_id = 'EBA.CISO-ALL.D.H'\n    AND timestamp >= '2024-08-20T10:00:00Z' AND timestamp < '2024-08-21T00:00:00Z'\n    AND value IS NOT NULL\n)\nSELECT timestamp FROM movement\nWHERE timestamp >= '2024-08-20T12:00:00Z'\n  AND value > prior_value AND prior_value > two_hours_back\nORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first week of August 2025, at which six-hour block starts did California's total demand change in the opposite direction from the change between the two preceding blocks?",
+      "gold_query": "WITH blocks AS (SELECT timestamp, sum(value) AS demand_mwh FROM eia_hourly WHERE series_id = 'EBA.CAL-ALL.D.H' AND timestamp >= '2025-07-31T12:00:00Z' AND timestamp < '2025-08-08' AND value IS NOT NULL SAMPLE BY 6h ALIGN TO CALENDAR), changes AS (SELECT timestamp, demand_mwh - lag(demand_mwh) OVER (ORDER BY timestamp) AS change_mwh FROM blocks), turns AS (SELECT timestamp, change_mwh, lag(change_mwh) OVER (ORDER BY timestamp) AS prior_change FROM changes) SELECT timestamp FROM turns WHERE timestamp >= '2025-08-01' AND change_mwh * prior_change < 0 ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which days in June 2025 did California's wind generation finish below where it began that day?",
+      "gold_query": "WITH daily AS (SELECT timestamp, first(value) AS opening_generation, last(value) AS closing_generation FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.NG.WND.H' AND timestamp IN '2025-06' AND value IS NOT NULL SAMPLE BY 1d ALIGN TO CALENDAR) SELECT timestamp FROM daily WHERE closing_generation < opening_generation ORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each calendar day after the first in the archive, what was CISO's average hourly day-ahead forecast bias, defined as forecast demand minus actual demand, and how much did it change from the previous day's bias?",
+      "gold_query": "with h as (select a.timestamp,f.value-a.value bias from eia_hourly a join eia_hourly f on a.timestamp=f.timestamp where a.series_id='EBA.CISO-ALL.D.H' and f.series_id='EBA.CISO-ALL.DF.H'), d as (select timestamp,avg(bias) daily_bias from h sample by 1d align to calendar), x as (select timestamp,daily_bias,daily_bias-lag(daily_bias) over(order by timestamp) bias_change from d) select timestamp,daily_bias,bias_change from x where bias_change is not null",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_field": "metric",
+            "_value": "value",
+            "time": "timestamp",
+            "_time": "timestamp"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_bias": "daily_bias",
+              "bias_change": "bias_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each calendar month after the first in the archive, what was the Pearson correlation between ERCOT's aligned hourly wind and solar generation readings, and how much did that coefficient change from the preceding month?",
+      "gold_query": "with h as (select w.timestamp,w.value wind,s.value solar from eia_hourly w join eia_hourly s on w.timestamp=s.timestamp where w.series_id='EBA.ERCO-ALL.NG.WND.H' and s.series_id='EBA.ERCO-ALL.NG.SUN.H'), m as (select timestamp,corr(wind,solar) relationship from h sample by 1M align to calendar), x as (select timestamp,relationship,relationship-lag(relationship) over(order by timestamp) relationship_change from m) select timestamp,relationship,relationship_change from x where relationship_change is not null",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_field": "metric",
+            "_value": "value",
+            "time": "timestamp",
+            "_time": "timestamp"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "relationship": "relationship",
+              "relationship_change": "relationship_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each calendar day after the first in the archive, using only hours with nonzero solar generation, what was the ratio of CISO's total natural-gas generation to its total solar generation, and how much did that ratio change from the prior day?",
+      "gold_query": "select timestamp, daily_ratio, ratio_change from ( select timestamp, daily_ratio, daily_ratio - lag(daily_ratio) over (order by timestamp) ratio_change from ( select timestamp, sum(gas) / sum(solar) daily_ratio from ( select timestamp, max(case when series_id = 'EBA.CISO-ALL.NG.NG.H' then value end) gas, max(case when series_id = 'EBA.CISO-ALL.NG.SUN.H' then value end) solar from eia_hourly where series_id in ('EBA.CISO-ALL.NG.NG.H','EBA.CISO-ALL.NG.SUN.H') group by timestamp ) timestamp(timestamp) where solar <> 0 sample by 1d align to calendar ) ) where ratio_change is not null order by timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_field": "metric",
+            "_value": "value",
+            "time": "timestamp",
+            "_time": "timestamp"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "timestamp"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_ratio": "daily_ratio",
+              "ratio_change": "ratio_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do CISO's calendar years rank by electricity load factor, from highest to lowest?",
+      "gold_query": "SELECT timestamp, avg(value) / max(value) AS load_factor\nFROM eia_hourly\nWHERE series_id = 'EBA.CISO-ALL.D.H' AND value IS NOT NULL\nSAMPLE BY 1y ALIGN TO CALENDAR\nORDER BY load_factor DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "load_factor",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across CISO's recorded demand history, when did the largest upward hourly ramp end?",
+      "gold_query": "WITH ramps AS (\n  SELECT timestamp, value - lag(value) OVER (ORDER BY timestamp) AS ramp\n  FROM eia_hourly\n  WHERE series_id = 'EBA.CISO-ALL.D.H' AND value IS NOT NULL\n)\nSELECT timestamp, ramp FROM ramps\nWHERE ramp IS NOT NULL\nORDER BY ramp DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From July 1 through July 7, 2026, on which days was ERCOT's wind-generation range, defined as the day's highest reading minus its lowest, more than 20 percent wider than on the preceding day?",
+      "gold_query": "with d as (select timestamp,max(value)-min(value) daily_range from eia_hourly where series_id='EBA.ERCO-ALL.NG.WND.H' and timestamp>='2026-06-30T00:00:00Z' and timestamp<'2026-07-08T00:00:00Z' sample by 1d align to calendar), x as (select timestamp,100.0*(daily_range-lag(daily_range) over(order by timestamp))/nullif(lag(daily_range) over(order by timestamp),0) range_change_percent from d) select timestamp from x where timestamp >= '2026-07-01T00:00:00Z' and range_change_percent>20 order by timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which days in the first half of July 2026 was California's mean solar generation lower than on the previous day?",
+      "gold_query": "with d as ( select timestamp, avg(value) as mean_solar_mwh from eia_hourly where series_id = 'EBA.CAL-ALL.NG.SUN.H' and timestamp >= '2026-07-01T00:00:00Z' and timestamp < '2026-07-16T00:00:00Z' sample by 1d align to calendar ), c as ( select timestamp, mean_solar_mwh, mean_solar_mwh - lag(mean_solar_mwh) over(order by timestamp) as daily_change_mwh from d ), targeted_result AS (select timestamp as day_start, daily_change_mwh from c where daily_change_mwh < 0 order by day_start) SELECT day_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first half of July 2024, how did the difference between CISO's and ERCOT's daily average forecast biases change from day to day?",
+      "gold_query": "WITH daily AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.CISO-ALL.DF.H' THEN value END) - avg(CASE WHEN series_id = 'EBA.CISO-ALL.D.H' THEN value END) AS ciso_bias,\n    avg(CASE WHEN series_id = 'EBA.ERCO-ALL.DF.H' THEN value END) - avg(CASE WHEN series_id = 'EBA.ERCO-ALL.D.H' THEN value END) AS ercot_bias\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.D.H','EBA.CISO-ALL.DF.H','EBA.ERCO-ALL.D.H','EBA.ERCO-ALL.DF.H')\n    AND timestamp >= '2024-07-01T00:00:00Z' AND timestamp < '2024-07-16T00:00:00Z'\n    AND value IS NOT NULL\n  SAMPLE BY 1d ALIGN TO CALENDAR\n), gaps AS (\n  SELECT timestamp, ciso_bias - ercot_bias AS bias_gap FROM daily\n), targeted_result AS (SELECT timestamp, bias_gap,\n       bias_gap - lag(bias_gap) OVER (ORDER BY timestamp) AS daily_gap_change\nFROM gaps ORDER BY timestamp) SELECT timestamp, daily_gap_change FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During July 2025, what was the daily ratio of non-missing UTC-hourly to local-hourly observations for California series?",
+      "gold_query": "SELECT h.timestamp, 1.0 * sum(CASE WHEN s.frequency = 'H' THEN 1 ELSE 0 END) / nullif(sum(CASE WHEN s.frequency = 'HL' THEN 1 ELSE 0 END), 0) AS utc_to_local_ratio FROM eia_hourly h JOIN eia_series s ON h.series_id = s.series_id WHERE s.series_id LIKE 'EBA.CISO%' AND h.timestamp IN '2025-07' AND h.value IS NOT NULL SAMPLE BY 1d ALIGN TO CALENDAR",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first day of July 2024, when was the first aligned hourly reading at which ERCOT demand exceeded CISO demand?",
+      "gold_query": "WITH aligned AS (\n  SELECT timestamp,\n    max(CASE WHEN series_id = 'EBA.CISO-ALL.D.H' THEN value END) AS ciso_demand,\n    max(CASE WHEN series_id = 'EBA.ERCO-ALL.D.H' THEN value END) AS ercot_demand\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.D.H','EBA.ERCO-ALL.D.H')\n    AND timestamp >= '2024-07-01T00:00:00Z' AND timestamp < '2024-07-02T00:00:00Z'\n  GROUP BY timestamp\n)\nSELECT timestamp FROM aligned\nWHERE ciso_demand IS NOT NULL AND ercot_demand IS NOT NULL AND ercot_demand > ciso_demand\nORDER BY timestamp LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which calendar day in the archive did CISO experience its largest hour-over-hour drop in demand, and what was the magnitude of that change?",
+      "gold_query": "WITH changes AS (\n  SELECT timestamp, value - lag(value) OVER (ORDER BY timestamp) AS hourly_change\n  FROM eia_hourly WHERE series_id = 'EBA.CISO-ALL.D.H'\n), daily AS (\n  SELECT timestamp_floor('d', timestamp) AS day,\n         min(hourly_change) AS steepest_hourly_drop\n  FROM changes WHERE hourly_change IS NOT NULL GROUP BY day\n), ranked AS (\n  SELECT day, steepest_hourly_drop,\n         dense_rank() OVER (ORDER BY steepest_hourly_drop) AS position\n  FROM daily WHERE steepest_hourly_drop < 0\n)\nSELECT day, -steepest_hourly_drop AS drop_magnitude\nFROM ranked WHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which month in CISO's history had the smallest nonzero month-to-month change in total solar generation?",
+      "gold_query": "WITH monthly AS (\n  SELECT timestamp, sum(value) AS solar_total\n  FROM eia_hourly\n  WHERE series_id = 'EBA.CISO-ALL.NG.SUN.H' AND value IS NOT NULL\n  SAMPLE BY 1M ALIGN TO CALENDAR\n), moved AS (\n  SELECT timestamp, solar_total,\n         solar_total - lag(solar_total) OVER (ORDER BY timestamp) AS monthly_change\n  FROM monthly\n)\nSELECT timestamp, monthly_change FROM moved\nWHERE monthly_change IS NOT NULL AND monthly_change != 0\nORDER BY abs(monthly_change), timestamp LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did ERCOT record its third-largest week-over-week percentage increase in average wind generation?",
+      "gold_query": "WITH weekly AS (\n  SELECT timestamp AS week_start,\n         avg(value) AS average_wind_generation\n  FROM eia_hourly\n  WHERE series_id = 'EBA.ERCO-ALL.NG.WND.H'\n    AND value IS NOT NULL\n  SAMPLE BY 1w ALIGN TO CALENDAR\n), changes AS (\n  SELECT week_start, average_wind_generation,\n         lag(average_wind_generation) OVER (ORDER BY week_start) AS previous_week_average\n  FROM weekly\n), increases AS (\n  SELECT week_start, previous_week_average, average_wind_generation,\n         100.0 * (average_wind_generation - previous_week_average)\n           / previous_week_average AS week_over_week_percent_increase\n  FROM changes\n  WHERE previous_week_average IS NOT NULL\n), targeted_result AS (SELECT week_start, previous_week_average, average_wind_generation,\n       week_over_week_percent_increase\nFROM increases\nWHERE week_over_week_percent_increase > 0.0\nORDER BY week_over_week_percent_increase DESC\nLIMIT 2, 3) SELECT week_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "How do the calendar years rank by the change from the preceding year in the annual average demand gap between ERCOT and CISO?",
+      "gold_query": "WITH yearly AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.ERCO-ALL.D.H' THEN value END)\n      - avg(CASE WHEN series_id = 'EBA.CISO-ALL.D.H' THEN value END) AS demand_gap\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.ERCO-ALL.D.H','EBA.CISO-ALL.D.H') AND value IS NOT NULL\n  SAMPLE BY 1y ALIGN TO CALENDAR\n), moved AS (\n  SELECT timestamp, demand_gap,\n         demand_gap - lag(demand_gap) OVER (ORDER BY timestamp) AS gap_change\n  FROM yearly\n)\nSELECT timestamp, gap_change FROM moved\nWHERE gap_change IS NOT NULL\nORDER BY gap_change DESC, timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "gap_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2026, when did CISO's and ERCOT's daily mean demand move in opposite directions from the preceding day?",
+      "gold_query": "with d as (select timestamp,series_id,avg(value) v from eia_hourly where timestamp>='2026-07-01T00:00:00Z' and timestamp<'2026-08-01T00:00:00Z' and series_id in ('EBA.CISO-ALL.D.H','EBA.ERCO-ALL.D.H') sample by 1d align to calendar), p as (select timestamp,max(case when series_id='EBA.CISO-ALL.D.H' then v end) ciso,max(case when series_id='EBA.ERCO-ALL.D.H' then v end) ercot from d group by timestamp), x as (select timestamp,ciso-lag(ciso) over(order by timestamp) ciso_change,ercot-lag(ercot) over(order by timestamp) ercot_change from p) select timestamp,ciso_change,ercot_change from x where ciso_change*ercot_change<0 order by timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2026, at the start of which six-hour window did ERCOT's average wind generation minus its average solar generation switch from positive to negative or vice versa, compared with the preceding window?",
+      "gold_query": "WITH blocks AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.ERCO-ALL.NG.WND.H' THEN value END)\n    - avg(CASE WHEN series_id = 'EBA.ERCO-ALL.NG.SUN.H' THEN value END) AS gap\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.ERCO-ALL.NG.WND.H','EBA.ERCO-ALL.NG.SUN.H')\n    AND timestamp >= '2026-06-30T18:00:00Z' AND timestamp < '2026-08-01T00:00:00Z'\n  SAMPLE BY 6h ALIGN TO CALENDAR\n), moved AS (\n  SELECT timestamp, gap, lag(gap) OVER (ORDER BY timestamp) AS previous_gap FROM blocks\n)\nSELECT timestamp FROM moved\nWHERE timestamp >= '2026-07-01T00:00:00Z' AND gap * previous_gap < 0\nORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first week of April 2024, which six-hour blocks saw the increase from the preceding block in CISO's average solar generation exceed the corresponding increase in ERCOT's average wind generation by more than 5,000 megawatt-hours?",
+      "gold_query": "WITH blocks AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.CISO-ALL.NG.SUN.H' THEN value END) AS ciso_solar,\n    avg(CASE WHEN series_id = 'EBA.ERCO-ALL.NG.WND.H' THEN value END) AS ercot_wind\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.NG.SUN.H','EBA.ERCO-ALL.NG.WND.H')\n    AND timestamp >= '2024-03-31T18:00:00Z' AND timestamp < '2024-04-08T00:00:00Z'\n    AND value IS NOT NULL\n  SAMPLE BY 6h ALIGN TO CALENDAR\n), moved AS (\n  SELECT timestamp,\n    ciso_solar - lag(ciso_solar) OVER (ORDER BY timestamp) AS solar_change,\n    ercot_wind - lag(ercot_wind) OVER (ORDER BY timestamp) AS wind_change\n  FROM blocks\n)\nSELECT timestamp\nFROM moved\nWHERE timestamp >= '2024-04-01T00:00:00Z' AND solar_change - wind_change > 5000\nORDER BY timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2026, when were the last three six-hour windows in which both CISO and ERCOT averaged more than 35,000 and 75,000 megawatt-hours of demand, respectively?",
+      "gold_query": "with c as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.CISO-ALL.D.H' and timestamp>='2026-07-01T00:00:00Z' and timestamp<'2026-08-01T00:00:00Z' sample by 6h align to calendar), e as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.ERCO-ALL.D.H' and timestamp>='2026-07-01T00:00:00Z' and timestamp<'2026-08-01T00:00:00Z' sample by 6h align to calendar) select c.timestamp from c join e on c.timestamp=e.timestamp where c.v>35000 and e.v>75000 order by c.timestamp desc limit 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three six-hour windows in July 2026 had the smallest absolute difference between CISO's average solar generation and average wind generation?",
+      "gold_query": "with s as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.CISO-ALL.NG.SUN.H' and timestamp>='2026-07-01T00:00:00Z' and timestamp<'2026-08-01T00:00:00Z' sample by 6h align to calendar), w as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.CISO-ALL.NG.WND.H' and timestamp>='2026-07-01T00:00:00Z' and timestamp<'2026-08-01T00:00:00Z' sample by 6h align to calendar) select s.timestamp from s join w on s.timestamp=w.timestamp order by abs(s.v-w.v) asc limit 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During February 2024, which day had the closest average demand between PJM and New York ISO?",
+      "gold_query": "WITH daily AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.PJM-ALL.D.H' THEN value END) AS pjm_mean,\n    avg(CASE WHEN series_id = 'EBA.NYIS-ALL.D.H' THEN value END) AS nyis_mean\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.PJM-ALL.D.H','EBA.NYIS-ALL.D.H')\n    AND timestamp >= '2024-02-01T00:00:00Z' AND timestamp < '2024-03-01T00:00:00Z'\n    AND value IS NOT NULL\n  SAMPLE BY 1d ALIGN TO CALENDAR\n)\nSELECT timestamp, abs(pjm_mean - nyis_mean) AS mean_demand_gap\nFROM daily WHERE pjm_mean IS NOT NULL AND nyis_mean IS NOT NULL\nORDER BY mean_demand_gap, timestamp LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2026, when was the second-largest divergence between CISO's hourly actual-demand movement and forecast-demand movement?",
+      "gold_query": "with h as (select a.timestamp,a.value actual,f.value forecast from eia_hourly a join eia_hourly f on a.timestamp=f.timestamp where a.series_id='EBA.CISO-ALL.D.H' and f.series_id='EBA.CISO-ALL.DF.H' and a.timestamp>='2026-07-01T00:00:00Z' and a.timestamp<'2026-08-01T00:00:00Z'), x as (select timestamp,(actual-lag(actual) over(order by timestamp))-(forecast-lag(forecast) over(order by timestamp)) movement_disagreement from h) select timestamp,movement_disagreement from x where movement_disagreement is not null order by abs(movement_disagreement) desc limit 1, 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the cataloged UTC demand series for CISO, ERCOT, and PJM rank by declared coverage length, and what are their coverage endpoints?",
+      "gold_query": "select name, start_ts, end_ts, (end_ts - start_ts) / 86400000000.0 coverage_days from eia_series where series_id in ('EBA.CISO-ALL.D.H','EBA.ERCO-ALL.D.H','EBA.PJM-ALL.D.H') order by coverage_days desc, name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "coverage_days",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "name": {
+              "EBA.CISO-ALL.D.H": "CISO",
+              "Demand for California Independent System Operator (CISO), hourly - UTC time": "CISO",
+              "EBA.ERCO-ALL.D.H": "ERCO",
+              "Demand for Electric Reliability Council of Texas, Inc. (ERCO), hourly - UTC time": "ERCO",
+              "EBA.PJM-ALL.D.H": "PJM",
+              "Demand for PJM Interconnection, LLC (PJM), hourly - UTC time": "PJM"
+            },
+            "series_id": {
+              "EBA.CISO-ALL.D.H": "CISO",
+              "Demand for California Independent System Operator (CISO), hourly - UTC time": "CISO",
+              "EBA.ERCO-ALL.D.H": "ERCO",
+              "Demand for Electric Reliability Council of Texas, Inc. (ERCO), hourly - UTC time": "ERCO",
+              "EBA.PJM-ALL.D.H": "PJM",
+              "Demand for PJM Interconnection, LLC (PJM), hourly - UTC time": "PJM"
+            },
+            "area": {
+              "EBA.CISO-ALL.D.H": "CISO",
+              "Demand for California Independent System Operator (CISO), hourly - UTC time": "CISO",
+              "EBA.ERCO-ALL.D.H": "ERCO",
+              "Demand for Electric Reliability Council of Texas, Inc. (ERCO), hourly - UTC time": "ERCO",
+              "EBA.PJM-ALL.D.H": "PJM",
+              "Demand for PJM Interconnection, LLC (PJM), hourly - UTC time": "PJM"
+            },
+            "area_code": {
+              "EBA.CISO-ALL.D.H": "CISO",
+              "Demand for California Independent System Operator (CISO), hourly - UTC time": "CISO",
+              "EBA.ERCO-ALL.D.H": "ERCO",
+              "Demand for Electric Reliability Council of Texas, Inc. (ERCO), hourly - UTC time": "ERCO",
+              "EBA.PJM-ALL.D.H": "PJM",
+              "Demand for PJM Interconnection, LLC (PJM), hourly - UTC time": "PJM"
+            },
+            "authority": {
+              "EBA.CISO-ALL.D.H": "CISO",
+              "Demand for California Independent System Operator (CISO), hourly - UTC time": "CISO",
+              "EBA.ERCO-ALL.D.H": "ERCO",
+              "Demand for Electric Reliability Council of Texas, Inc. (ERCO), hourly - UTC time": "ERCO",
+              "EBA.PJM-ALL.D.H": "PJM",
+              "Demand for PJM Interconnection, LLC (PJM), hourly - UTC time": "PJM"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do CISO's distinct UTC-hourly coverage spans rank by their duration difference from CISO total net generation?",
+      "gold_query": "with b as (select (end_ts-start_ts)/3600000000.0 baseline_hours from eia_series where series_id='EBA.CISO-ALL.NG.H'), spans as (select start_ts,end_ts,count() series_count,(end_ts-start_ts)/3600000000.0 coverage_hours from eia_series where frequency='H' and series_id like 'EBA.CISO-%' and start_ts is not null and end_ts is not null group by start_ts,end_ts), targeted_result AS (select spans.start_ts,spans.end_ts,spans.series_count,spans.coverage_hours-b.baseline_hours coverage_difference_hours from spans join b on 1=1 order by abs(coverage_difference_hours) desc) SELECT start_ts, end_ts, dense_rank() OVER (ORDER BY difference_magnitude DESC) AS span_rank FROM (SELECT start_ts,end_ts,abs(coverage_difference_hours) difference_magnitude FROM targeted_result) ORDER BY span_rank",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "span_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For CISO's seven UTC-hourly CO2 series, how many stored observations have a missing value, and what is the final stored observation time for each series? Rank the series by missing-value count from highest to lowest.",
+      "gold_query": "with o as (select series_id,count()-count(value) missing_observations,last(timestamp) observed_end from eia_hourly where series_id in ('EBA.CISO.CO2.CON.H','EBA.CISO.CO2.EXPR.H','EBA.CISO.CO2.IMPR.H','EBA.CISO.CO2.EM.COL.H','EBA.CISO.CO2.EM.NG.H','EBA.CISO.CO2.EM.OIL.H','EBA.CISO.CO2.EM.OTH.H') group by series_id) select s.series_id,o.missing_observations,o.observed_end from o join eia_series s on o.series_id=s.series_id order by o.missing_observations desc,s.series_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "missing_observations",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "series_id": {
+              "CISO Hourly CO2 Emissions from Coal": "EBA.CISO.CO2.EM.COL.H",
+              "CISO Hourly CO2 Emissions from Natural Gas": "EBA.CISO.CO2.EM.NG.H",
+              "CISO Hourly CO2 Emissions from Petroleum": "EBA.CISO.CO2.EM.OIL.H",
+              "CISO Hourly CO2 Emissions from Other Energy Sources": "EBA.CISO.CO2.EM.OTH.H",
+              "CISO Hourly CO2 Emissions Imported": "EBA.CISO.CO2.IMPR.H",
+              "CISO Hourly CO2 Emissions Consumed": "EBA.CISO.CO2.CON.H",
+              "CISO Hourly CO2 Emissions Exported": "EBA.CISO.CO2.EXPR.H"
+            },
+            "name": {
+              "CISO Hourly CO2 Emissions from Coal": "EBA.CISO.CO2.EM.COL.H",
+              "CISO Hourly CO2 Emissions from Natural Gas": "EBA.CISO.CO2.EM.NG.H",
+              "CISO Hourly CO2 Emissions from Petroleum": "EBA.CISO.CO2.EM.OIL.H",
+              "CISO Hourly CO2 Emissions from Other Energy Sources": "EBA.CISO.CO2.EM.OTH.H",
+              "CISO Hourly CO2 Emissions Imported": "EBA.CISO.CO2.IMPR.H",
+              "CISO Hourly CO2 Emissions Consumed": "EBA.CISO.CO2.CON.H",
+              "CISO Hourly CO2 Emissions Exported": "EBA.CISO.CO2.EXPR.H"
+            },
+            "series": {
+              "CISO Hourly CO2 Emissions from Coal": "EBA.CISO.CO2.EM.COL.H",
+              "CISO Hourly CO2 Emissions from Natural Gas": "EBA.CISO.CO2.EM.NG.H",
+              "CISO Hourly CO2 Emissions from Petroleum": "EBA.CISO.CO2.EM.OIL.H",
+              "CISO Hourly CO2 Emissions from Other Energy Sources": "EBA.CISO.CO2.EM.OTH.H",
+              "CISO Hourly CO2 Emissions Imported": "EBA.CISO.CO2.IMPR.H",
+              "CISO Hourly CO2 Emissions Consumed": "EBA.CISO.CO2.CON.H",
+              "CISO Hourly CO2 Emissions Exported": "EBA.CISO.CO2.EXPR.H"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each CISO interchange counterparty with both a UTC-hourly and a local-hourly series, what is the earlier of the two declared coverage end times, and how many hours apart are their end times? Order the pairs by the earlier end time, earliest first.",
+      "gold_query": "select h.name, case when h.end_ts < l.end_ts then h.end_ts else l.end_ts end common_end, abs(h.end_ts - l.end_ts) / 3600000000.0 end_gap_hours from eia_series h join eia_series l on l.series_id = h.series_id || 'L' where h.series_id like 'EBA.CISO-%ID.H' order by common_end, end_gap_hours desc, h.name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "common_end",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "name": {
+              "EBA.CISO-SRP.ID.H": "SRP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Salt River Project Agricultural Improvement and Power District (SRP), hourly - UTC time": "SRP",
+              "EBA.CISO-AZPS.ID.H": "AZPS",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Arizona Public Service Company (AZPS), hourly - UTC time": "AZPS",
+              "EBA.CISO-NEVP.ID.H": "NEVP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Nevada Power Company (NEVP), hourly - UTC time": "NEVP",
+              "EBA.CISO-WALC.ID.H": "WALC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Western Area Power Administration - Desert Southwest Region (WALC), hourly - UTC time": "WALC",
+              "EBA.CISO-PACW.ID.H": "PACW",
+              "Actual Net Interchange for California Independent System Operator (CISO) to PacifiCorp West (PACW), hourly - UTC time": "PACW",
+              "EBA.CISO-BPAT.ID.H": "BPAT",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Bonneville Power Administration (BPAT), hourly - UTC time": "BPAT",
+              "EBA.CISO-TIDC.ID.H": "TIDC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Turlock Irrigation District (TIDC), hourly - UTC time": "TIDC",
+              "EBA.CISO-CEN.ID.H": "CEN",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Centro Nacional de Control de Energia (CEN), hourly - UTC time": "CEN",
+              "EBA.CISO-LDWP.ID.H": "LDWP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Los Angeles Department of Water and Power (LDWP), hourly - UTC time": "LDWP",
+              "EBA.CISO-IID.ID.H": "IID",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Imperial Irrigation District (IID), hourly - UTC time": "IID",
+              "EBA.CISO-BANC.ID.H": "BANC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Balancing Authority of Northern California (BANC), hourly - UTC time": "BANC"
+            },
+            "series_id": {
+              "EBA.CISO-SRP.ID.H": "SRP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Salt River Project Agricultural Improvement and Power District (SRP), hourly - UTC time": "SRP",
+              "EBA.CISO-AZPS.ID.H": "AZPS",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Arizona Public Service Company (AZPS), hourly - UTC time": "AZPS",
+              "EBA.CISO-NEVP.ID.H": "NEVP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Nevada Power Company (NEVP), hourly - UTC time": "NEVP",
+              "EBA.CISO-WALC.ID.H": "WALC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Western Area Power Administration - Desert Southwest Region (WALC), hourly - UTC time": "WALC",
+              "EBA.CISO-PACW.ID.H": "PACW",
+              "Actual Net Interchange for California Independent System Operator (CISO) to PacifiCorp West (PACW), hourly - UTC time": "PACW",
+              "EBA.CISO-BPAT.ID.H": "BPAT",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Bonneville Power Administration (BPAT), hourly - UTC time": "BPAT",
+              "EBA.CISO-TIDC.ID.H": "TIDC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Turlock Irrigation District (TIDC), hourly - UTC time": "TIDC",
+              "EBA.CISO-CEN.ID.H": "CEN",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Centro Nacional de Control de Energia (CEN), hourly - UTC time": "CEN",
+              "EBA.CISO-LDWP.ID.H": "LDWP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Los Angeles Department of Water and Power (LDWP), hourly - UTC time": "LDWP",
+              "EBA.CISO-IID.ID.H": "IID",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Imperial Irrigation District (IID), hourly - UTC time": "IID",
+              "EBA.CISO-BANC.ID.H": "BANC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Balancing Authority of Northern California (BANC), hourly - UTC time": "BANC"
+            },
+            "counterparty": {
+              "EBA.CISO-SRP.ID.H": "SRP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Salt River Project Agricultural Improvement and Power District (SRP), hourly - UTC time": "SRP",
+              "EBA.CISO-AZPS.ID.H": "AZPS",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Arizona Public Service Company (AZPS), hourly - UTC time": "AZPS",
+              "EBA.CISO-NEVP.ID.H": "NEVP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Nevada Power Company (NEVP), hourly - UTC time": "NEVP",
+              "EBA.CISO-WALC.ID.H": "WALC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Western Area Power Administration - Desert Southwest Region (WALC), hourly - UTC time": "WALC",
+              "EBA.CISO-PACW.ID.H": "PACW",
+              "Actual Net Interchange for California Independent System Operator (CISO) to PacifiCorp West (PACW), hourly - UTC time": "PACW",
+              "EBA.CISO-BPAT.ID.H": "BPAT",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Bonneville Power Administration (BPAT), hourly - UTC time": "BPAT",
+              "EBA.CISO-TIDC.ID.H": "TIDC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Turlock Irrigation District (TIDC), hourly - UTC time": "TIDC",
+              "EBA.CISO-CEN.ID.H": "CEN",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Centro Nacional de Control de Energia (CEN), hourly - UTC time": "CEN",
+              "EBA.CISO-LDWP.ID.H": "LDWP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Los Angeles Department of Water and Power (LDWP), hourly - UTC time": "LDWP",
+              "EBA.CISO-IID.ID.H": "IID",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Imperial Irrigation District (IID), hourly - UTC time": "IID",
+              "EBA.CISO-BANC.ID.H": "BANC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Balancing Authority of Northern California (BANC), hourly - UTC time": "BANC"
+            },
+            "counterparty_code": {
+              "EBA.CISO-SRP.ID.H": "SRP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Salt River Project Agricultural Improvement and Power District (SRP), hourly - UTC time": "SRP",
+              "EBA.CISO-AZPS.ID.H": "AZPS",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Arizona Public Service Company (AZPS), hourly - UTC time": "AZPS",
+              "EBA.CISO-NEVP.ID.H": "NEVP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Nevada Power Company (NEVP), hourly - UTC time": "NEVP",
+              "EBA.CISO-WALC.ID.H": "WALC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Western Area Power Administration - Desert Southwest Region (WALC), hourly - UTC time": "WALC",
+              "EBA.CISO-PACW.ID.H": "PACW",
+              "Actual Net Interchange for California Independent System Operator (CISO) to PacifiCorp West (PACW), hourly - UTC time": "PACW",
+              "EBA.CISO-BPAT.ID.H": "BPAT",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Bonneville Power Administration (BPAT), hourly - UTC time": "BPAT",
+              "EBA.CISO-TIDC.ID.H": "TIDC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Turlock Irrigation District (TIDC), hourly - UTC time": "TIDC",
+              "EBA.CISO-CEN.ID.H": "CEN",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Centro Nacional de Control de Energia (CEN), hourly - UTC time": "CEN",
+              "EBA.CISO-LDWP.ID.H": "LDWP",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Los Angeles Department of Water and Power (LDWP), hourly - UTC time": "LDWP",
+              "EBA.CISO-IID.ID.H": "IID",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Imperial Irrigation District (IID), hourly - UTC time": "IID",
+              "EBA.CISO-BANC.ID.H": "BANC",
+              "Actual Net Interchange for California Independent System Operator (CISO) to Balancing Authority of Northern California (BANC), hourly - UTC time": "BANC"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first week of March 2024, when were the two directional PJM–New York interchange readings closest to offsetting one another?",
+      "gold_query": "WITH pairs AS (\n  SELECT p.timestamp, p.value + n.value AS reciprocal_sum\n  FROM eia_hourly p JOIN eia_hourly n ON p.timestamp = n.timestamp\n  WHERE p.series_id = 'EBA.PJM-NYIS.ID.H' AND n.series_id = 'EBA.NYIS-PJM.ID.H'\n    AND p.timestamp >= '2024-03-01T00:00:00Z' AND p.timestamp < '2024-03-08T00:00:00Z'\n    AND p.value IS NOT NULL AND n.value IS NOT NULL\n), scored AS (SELECT *, abs(reciprocal_sum) AS sort_magnitude FROM pairs), ranked AS (\n  SELECT timestamp, dense_rank() OVER (ORDER BY sort_magnitude) AS position FROM scored\n)\nSELECT timestamp FROM ranked WHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across the archive, which five weekly windows had the largest absolute change from the preceding window in the sum of PJM's and MISO's average demand, and what was the signed change for each?",
+      "gold_query": "with p as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.PJM-ALL.D.H' sample by 7d align to calendar), m as (select timestamp,avg(value) v from eia_hourly where series_id='EBA.MISO-ALL.D.H' sample by 7d align to calendar), c as (select p.timestamp,p.v+m.v combined from p join m on p.timestamp=m.timestamp), x as (select timestamp,combined-lag(combined) over(order by timestamp) combined_change from c) select timestamp,combined_change from x where combined_change is not null order by abs(combined_change) desc limit 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among years in which at least one catalogued EIA series began coverage, which year had the largest increase in the number of starts compared with the preceding represented start year?",
+      "gold_query": "WITH starts AS (\n  SELECT extract(year FROM start_ts) AS start_year, count() AS series_count\n  FROM eia_series\n  WHERE start_ts IS NOT NULL\n  GROUP BY start_year\n), moved AS (\n  SELECT start_year, series_count,\n         series_count - lag(series_count) OVER (ORDER BY start_year) AS count_change\n  FROM starts\n)\n, ranked AS (SELECT start_year, dense_rank() OVER (ORDER BY count_change DESC) AS position FROM moved WHERE count_change IS NOT NULL)\nSELECT start_year FROM ranked WHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each calendar year, define each area's demand load factor as its average demand divided by its peak demand, and define the load-factor gap as CISO's factor minus ERCOT's. How do the years rank, from largest to smallest, by the year-over-year change in this gap?",
+      "gold_query": "WITH yearly AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.CISO-ALL.D.H' THEN value END) / max(CASE WHEN series_id = 'EBA.CISO-ALL.D.H' THEN value END) AS ciso_load_factor,\n    avg(CASE WHEN series_id = 'EBA.ERCO-ALL.D.H' THEN value END) / max(CASE WHEN series_id = 'EBA.ERCO-ALL.D.H' THEN value END) AS ercot_load_factor\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.D.H','EBA.ERCO-ALL.D.H') AND value IS NOT NULL\n  SAMPLE BY 1y ALIGN TO CALENDAR\n), gaps AS (\n  SELECT timestamp, ciso_load_factor - ercot_load_factor AS factor_gap FROM yearly\n), moved AS (\n  SELECT timestamp, factor_gap,\n         factor_gap - lag(factor_gap) OVER (ORDER BY timestamp) AS gap_change\n  FROM gaps\n)\nSELECT timestamp, gap_change FROM moved\nWHERE gap_change IS NOT NULL ORDER BY gap_change DESC, timestamp",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "gap_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "How do the calendar years rank by the year-over-year change in the demand coincidence factor for PJM and New York ISO?",
+      "gold_query": "WITH aligned AS (\n  SELECT timestamp,\n    max(CASE WHEN series_id = 'EBA.PJM-ALL.D.H' THEN value END) AS pjm_demand,\n    max(CASE WHEN series_id = 'EBA.NYIS-ALL.D.H' THEN value END) AS nyis_demand\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.PJM-ALL.D.H','EBA.NYIS-ALL.D.H') AND value IS NOT NULL\n  GROUP BY timestamp\n), yearly AS (\n  SELECT date_trunc('year', timestamp) AS year,\n    max(pjm_demand + nyis_demand) / (max(pjm_demand) + max(nyis_demand)) AS coincidence_factor\n  FROM aligned\n  WHERE pjm_demand IS NOT NULL AND nyis_demand IS NOT NULL\n  GROUP BY year\n), moved AS (\n  SELECT year, coincidence_factor,\n         coincidence_factor - lag(coincidence_factor) OVER (ORDER BY year) AS factor_change\n  FROM yearly\n)\nSELECT year, factor_change FROM moved\nWHERE factor_change IS NOT NULL ORDER BY factor_change DESC, year",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "factor_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From June 1 through July 31, 2026, which consecutive seven-day BANC window had the second-largest combined relative change in average demand and average total generation, measured against the preceding seven-day window using the square root of the sum of the squared relative changes?",
+      "gold_query": "with w as ( select timestamp, avg(case when series_id = 'EBA.BANC-ALL.D.H' then value else null end) as mean_demand_mwh, avg(case when series_id = 'EBA.BANC-ALL.NG.H' then value else null end) as mean_generation_mwh from eia_hourly where series_id in ('EBA.BANC-ALL.D.H','EBA.BANC-ALL.NG.H') and timestamp >= '2026-06-01T00:00:00Z' and timestamp < '2026-08-01T00:00:00Z' sample by 7d align to first observation ), c as ( select timestamp, (mean_demand_mwh - lag(mean_demand_mwh) over(order by timestamp)) / nullif(abs(lag(mean_demand_mwh) over(order by timestamp)), 0) as demand_relative_change, (mean_generation_mwh - lag(mean_generation_mwh) over(order by timestamp)) / nullif(abs(lag(mean_generation_mwh) over(order by timestamp)), 0) as generation_relative_change from w ), scored AS (\n  SELECT timestamp, sqrt(demand_relative_change * demand_relative_change\n       + generation_relative_change * generation_relative_change) AS combined_relative_change\n  FROM c WHERE demand_relative_change IS NOT NULL AND generation_relative_change IS NOT NULL\n), ranked AS (\n  SELECT timestamp, dense_rank() OVER (ORDER BY combined_relative_change DESC) AS position\n  FROM scored\n)\nSELECT timestamp AS week_start FROM ranked WHERE position = 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the second quarter of 2024, calculate the weekly gap by subtracting ERCOT's average wind generation from CISO's. Which week had the largest absolute change in this gap from the previous week, and what was the signed change?",
+      "gold_query": "WITH weekly AS (\n  SELECT timestamp,\n    avg(CASE WHEN series_id = 'EBA.CISO-ALL.NG.WND.H' THEN value END)\n      - avg(CASE WHEN series_id = 'EBA.ERCO-ALL.NG.WND.H' THEN value END) AS wind_gap\n  FROM eia_hourly\n  WHERE series_id IN ('EBA.CISO-ALL.NG.WND.H','EBA.ERCO-ALL.NG.WND.H')\n    AND timestamp >= '2024-03-25T00:00:00Z' AND timestamp < '2024-07-01T00:00:00Z'\n    AND value IS NOT NULL\n  SAMPLE BY 7d ALIGN TO CALENDAR\n), moved AS (\n  SELECT timestamp, wind_gap,\n         wind_gap - lag(wind_gap) OVER (ORDER BY timestamp) AS weekly_change\n  FROM weekly\n)\nSELECT timestamp, weekly_change FROM moved\nWHERE timestamp >= '2024-04-01T00:00:00Z' AND weekly_change IS NOT NULL\nORDER BY abs(weekly_change) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "quest_eia_balancing-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among catalogued UTC-hourly balancing-authority demand series in the first half of November 2024, which authority achieved the largest one-day improvement in its daily average-demand rank, and on what day?",
+      "gold_query": "WITH daily AS (\n  SELECT date_trunc('day', h.timestamp) AS day, s.series_id, s.name,\n         avg(h.value) AS mean_demand\n  FROM eia_hourly h\n  JOIN eia_series s ON h.series_id = s.series_id\n  WHERE s.frequency = 'H' AND s.series_id LIKE 'EBA.%-ALL.D.H'\n    AND h.timestamp >= '2024-11-01T00:00:00Z' AND h.timestamp < '2024-11-16T00:00:00Z'\n    AND h.value IS NOT NULL\n  GROUP BY day, s.series_id, s.name\n), ranked AS (\n  SELECT day, series_id, name, mean_demand,\n         row_number() OVER (PARTITION BY day ORDER BY mean_demand DESC, series_id) AS demand_position\n  FROM daily\n), moved AS (\n  SELECT day, series_id, name, demand_position,\n         lag(demand_position) OVER (PARTITION BY series_id ORDER BY day) AS prior_position\n  FROM ranked\n)\nSELECT day, name, prior_position - demand_position AS rank_improvement\nFROM moved\nWHERE prior_position IS NOT NULL\nORDER BY rank_improvement DESC, day, name LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "package": {
+    "id": "prometheus_petshop",
+    "domain": "AIOps",
+    "schema_model": "metric_label",
+    "query_language": "PromQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Prometheus PetShop microservice telemetry and topology",
+      "description": "Complete latency, five-minute request-count, and availability observations from four PetShop traffic patterns, including four no-issue baselines and 68 controlled issue runs. Separate info metrics retain the published case annotations and directed service topology. Issue annotations are metadata only; the database does not establish anomaly detection or causal inference results.",
+      "engine": {
+        "name": "prometheus",
+        "version": "2.54.1"
+      },
+      "query_language": "PromQL: Prometheus Query Language. Instant queries execute at the fixed benchmark current_time. Use label matchers and range-vector functions for historical samples; gauge values may be aggregated with the appropriate *_over_time function, while one-valued info metrics describe historical case or topology metadata.",
+      "time": {
+        "current_time": "2023-09-08T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {"start": "2023-04-12T21:05:00Z", "end": "2023-04-13T15:30:00Z"},
+          {"start": "2023-04-18T17:27:00Z", "end": "2023-04-19T07:27:00Z"},
+          {"start": "2023-04-20T23:10:00Z", "end": "2023-04-22T19:10:00Z"},
+          {"start": "2023-04-22T19:55:00Z", "end": "2023-04-28T13:30:00Z"},
+          {"start": "2023-04-28T19:25:00Z", "end": "2023-04-30T15:30:00Z"},
+          {"start": "2023-08-21T09:00:00Z", "end": "2023-08-23T10:00:00Z"},
+          {"start": "2023-09-05T14:00:00Z", "end": "2023-09-07T15:00:00Z"}
+        ]
+      }
+    },
+    "schema": {
+      "metrics": [
+        {
+          "name": "petshop_latency_seconds",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "PetShop component latency restored from the source latency columns and distinguished by the publisher's Average, p50, p90, p95, or p99 statistic.",
+          "unit": "seconds",
+          "shared_label_refs": ["dataset", "traffic_pattern", "run_type", "split", "issue_id", "microservice"],
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "Publisher-provided statistic represented by this latency series.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "Average", "description": "Arithmetic mean latency in the source interval."},
+                {"value": "p50", "description": "50th-percentile latency in the source interval."},
+                {"value": "p90", "description": "90th-percentile latency in the source interval."},
+                {"value": "p95", "description": "95th-percentile latency in the source interval."},
+                {"value": "p99", "description": "99th-percentile latency in the source interval."}
+              ]}
+            }
+          ],
+          "value_semantics": "A latency statistic for one component and one five-minute source interval. Empty source cells are absent samples rather than zero latency.",
+          "source_range": {"minimum": 0.00003629326820373535, "maximum": 57.94756732698769}
+        },
+        {
+          "name": "petshop_request_count",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of requests summed by the publisher for a PetShop component during each five-minute source interval.",
+          "unit": "requests",
+          "shared_label_refs": ["dataset", "traffic_pattern", "run_type", "split", "issue_id", "microservice"],
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "Publisher-provided aggregation represented by this request-count series.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "Sum", "description": "Count summed over the source five-minute interval."}
+              ]}
+            }
+          ],
+          "value_semantics": "A per-interval request count that may rise or fall between samples; it is not a cumulative Prometheus counter.",
+          "source_range": {"minimum": 0, "maximum": 2889}
+        },
+        {
+          "name": "petshop_availability_percent",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "PetShop component availability percentage reported by the publisher for each five-minute source interval.",
+          "unit": "percent",
+          "shared_label_refs": ["dataset", "traffic_pattern", "run_type", "split", "issue_id", "microservice"],
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "Publisher-provided aggregation represented by this availability series.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "Average", "description": "Mean availability percentage in the source interval."}
+              ]}
+            }
+          ],
+          "value_semantics": "Availability on a 0-to-100 percent scale. Empty source cells are absent samples, not zero availability.",
+          "source_range": {"minimum": 0, "maximum": 100}
+        },
+        {
+          "name": "petshop_case_info",
+          "type": "info",
+          "value_type": "DOUBLE",
+          "description": "One-valued metadata series for each of the 68 published controlled issue cases, timestamped at that case's target timestamp.",
+          "unit": null,
+          "shared_label_refs": ["dataset", "traffic_pattern", "split", "issue_id"],
+          "labels": [
+            {
+              "name": "root_cause_node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Component named by the publisher as the controlled issue's root-cause node; the source root-cause metric is null for every case and is not fabricated.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "PetSearch_AWS::ECS::Fargate", "description": "PetSearch Fargate component named by issue metadata."},
+                {"value": "lambdastatusupdater_AWS::Lambda::Function", "description": "Status-updater Lambda function named by issue metadata."},
+                {"value": "payforadoption_AWS::ECS::Container", "description": "Pay-for-adoption ECS container named by issue metadata."},
+                {"value": "petInfo_AWS::DynamoDB::Table", "description": "Pet information DynamoDB table named by issue metadata."},
+                {"value": "petlistadoptions_AWS::ECS::Fargate", "description": "Pet-list-adoptions Fargate component named by issue metadata."}
+              ]}
+            },
+            {
+              "name": "target_node",
+              "type": "STRING",
+              "role": "label",
+              "description": "Service-level objective target node in the published case metadata.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "PetSite", "description": "PetShop web-site component used as the target in every published issue case."}
+              ]}
+            },
+            {
+              "name": "target_metric",
+              "type": "STRING",
+              "role": "label",
+              "description": "Metric named as the affected target in the case metadata.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "availability", "description": "Availability is the case target metric."},
+                {"value": "latency", "description": "Latency is the case target metric."}
+              ]}
+            },
+            {
+              "name": "target_statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "Aggregation named for the affected target metric in the case metadata.",
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "Average", "description": "The case target uses the source Average statistic."}
+              ]}
+            }
+          ],
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": 1, "description": "The labelled issue case exists in the published metadata."}
+          ]},
+          "value_semantics": "The constant value 1 means that the labelled published case exists. It does not represent an anomaly score, probability, or causal estimate.",
+          "source_range": {"minimum": 1, "maximum": 1}
+        },
+        {
+          "name": "petshop_topology_edge_info",
+          "type": "info",
+          "value_type": "DOUBLE",
+          "description": "One-valued metadata series for each directed row-to-column edge in a published traffic-pattern adjacency matrix.",
+          "unit": null,
+          "shared_label_refs": ["dataset", "traffic_pattern", "microservice", "target_microservice"],
+          "labels": [],
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": 1, "description": "The directed edge is present in the source adjacency matrix."}
+          ]},
+          "value_semantics": "The constant value 1 means that a directed edge from microservice to target_microservice exists for the labelled traffic pattern. It is not a request count.",
+          "source_range": {"minimum": 1, "maximum": 1}
+        }
+      ],
+      "shared_labels": [
+        {
+          "name": "dataset",
+          "type": "STRING",
+          "role": "label",
+          "description": "Package-isolation label added deterministically to every PetShop series.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "prom_petshop", "description": "The fixed Amazon Science PetShop source archive."}
+          ]}
+        },
+        {
+          "name": "traffic_pattern",
+          "type": "STRING",
+          "role": "label",
+          "description": "Publisher directory identifying the workload traffic pattern for metrics, cases, and topology.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "high_traffic", "description": "High-traffic workload scenario."},
+            {"value": "low_traffic", "description": "Low-traffic workload scenario."},
+            {"value": "temporal_traffic1", "description": "First time-varying traffic scenario."},
+            {"value": "temporal_traffic2", "description": "Second time-varying traffic scenario."}
+          ]}
+        },
+        {
+          "name": "run_type",
+          "type": "STRING",
+          "role": "label",
+          "description": "Whether telemetry comes from a complete normal baseline or one controlled issue run.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "noissue", "description": "Complete baseline run in the source noissue directory."},
+            {"value": "issue", "description": "Complete five-sample controlled issue run."}
+          ]}
+        },
+        {
+          "name": "split",
+          "type": "STRING",
+          "role": "label",
+          "description": "Publisher dataset split for an issue run; normal baselines use the explicit none value.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "none", "description": "No train/test split applies to a no-issue baseline."},
+            {"value": "test", "description": "Issue case in the publisher's test split."},
+            {"value": "train", "description": "Issue case in the publisher's train split."}
+          ]}
+        },
+        {
+          "name": "issue_id",
+          "type": "STRING",
+          "role": "label",
+          "description": "Issue directory name scoped by traffic_pattern and split; normal baselines use none.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "none", "description": "No issue identifier applies to a no-issue baseline."},
+            {"value": "issue_0", "description": "Source issue directory ordinal 0 within its traffic pattern and split."},
+            {"value": "issue_1", "description": "Source issue directory ordinal 1 within its traffic pattern and split."},
+            {"value": "issue_2", "description": "Source issue directory ordinal 2 within its traffic pattern and split."},
+            {"value": "issue_3", "description": "Source issue directory ordinal 3 within its traffic pattern and split."},
+            {"value": "issue_4", "description": "Source issue directory ordinal 4 within its traffic pattern and split."},
+            {"value": "issue_5", "description": "Source issue directory ordinal 5 within its traffic pattern and split."},
+            {"value": "issue_6", "description": "Source issue directory ordinal 6 within its traffic pattern and split."},
+            {"value": "issue_7", "description": "Source issue directory ordinal 7 within its traffic pattern and split."},
+            {"value": "issue_8", "description": "Source issue directory ordinal 8 within its traffic pattern and split."},
+            {"value": "issue_9", "description": "Source issue directory ordinal 9 within its traffic pattern and split."},
+            {"value": "issue_10", "description": "Source issue directory ordinal 10 within its traffic pattern and split."},
+            {"value": "issue_11", "description": "Source issue directory ordinal 11 within its traffic pattern and split."},
+            {"value": "issue_12", "description": "Source issue directory ordinal 12 within its traffic pattern and split."},
+            {"value": "issue_13", "description": "Source issue directory ordinal 13 within its traffic pattern and split."},
+            {"value": "issue_14", "description": "Source issue directory ordinal 14 within its traffic pattern and split."},
+            {"value": "issue_15", "description": "Source issue directory ordinal 15 within its traffic pattern and split."},
+            {"value": "issue_16", "description": "Source issue directory ordinal 16 within its traffic pattern and split."},
+            {"value": "issue_17", "description": "Source issue directory ordinal 17 within its traffic pattern and split."}
+          ]}
+        },
+        {
+          "name": "microservice",
+          "type": "STRING",
+          "role": "label",
+          "description": "Exact component identifier restored from the source microservice header; it includes application services, AWS resources, clients, databases, and remote endpoints and is also the row/source endpoint of topology edges.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "169.254.170.2_remote", "description": "Link-local remote endpoint component in the source graph."},
+            {"value": "AWS::StepFunctions::StateMachine", "description": "AWS Step Functions state-machine resource component."},
+            {"value": "AWSSimpleSystemsManagement_AWS::AWSSimpleSystemsManagement", "description": "AWS Simple Systems Management component using the source's full resource spelling."},
+            {"value": "DynamoDB_AWS::DynamoDB", "description": "AWS DynamoDB service component."},
+            {"value": "Evidently_AWS::Evidently", "description": "AWS Evidently service component."},
+            {"value": "PGSQL Query_remote", "description": "Remote PostgreSQL-query component."},
+            {"value": "PetAdoptionStatusUpdater/prod_AWS::ApiGateway::Stage", "description": "Production API Gateway stage for the pet-adoption status updater."},
+            {"value": "PetSearch_AWS::ECS::Fargate", "description": "PetSearch workload represented as an AWS ECS Fargate component."},
+            {"value": "PetSearch_client", "description": "Client component associated with PetSearch."},
+            {"value": "PetSite", "description": "PetShop web-site application component."},
+            {"value": "S3_AWS::S3", "description": "AWS S3 storage-service component."},
+            {"value": "SSM_AWS::SSM", "description": "AWS Systems Manager service component under the SSM source name."},
+            {"value": "STS_AWS::STS", "description": "AWS Security Token Service component."},
+            {"value": "Servi-searc.us-west-2.elb.amazonaws.com_remote", "description": "Publisher-cased remote search-service load-balancer endpoint."},
+            {"value": "SimpleNotificationService_AWS::SimpleNotificationService", "description": "AWS Simple Notification Service component."},
+            {"value": "SimpleSystemsManagement_AWS::SimpleSystemsManagement", "description": "AWS Simple Systems Management service component."},
+            {"value": "StepFnStateMachine76D362E8-T67Tg48ke8oK_client", "description": "Client component for the source-named Step Functions state machine."},
+            {"value": "StepFunctions_AWS::StepFunctions", "description": "AWS Step Functions service component."},
+            {"value": "adoptions@services-database.us-west-2.rds.amazonaws.com_Database::SQL", "description": "Pet-adoptions SQL database endpoint hosted on AWS RDS."},
+            {"value": "amazon.com_remote", "description": "Remote amazon.com endpoint component."},
+            {"value": "execute-api.us-west-2.amazonaws.com_remote", "description": "Remote regional AWS API Gateway execution endpoint."},
+            {"value": "https://sqs.us-west-2.amazonaws.com/Services-sqspetadoption_AWS::SQS::Queue", "description": "Pet-adoption AWS SQS queue endpoint component."},
+            {"value": "invalid_AWS::DynamoDB::Table", "description": "Source-named invalid DynamoDB table component retained verbatim."},
+            {"value": "lambda_step_priceGreaterThan55", "description": "Lambda workflow step for the price-greater-than-55 branch."},
+            {"value": "lambda_step_priceGreaterThan55_AWS::Lambda", "description": "AWS Lambda service representation of the price-greater-than-55 step."},
+            {"value": "lambda_step_priceGreaterThan55_AWS::Lambda::Function", "description": "AWS Lambda function resource for the price-greater-than-55 step."},
+            {"value": "lambda_step_priceLessThan55", "description": "Lambda workflow step for the price-less-than-55 branch."},
+            {"value": "lambda_step_priceLessThan55_AWS::Lambda", "description": "AWS Lambda service representation of the price-less-than-55 step."},
+            {"value": "lambda_step_priceLessThan55_AWS::Lambda::Function", "description": "AWS Lambda function resource for the price-less-than-55 step."},
+            {"value": "lambda_step_readDDB", "description": "Lambda workflow step that reads DynamoDB."},
+            {"value": "lambda_step_readDDB_AWS::Lambda", "description": "AWS Lambda service representation of the DynamoDB-read step."},
+            {"value": "lambda_step_readDDB_AWS::Lambda::Function", "description": "AWS Lambda function resource for the DynamoDB-read step."},
+            {"value": "lambdastatusupdater_AWS::Lambda", "description": "AWS Lambda service representation of the adoption-status updater."},
+            {"value": "lambdastatusupdater_AWS::Lambda::Function", "description": "AWS Lambda function resource for the adoption-status updater."},
+            {"value": "payforadoption_AWS::ECS::Container", "description": "Pay-for-adoption application container on AWS ECS."},
+            {"value": "payforadoption_client", "description": "Client component associated with pay-for-adoption."},
+            {"value": "petInfo_AWS::DynamoDB::Table", "description": "Pet information DynamoDB table resource."},
+            {"value": "petlistadoptions_AWS::ECS::Fargate", "description": "Pet-list-adoptions workload represented as an AWS ECS Fargate component."},
+            {"value": "petlistadoptions_client", "description": "Client component associated with pet-list-adoptions."},
+            {"value": "servi-lista.us-west-2.elb.amazonaws.com_remote", "description": "Remote list-adoptions load-balancer endpoint."},
+            {"value": "servi-payfo.us-west-2.elb.amazonaws.com_remote", "description": "Remote pay-for-adoption load-balancer endpoint."},
+            {"value": "servi-petsi.us-west-2.elb.amazonaws.com_remote", "description": "Remote PetSite load-balancer endpoint."},
+            {"value": "servi-searc.us-west-2.elb.amazonaws.com_remote", "description": "Remote search-service load-balancer endpoint."},
+            {"value": "www.amazon.com_remote", "description": "Remote www.amazon.com endpoint component."}
+          ]}
+        },
+        {
+          "name": "target_microservice",
+          "type": "STRING",
+          "role": "label",
+          "description": "Exact adjacency-matrix column/target component for a directed topology edge.",
+          "values": {"kind": "enum", "completeness": "complete", "items": [
+            {"value": "169.254.170.2_remote", "description": "Target endpoint 169.254.170.2_remote in a source graph."},
+            {"value": "AWS::StepFunctions::StateMachine", "description": "Target AWS Step Functions state-machine resource in a source graph."},
+            {"value": "AWSSimpleSystemsManagement_AWS::AWSSimpleSystemsManagement", "description": "Target AWS Simple Systems Management component in a source graph."},
+            {"value": "DynamoDB_AWS::DynamoDB", "description": "Target AWS DynamoDB service component in a source graph."},
+            {"value": "Evidently_AWS::Evidently", "description": "Target AWS Evidently service component in a source graph."},
+            {"value": "PGSQL Query_remote", "description": "Target remote PostgreSQL-query component in a source graph."},
+            {"value": "PetAdoptionStatusUpdater/prod_AWS::ApiGateway::Stage", "description": "Target status-updater API Gateway stage in a source graph."},
+            {"value": "PetSearch_AWS::ECS::Fargate", "description": "Target PetSearch Fargate component in a source graph."},
+            {"value": "S3_AWS::S3", "description": "Target AWS S3 component in a source graph."},
+            {"value": "SSM_AWS::SSM", "description": "Target AWS Systems Manager component in a source graph."},
+            {"value": "STS_AWS::STS", "description": "Target AWS Security Token Service component in a source graph."},
+            {"value": "Servi-searc.us-west-2.elb.amazonaws.com_remote", "description": "Target publisher-cased search load-balancer endpoint in a source graph."},
+            {"value": "SimpleNotificationService_AWS::SimpleNotificationService", "description": "Target AWS Simple Notification Service component in a source graph."},
+            {"value": "SimpleSystemsManagement_AWS::SimpleSystemsManagement", "description": "Target AWS Simple Systems Management component in a source graph."},
+            {"value": "StepFunctions_AWS::StepFunctions", "description": "Target AWS Step Functions service component in a source graph."},
+            {"value": "adoptions@services-database.us-west-2.rds.amazonaws.com_Database::SQL", "description": "Target pet-adoptions SQL database endpoint in a source graph."},
+            {"value": "amazon.com_remote", "description": "Target remote amazon.com endpoint in a source graph."},
+            {"value": "execute-api.us-west-2.amazonaws.com_remote", "description": "Target AWS API execution endpoint in a source graph."},
+            {"value": "https://sqs.us-west-2.amazonaws.com/Services-sqspetadoption_AWS::SQS::Queue", "description": "Target pet-adoption SQS queue in a source graph."},
+            {"value": "invalid_AWS::DynamoDB::Table", "description": "Target source-named invalid DynamoDB table in a source graph."},
+            {"value": "lambda_step_priceGreaterThan55", "description": "Target price-greater-than-55 workflow step in a source graph."},
+            {"value": "lambda_step_priceGreaterThan55_AWS::Lambda", "description": "Target Lambda service for the price-greater-than-55 step in a source graph."},
+            {"value": "lambda_step_priceGreaterThan55_AWS::Lambda::Function", "description": "Target Lambda function for the price-greater-than-55 step in a source graph."},
+            {"value": "lambda_step_priceLessThan55", "description": "Target price-less-than-55 workflow step in a source graph."},
+            {"value": "lambda_step_priceLessThan55_AWS::Lambda", "description": "Target Lambda service for the price-less-than-55 step in a source graph."},
+            {"value": "lambda_step_priceLessThan55_AWS::Lambda::Function", "description": "Target Lambda function for the price-less-than-55 step in a source graph."},
+            {"value": "lambda_step_readDDB", "description": "Target DynamoDB-read workflow step in a source graph."},
+            {"value": "lambda_step_readDDB_AWS::Lambda", "description": "Target Lambda service for the DynamoDB-read step in a source graph."},
+            {"value": "lambda_step_readDDB_AWS::Lambda::Function", "description": "Target Lambda function for the DynamoDB-read step in a source graph."},
+            {"value": "lambdastatusupdater_AWS::Lambda", "description": "Target adoption-status-updater Lambda service in a source graph."},
+            {"value": "lambdastatusupdater_AWS::Lambda::Function", "description": "Target adoption-status-updater Lambda function in a source graph."},
+            {"value": "payforadoption_AWS::ECS::Container", "description": "Target pay-for-adoption ECS container in a source graph."},
+            {"value": "petInfo_AWS::DynamoDB::Table", "description": "Target pet information DynamoDB table in a source graph."},
+            {"value": "petlistadoptions_AWS::ECS::Fargate", "description": "Target pet-list-adoptions Fargate component in a source graph."},
+            {"value": "servi-lista.us-west-2.elb.amazonaws.com_remote", "description": "Target list-adoptions load-balancer endpoint in a source graph."},
+            {"value": "servi-payfo.us-west-2.elb.amazonaws.com_remote", "description": "Target pay-for-adoption load-balancer endpoint in a source graph."},
+            {"value": "servi-petsi.us-west-2.elb.amazonaws.com_remote", "description": "Target PetSite load-balancer endpoint in a source graph."},
+            {"value": "servi-searc.us-west-2.elb.amazonaws.com_remote", "description": "Target search-service load-balancer endpoint in a source graph."},
+            {"value": "www.amazon.com_remote", "description": "Target remote www.amazon.com endpoint in a source graph."}
+          ]}
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Amazon Science PetShop Dataset",
+      "uri": "https://github.com/amazon-science/petshop-root-cause-analysis",
+      "version": "2e96f937c4c044b8b4aad03217592cd52e66db5d",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "prometheus_http",
+    "config": {
+      "base_url": "http://127.0.0.1:29109",
+      "endpoint": "/api/v1/query",
+      "time": 1694131200,
+      "query_timeout": "170s"
+    }
+  }
+}

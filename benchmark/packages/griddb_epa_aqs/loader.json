@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "database_id": "griddb_epa_aqs",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/GridDB/griddb_epa_aqs",
+    "inventory": "metadata/staging_inventory.tsv",
+    "build_input_count": 14,
+    "build_input_bytes": 9037170,
+    "checksum_manifest": "data/staging_build_inputs.sha256",
+    "checksum_manifest_sha256": "31375f830c7d9ff80090998c2ecbe7456e68345bd85926bd7955fad4b10de230"
+  },
+  "target": {
+    "tsdb": "GridDB Community Edition",
+    "version": "5.6.0",
+    "database": "public",
+    "namespace": ["griddb_epa_aqs_sites", "griddb_epa_aqs_monitors", "griddb_epa_aqs_measurements"],
+    "container": "griddb-final"
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/griddb/docker-compose.yml", "service": "griddb-final", "container": "griddb-final", "wait_seconds": 3},
+    {"type": "docker_exec", "container": "griddb-final", "command": ["gs_stat", "-u", "admin/admin"], "retries": 30, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_griddb.py", "--db", "griddb_epa_aqs"]}
+  ]
+}

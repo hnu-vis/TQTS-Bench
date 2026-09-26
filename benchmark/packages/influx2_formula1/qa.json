@@ -1,0 +1,2708 @@
+{
+  "database_id": "influx2_formula1",
+  "qa": [
+    {
+      "id": "tsdb-influx2-formula1-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which five constructors earned the most points across the main and sprint races of the completed 2025 Formula 1 season, in descending order of their total points?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.season_year == \"2025\")\n  |> group(columns: [\"constructor_id\"])\n  |> sum(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"constructor_id\", \"_value\"])\n  |> rename(columns: {_value: \"total_points\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "total_points",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which three drivers recorded the shortest fastest-lap times at the 2021 Italian Grand Prix, ranked from fastest to slowest?",
+      "gold_query": "lap_times = from(bucket: \"influx2_formula1\")\n  |> range(start: 2021-09-12T00:00:00Z, stop: 2021-09-13T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"fastest_laps\" and r.race_id == \"1049\" and (r._field == \"time_ms\" or r._field == \"lap\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> keep(columns: [\"driver_id\", \"constructor_id\", \"lap\", \"time_ms\"])\n\ndriver_names = from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-05-13T00:00:00Z, stop: 1950-05-14T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"drivers\" and r._field == \"full_name\")\n  |> keep(columns: [\"driver_id\", \"_value\"])\n  |> rename(columns: {_value: \"full_name\"})\n\njoin(tables: {laps: lap_times, drivers: driver_names}, on: [\"driver_id\"])\n  |> keep(columns: [\"driver_id\", \"full_name\", \"constructor_id\", \"lap\", \"time_ms\"])\n  |> group()\n  |> sort(columns: [\"time_ms\"])\n  |> limit(n: 3)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time_ms",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "driver_id",
+              "full_name",
+              "constructor_id"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "lap": "lap",
+              "time_ms": "time_ms"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Across Formula 1 history, how many main-race result rows were recorded for every sprint-result row?",
+      "gold_query": "main = from(bucket: \"influx2_formula1\") |> range(start: 1950-05-13T00:00:00Z, stop: 2027-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"record_present\" and r.result_type == \"main\") |> group() |> count() |> map(fn: (r) => ({key: \"all\", main_count: r._value}))\nsprint = from(bucket: \"influx2_formula1\") |> range(start: 1950-05-13T00:00:00Z, stop: 2027-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"record_present\" and r.result_type == \"sprint\") |> group() |> count() |> map(fn: (r) => ({key: \"all\", sprint_count: r._value}))\njoin(tables: {main: main, sprint: sprint}, on: [\"key\"]) |> map(fn: (r) => ({main_per_sprint: float(v: r.main_count) / float(v: r.sprint_count)}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-004",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which driver recorded the largest season-to-season increase in championship points anywhere in the archive?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_statistics\" and r._field == \"total_points\" and r.statistic_type == \"driver\") |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full archive, at which Grands Prix did the recorded race lap count differ from that of the immediately preceding Grand Prix, and by how many laps did it increase or decrease?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-05-13T00:00:00Z, stop: 2027-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"races\" and r._field == \"laps\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0) |> keep(columns: [\"_time\", \"_value\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did Driver of the Day vote share change from the preceding classification record?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:0)|>filter(fn:(r)=>r._measurement==\"driver_of_the_day\" and r._field==\"vote_percentage\")|>group()|>sort(columns:[\"_time\"])|>difference()|>filter(fn:(r)=>r._value!=0.0)|>keep(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did the calendar gap between successive Grands Prix change?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-05-13T00:00:00Z, stop: 2027-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"races\" and r._field == \"record_present\") |> group() |> sort(columns: [\"_time\"]) |> elapsed(unit: 1d) |> difference(columns: [\"elapsed\"], nonNegative: false) |> filter(fn: (r) => r.elapsed != 0) |> keep(columns: [\"_time\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the 2024 season, on which race dates did Max Verstappen score more than 20 points, and how far above 20 was each score?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.result_type == \"main\" and r.driver_id == \"max-verstappen\" and r._value > 20.0) |> map(fn: (r) => ({r with points_above_20: r._value - 20.0})) |> keep(columns: [\"_time\", \"round\", \"race_id\", \"points_above_20\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across consecutive 28-day windows starting on December 21, 2023, how much did the points awarded in the latest 2024 main-race or sprint result with recorded points in each nonempty window rise or fall compared with the latest such result in the previous nonempty window, regardless of driver?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\")|>group()|> sort(columns: [\"_time\"]) |> aggregateWindow(every:28d,fn:last,createEmpty:false)|> sort(columns: [\"_time\"]) |> difference()\n |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Considering only 2025 fastest-lap records across all drivers, by how many milliseconds did the time in the latest record of each nonempty 14-day period rise or fall from the latest record in the previous nonempty period? The periods are consecutive, beginning on December 19, 2024.",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"fastest_laps\" and r._field==\"time_ms\")|>group()|> sort(columns: [\"_time\"]) |> aggregateWindow(every:14d,fn:last,createEmpty:false)|> sort(columns: [\"_time\"]) |> difference()\n |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From 2019 through 2025, what were Ferrari's and McLaren's constructors' championship positions in their latest recorded standings within each calendar quarter that had standings for both teams?",
+      "gold_query": "base = from(bucket: \"influx2_formula1\")\n  |> range(start: 2019-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_standings\" and r._field == \"position_number\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\") and (r.standings_type == \"constructor\"))\n\nleft = base |> filter(fn: (r) => r.constructor_id == \"ferrari\") |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\nright = base |> filter(fn: (r) => r.constructor_id == \"mclaren\") |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\n\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value_left\", \"_value_right\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value_left": "_value_left",
+              "_value_right": "_value_right"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 2021 and 2025, compare Lewis Hamilton's and Max Verstappen's last main-race finish in each month.",
+      "gold_query": "base = from(bucket: \"influx2_formula1\")\n  |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and (r.driver_id == \"lewis-hamilton\" or r.driver_id == \"max-verstappen\") and (r.result_type == \"main\"))\n\nleft = base |> filter(fn: (r) => r.driver_id == \"lewis-hamilton\") |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\nright = base |> filter(fn: (r) => r.driver_id == \"max-verstappen\") |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\n\nunion(tables: [left, right])\n  |> map(fn: (r) => ({_time: r._time, driver: if r.driver_id == \"lewis-hamilton\" then \"_value_left\" else \"_value_right\", _value: r._value}))\n  |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"driver\"], valueColumn: \"_value\")",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value_left": "_value_left",
+              "_value_right": "_value_right"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the 2023 and 2024 seasons, compare Lando Norris's and Oscar Piastri's last qualifying position in each quarter.",
+      "gold_query": "base = from(bucket: \"influx2_formula1\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"session_results\" and r._field == \"position_number\" and (r.driver_id == \"lando-norris\" or r.driver_id == \"oscar-piastri\") and (r.session_type == \"qualifying\"))\n\nleft = base |> filter(fn: (r) => r.driver_id == \"lando-norris\") |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\nright = base |> filter(fn: (r) => r.driver_id == \"oscar-piastri\") |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\n\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value_left\", \"_value_right\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value_left": "_value_left",
+              "_value_right": "_value_right"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For each of Max Verstappen's recorded main-race finishes after his first in 2024, how did his finishing position change from his preceding recorded finish that year? Express the change in places, with a positive value for a worse finish, a negative value for a better finish, and zero for no change.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and r.result_type == \"main\" and r.driver_id == \"max-verstappen\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"round\", \"race_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On which 2024 race dates did both Charles Leclerc and Carlos Sainz finish on the podium?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and r.result_type == \"main\" and (r.driver_id == \"charles-leclerc\" or r.driver_id == \"carlos-sainz-jr\") and r._value <= 3) |> map(fn: (r) => ({r with _time: time(v: int(v: r._time) / 1000000000 * 1000000000)})) |> group() |> pivot(rowKey: [\"_time\", \"race_id\", \"season_year\", \"round\"], columnKey: [\"driver_id\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r[\"charles-leclerc\"] and exists r[\"carlos-sainz-jr\"]) |> keep(columns: [\"_time\", \"race_id\", \"round\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each decade from the 1950s through the 2020s covered by the archive, how many different bases for dating session results were used, distinguishing an official session start from a parent-race time used when the session start was unavailable?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-05-13T00:00:00Z, stop: 2027-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"session_results\" and r._field == \"record_present\") |> window(every: 10y) |> group(columns: [\"_start\", \"_stop\"]) |> distinct(column: \"time_basis\") |> map(fn: (r) => ({r with _value: 1})) |> sum() |> map(fn: (r) => ({_time: r._start, provenance_state_count: r._value}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 1970 through 2026, how many results were marked as Formula 1 Grand Slams in each season, including main races and sprints?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:0,stop:2027-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"grand_slam\")|>group()|>map(fn:(r)=>({r with _value:if r._value then 1 else 0}))|>aggregateWindow(every:1y,fn:sum,createEmpty:false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-018",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each season and driver, when was their last recorded fastest-lap classification?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"fastest_laps\" and r._field == \"position_number\")\n  |> window(every: 1y)\n  |> group(columns: [\"_start\", \"_stop\", \"driver_id\"])\n  |> sort(columns: [\"_time\"])\n  |> last()\n  |> keep(columns: [\"_time\", \"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each constructor and calendar month from 2011 through 2026 with pit-stop records, on what race date did its first recorded pit stop that month occur?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2011-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"pit_stops\" and r._field == \"stop\")\n  |> window(every: 1mo)\n  |> group(columns: [\"_start\", \"_stop\", \"constructor_id\"])\n  |> sort(columns: [\"_time\"])\n  |> first()\n  |> keep(columns: [\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which seasons from 2015 through 2024 did Lewis Hamilton score at least ten main-race podiums, and how many did he have?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2015-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and r.result_type == \"main\" and r.driver_id == \"lewis-hamilton\" and r._value <= 3)\n  |> group()\n  |> aggregateWindow(every: 1y, fn: count, createEmpty: false)\n  |> filter(fn: (r) => r._value >= 10)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During 2024, which calendar months gave McLaren more than 80 main-race points?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and r.result_type==\"main\" and r.constructor_id==\"mclaren\")|>group()|>aggregateWindow(every:1mo,fn:sum,createEmpty:false)|>filter(fn:(r)=>r._value>80.0)|>keep(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Considering only 2025 main-race driver results with a recorded gain or loss, which consecutive 28-day windows starting on December 19, 2024 averaged a net gain of more than one place per result, with places gained counted as positive and places lost as negative?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r._field==\"positions_gained\")|>group()|>aggregateWindow(every:28d,fn:mean,createEmpty:false)|>filter(fn:(r)=>r._value>1.0)|>keep(columns:[\"_time\",\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During 2025, when did the magnitude of Lando Norris's position gain or loss change by more than two places from his prior main race?",
+      "gold_query": "import \"math\"\nfrom(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r.driver_id==\"lando-norris\" and r._field==\"positions_gained\")|>group()|>sort(columns:[\"_time\"])|>map(fn:(r)=>({r with _value:math.abs(x:float(v:r._value))}))|>difference()|>filter(fn:(r)=>math.abs(x:r._value)>2.0)|>keep(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did Max Verstappen's and Lando Norris's final championship-point totals change from 2024 to 2025, and what was the absolute size of each change?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_standings\" and r._field == \"points\" and r.standings_type == \"driver\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lando-norris\")) |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> keep(columns: [\"driver_id\", \"_value\", \"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "driver_id",
+              "season_year"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value": "_value",
+              "absolute_change": "absolute_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were the three quickest recorded fastest laps in 2024, when were they set, and how long did each take in seconds?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"fastest_laps\" and r._field == \"time_ms\" and r._value > 0) |> group() |> sort(columns: [\"_value\"]) |> limit(n: 3) |> map(fn: (r) => ({r with lap_seconds: float(v: r._value) / 1000.0})) |> keep(columns: [\"_time\", \"driver_id\", \"race_id\", \"round\", \"lap\", \"lap_seconds\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the first 2024 Grand Prix where the runner-up finished more than 20 seconds behind the winner, and what was the margin in seconds?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and (r._field == \"gap_ms\" or r._field == \"position_number\")) |> group() |> pivot(rowKey: [\"_time\", \"driver_id\", \"race_id\", \"round\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.gap_ms and exists r.position_number and r.position_number == 2 and r.gap_ms > 20000) |> sort(columns: [\"_time\"]) |> limit(n: 1) |> map(fn: (r) => ({r with margin_seconds: float(v: r.gap_ms) / 1000.0})) |> keep(columns: [\"_time\", \"race_id\", \"round\", \"driver_id\", \"margin_seconds\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For drivers with a recorded final championship position in both 2023 and 2024, how many places did each gain or lose in 2024? Rank all of them from the largest gain to the largest loss, with places gained defined as the 2023 position minus the 2024 position.",
+      "gold_query": "base = from(bucket: \"influx2_formula1\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"season_standings\" and r._field == \"position_number\" and r.standings_type == \"driver\")\n\ny2023 = base |> filter(fn: (r) => r.season_year == \"2023\") |> group(columns: [\"driver_id\"]) |> last() |> rename(columns: {_value: \"place_2023\"})\ny2024 = base |> filter(fn: (r) => r.season_year == \"2024\") |> group(columns: [\"driver_id\"]) |> last() |> rename(columns: {_value: \"place_2024\"})\n\njoin(tables: {a: y2023, b: y2024}, on: [\"driver_id\"])\n  |> map(fn: (r) => ({driver_id: r.driver_id, places_gained: r.place_2023 - r.place_2024}))\n  |> group()\n  |> sort(columns: [\"places_gained\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "places_gained",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Using 25, 18, 15, 12, 10, 8, 6, 4, 2, and 1 points for first through tenth place and zero otherwise, how did each driver’s recorded 2025 main-race points total compare with the total calculated from finishing positions alone, and what was the difference (recorded total minus calculated total)?",
+      "gold_query": "recorded = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and r._field == \"points\")\n  |> group(columns: [\"driver_id\"]) |> sum() |> rename(columns: {_value: \"recorded_total\"})\nexpected = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and r._field == \"position_number\")\n  |> map(fn: (r) => ({driver_id: r.driver_id, _value: float(v: if r._value == 1 then 25 else if r._value == 2 then 18 else if r._value == 3 then 15 else if r._value == 4 then 12 else if r._value == 5 then 10 else if r._value == 6 then 8 else if r._value == 7 then 6 else if r._value == 8 then 4 else if r._value == 9 then 2 else if r._value == 10 then 1 else 0)}))\n  |> group(columns: [\"driver_id\"]) |> sum() |> rename(columns: {_value: \"expected_total\"})\njoin(tables: {recorded: recorded, expected: expected}, on: [\"driver_id\"])\n  |> map(fn: (r) => ({driver_id: r.driver_id, recorded_total: r.recorded_total, expected_total: r.expected_total, _value: r.recorded_total - r.expected_total}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "driver_id"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "recorded_total": "recorded_total",
+              "expected_total": "expected_total",
+              "_value": "_value"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the last 2024 race at which Lewis Hamilton improved his finishing position from the preceding main race?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and r.result_type == \"main\" and r.driver_id == \"lewis-hamilton\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value < 0) |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"round\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which 2024 race did Lando Norris post his largest increase in points from the preceding main race?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.result_type == \"main\" and r.driver_id == \"lando-norris\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"round\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did Charles Leclerc first finish lower than he had in the preceding main race during 2024?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"position_number\" and r.result_type == \"main\" and r.driver_id == \"charles-leclerc\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 0) |> sort(columns: [\"_time\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"round\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-032",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which driver improved the most from their first to their final championship position during 2025?",
+      "gold_query": "positions = from(bucket: \"influx2_formula1\") |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_standings\" and r._field == \"position_number\" and r.standings_type == \"driver\") |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"])\nstarts = positions |> first() |> map(fn: (r) => ({driver_id: r.driver_id, start_position: r._value}))\nends = positions |> last() |> map(fn: (r) => ({driver_id: r.driver_id, end_position: r._value}))\njoin(tables: {starts: starts, ends: ends}, on: [\"driver_id\"]) |> map(fn: (r) => ({driver_id: r.driver_id, position_improvement: r.start_position - r.end_position})) |> group() |> sort(columns: [\"position_improvement\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between Max Verstappen and Lando Norris, whose final championship position improved more from 2024 to 2025?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_standings\" and r._field == \"position_number\" and r.standings_type == \"driver\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lando-norris\")) |> group(columns: [\"driver_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"]) |> limit(n: 1) |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every measurement with data in 2024, when was its first recorded point that year?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._field == \"record_present\") |> group(columns: [\"_measurement\"]) |> first() |> keep(columns: [\"_measurement\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the largest year-over-year change in the number of Grands Prix?",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"races\" and r._field == \"record_present\")\n  |> group()\n  |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({change: r._value, _value: math.abs(x: float(v: r._value))}))\n  |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each season with recorded points in both main races and sprints, how much did the main-race average points per driver result minus the sprint average rise or fall from the preceding such season? Compare only seasons covered by the archive, using results with recorded points.",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:0,stop:2027-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\")|>group(columns:[\"result_type\"])|>aggregateWindow(every:1y,fn:mean,createEmpty:false)|>group()|>pivot(rowKey:[\"_time\"],columnKey:[\"result_type\"],valueColumn:\"_value\")|>filter(fn:(r)=>exists r.main and exists r.sprint)|>map(fn:(r)=>({_time:r._time,_value:r.main-r.sprint}))|>difference()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-037",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which five drivers have the highest average annual total of grand slams?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"season_statistics\" and r._field == \"total_grand_slams\" and (r.statistic_type == \"driver\"))\n  |> group(columns: [\"driver_id\"])\n  |> aggregateWindow(every: 1y, fn: sum, createEmpty: false)\n  |> group(columns: [\"driver_id\"])\n  |> mean()\n  |> group()\n  |> top(n: 5, columns: [\"_value\"])\n  |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across all available pit-stop records, regardless of driver or team, in which three calendar years did the duration of the year’s last recorded stop increase the most compared with that of the last recorded stop in the most recent earlier year with a recorded duration? How many milliseconds did it increase in each case?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:0)|>filter(fn:(r)=>r._measurement==\"pit_stops\" and r._field==\"time_ms\")|>group()|> sort(columns: [\"_time\"]) |> aggregateWindow(every:1y,fn:last,createEmpty:false)|> sort(columns: [\"_time\"]) |> difference()|>top(n:3,columns:[\"_value\"])|>keep(columns:[\"_time\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From 1970 through 2026, which three calendar months saw the largest drops in the last recorded fastest-lap time compared with the last recorded fastest-lap time in the preceding month with lap data, regardless of driver, and how large was each drop in milliseconds?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:0)|>filter(fn:(r)=>r._measurement==\"fastest_laps\" and r._field==\"time_ms\")|>group()|> sort(columns: [\"_time\"]) |> aggregateWindow(every:1mo,fn:last,createEmpty:false)|> sort(columns: [\"_time\"]) |> difference()|>bottom(n:3,columns:[\"_value\"])|>keep(columns:[\"_time\",\"_value\"])\n |> map(fn:(r)=>({_time:r._time,_value:-r._value}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only 2024 results, how much did Lando Norris's average recorded points per result minus Oscar Piastri's rise or fall from one 28-day period with points for both drivers to the next, including main races and sprints? The periods are consecutive, beginning on December 21, 2023.",
+      "gold_query": "n=from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and r.driver_id==\"lando-norris\")|>group()|>aggregateWindow(every:28d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"n\"})\np=from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and r.driver_id==\"oscar-piastri\")|>group()|>aggregateWindow(every:28d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"p\"})\njoin(tables:{n:n,p:p},on:[\"_time\"])|>map(fn:(r)=>({_time:r._time,_value:r.n-r.p}))|>difference()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2025, how much did Ferrari's average recorded points per driver result minus McLaren's rise or fall from one calendar month with points for both teams to the next, including main races and sprints?",
+      "gold_query": "f=from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and r.constructor_id==\"ferrari\")|>group()|>aggregateWindow(every:1mo,fn:mean,createEmpty:false)|>rename(columns:{_value:\"f\"})\nm=from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and r.constructor_id==\"mclaren\")|>group()|>aggregateWindow(every:1mo,fn:mean,createEmpty:false)|>rename(columns:{_value:\"m\"})\njoin(tables:{f:f,m:m},on:[\"_time\"])|>map(fn:(r)=>({_time:r._time,_value:r.f-r.m}))|>difference()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar year contains the greatest number of main-race result records, and when does that year begin?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"record_present\" and r.result_type == \"main\") |> group() |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only 2025 results, which three 28-day periods had the highest average net places gained per main-race driver result with a recorded gain or loss? The periods are consecutive, beginning on December 19, 2024, with places gained counted as positive and places lost as negative.",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r._field==\"positions_gained\")|>group()|>aggregateWindow(every:28d,fn:mean,createEmpty:false)|>top(n:3,columns:[\"_value\"])|>keep(columns:[\"_time\",\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each calendar month of 2025 with recorded main-race position changes, which constructor had the highest average net places gained per driver result, counting places gained as positive and places lost as negative?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and r._field == \"positions_gained\")\n  |> group(columns: [\"constructor_id\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> group(columns: [\"_time\"])\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each quarter of 2024, which three engine manufacturers earned the most main-race points?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.result_type == \"main\") |> group(columns: [\"engine_manufacturer_id\"]) |> aggregateWindow(every: 3mo, fn: sum, createEmpty: false, timeSrc: \"_start\") |> group(columns: [\"_time\"]) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 3) |> keep(columns: [\"_time\", \"engine_manufacturer_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2025, when did Max Verstappen have his five largest absolute changes in main-race points from the prior round?",
+      "gold_query": "import \"math\"\nfrom(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r.driver_id==\"max-verstappen\" and r._field==\"points\")|>group()|>sort(columns:[\"_time\"])|>difference()|>map(fn:(r)=>({r with _value:math.abs(x:r._value)}))|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between Ferrari and McLaren, which had the largest absolute season-to-season swing in championship points from 2021 through 2025?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_standings\" and r._field == \"points\" and r.standings_type == \"constructor\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\")) |> group(columns: [\"constructor_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_swing: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_swing\"], desc: true) |> limit(n: 1) |> keep(columns: [\"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among measurements populated in 2024, which had the latest final record, and how many days after the start of the year was it written?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._field == \"record_present\") |> group(columns: [\"_measurement\"]) |> last() |> map(fn: (r) => ({r with days_after_year_start: float(v: int(v: r._time) - int(v: 2024-01-01T00:00:00Z)) / 86400000000000.0})) |> group() |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_measurement\", \"_time\", \"days_after_year_start\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which driver in 2025 qualifying came closest to the FIA's 107 percent Q1 cutoff without exceeding it?",
+      "gold_query": "fastest = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"session_results\" and r.session_type == \"qualifying\" and r._field == \"q1_ms\")\n  |> group(columns: [\"race_id\"]) |> min()\n  |> rename(columns: {_value: \"fastest_q1_ms\"})\n  |> keep(columns: [\"race_id\", \"fastest_q1_ms\"])\ndrivers = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"session_results\" and r.session_type == \"qualifying\" and r._field == \"q1_ms\")\n  |> map(fn: (r) => ({race_id: r.race_id, round: r.round, driver_id: r.driver_id, q1_ms: r._value}))\n  |> group(columns: [\"race_id\"])\njoin(tables: {drivers: drivers, fastest: fastest}, on: [\"race_id\"])\n  |> map(fn: (r) => ({race_id: r.race_id, round: r.round, driver_id: r.driver_id, q1_ms: r.q1_ms, fastest_q1_ms: r.fastest_q1_ms, _value: 100.0 * float(v: r.q1_ms) / float(v: r.fastest_q1_ms)}))\n  |> filter(fn: (r) => r._value <= 107.0)\n  |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From 2022 through 2025, which driver showed the largest improvement between consecutive monthly closing championship positions?",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2022-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_standings\" and r._field == \"position_number\" and (r.standings_type == \"driver\"))\n  |> group(columns: [\"driver_id\"])\n  |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: -r._value}))\n  |> group()\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-051",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the annual number of Grands Prix make its largest year-over-year increase, and how many races were added?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"races\" and r._field == \"record_present\") |> group() |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the largest season-to-season change in the annual gap between main-race and sprint result counts?",
+      "gold_query": "import \"math\"\nmain = from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and r._field == \"record_present\")\n  |> group() |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"main_count\"})\nsprint = from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"sprint\" and r._field == \"record_present\")\n  |> group() |> aggregateWindow(every: 1y, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"sprint_count\"})\njoin(tables: {main: main, sprint: sprint}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.main_count - r.sprint_count}))\n  |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({change: r._value, _value: math.abs(x: float(v: r._value))}))\n  |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Max Verstappen and Lando Norris, who had the largest increase or decrease in total main-race points from one calendar month with points records to the next during 2024, and in which month? Compare changes by their absolute size in points.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.result_type == \"main\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lando-norris\")) |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"driver_id\", \"_time\", \"_value\", \"absolute_change\"])\n  |> keep(columns: [\"driver_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Ferrari and McLaren, who had the largest increase or decrease in the number of recorded pit stops from one calendar quarter with pit-stop records to the next during 2023, and in which quarter? Compare changes by the absolute number of stops.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"pit_stops\" and r._field == \"record_present\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\")) |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 3mo, fn: count, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"constructor_id\", \"_time\", \"_value\", \"absolute_change\"])\n  |> keep(columns: [\"constructor_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among Red Bull, Ferrari, and McLaren, which constructor had the largest decrease in average main-race starting-grid position from one season to the next between 2021 and 2025, measured in places?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"grid_position_number\" and r.result_type == \"main\" and (r.constructor_id == \"red-bull\" or r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\")) |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 1y, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"]) |> limit(n: 1) |> keep(columns: [\"constructor_id\", \"_time\", \"_value\"])\n  |> keep(columns: [\"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For Charles Leclerc and Lewis Hamilton separately, how much did their average personal fastest-lap time in each calendar quarter from 2022 through 2025 rise or fall from their preceding quarter with lap records in that period? Express the changes in seconds.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2022-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"fastest_laps\" and r._field == \"time_ms\" and (r.driver_id == \"charles-leclerc\" or r.driver_id == \"lewis-hamilton\")) |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with change_seconds: r._value / 1000.0})) |> keep(columns: [\"_time\", \"driver_id\", \"change_seconds\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "driver_id"
+            ],
+            "value_columns": {
+              "change_seconds": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From 2021 through 2025, when and by how much did the number of measurements carrying records change from one calendar year to the next?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._field == \"record_present\") |> keep(columns: [\"_time\", \"_measurement\"]) |> group() |> window(every: 1y) |> distinct(column: \"_measurement\") |> count(column: \"_value\") |> duplicate(column: \"_value\", as: \"active_measurement_count\") |> group() |> sort(columns: [\"_start\"]) |> difference(columns: [\"active_measurement_count\"], nonNegative: false) |> keep(columns: [\"_start\", \"active_measurement_count\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For race results and non-race session results separately, how many more or fewer distinct kinds of recorded attributes had at least one value in each calendar year from 2022 through 2025 than in the preceding year? Count each kind once per year, including administrative metadata.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" or r._measurement == \"session_results\") |> keep(columns: [\"_time\", \"_measurement\", \"_field\"]) |> group(columns: [\"_measurement\"]) |> window(every: 1y) |> distinct(column: \"_field\") |> count(column: \"_value\") |> duplicate(column: \"_value\", as: \"attribute_count\") |> group(columns: [\"_measurement\"]) |> sort(columns: [\"_start\"]) |> difference(columns: [\"attribute_count\"], nonNegative: false) |> keep(columns: [\"_start\", \"_measurement\", \"attribute_count\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_start"
+            ],
+            "field_columns": [
+              "_measurement"
+            ],
+            "value_columns": {
+              "attribute_count": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For fastest-lap records and pit-stop records separately, by how many entries did the annual count rise or fall from one calendar year to the next from 2021 through 2025?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => (r._measurement == \"fastest_laps\" or r._measurement == \"pit_stops\") and r._field == \"record_present\") |> group(columns: [\"_measurement\"]) |> aggregateWindow(every: 1y, fn: count, createEmpty: false) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_measurement\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_measurement"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From 2015 through 2025, how did Max Verstappen's and Lewis Hamilton's annual Formula One Grand Slam totals change from one season to the next?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2015-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_statistics\" and r._field == \"total_grand_slams\" and r.statistic_type == \"driver\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lewis-hamilton\")) |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 1y, fn: sum, createEmpty: false) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"driver_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "driver_id"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For Ferrari and McLaren separately, how much did the annual number of race wins divided by the number of pole positions, expressed as a percentage, rise or fall from one season with at least one pole position to the next between 2021 and 2025? Express the change in percentage points.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_statistics\" and r.statistic_type == \"constructor\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\") and (r._field == \"total_pole_positions\" or r._field == \"total_race_wins\")) |> group() |> pivot(rowKey: [\"_time\", \"constructor_id\", \"season_year\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.total_pole_positions and exists r.total_race_wins and r.total_pole_positions > 0) |> map(fn: (r) => ({_time: r._time, constructor_id: r.constructor_id, _value: 100.0 * float(v: r.total_race_wins) / float(v: r.total_pole_positions)})) |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 1y, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"constructor_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "constructor_id"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering Lando Norris and Oscar Piastri, which five combinations of driver and 28-day period had the highest average recorded points per result during 2025, including main races and sprints? The periods are consecutive, beginning on December 19, 2024, and only 2025 results count.",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r._field==\"points\" and (r.driver_id==\"lando-norris\" or r.driver_id==\"oscar-piastri\"))|>group(columns:[\"driver_id\"])|>aggregateWindow(every:28d,fn:mean,createEmpty:false)|>group()|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\",\"driver_id\",\"_value\"])\n  |> keep(columns: [\"_time\", \"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-063",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2024, which five constructor-month combinations had the most top-three main-race finishes across Ferrari and McLaren?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r._field==\"position_number\" and (r.constructor_id==\"ferrari\" or r.constructor_id==\"mclaren\"))|>map(fn:(r)=>({r with _value:if r._value<=3 then 1 else 0}))|>group(columns:[\"constructor_id\"])|>aggregateWindow(every:1mo,fn:sum,createEmpty:false)|>group()|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2025, which five constructor-month combinations had the lowest mean pit-stop duration across Mercedes and Red Bull?",
+      "gold_query": "from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"pit_stops\" and r._field==\"time_ms\" and (r.constructor_id==\"mercedes\" or r.constructor_id==\"red-bull\"))|>group(columns:[\"constructor_id\"])|>aggregateWindow(every:1mo,fn:mean,createEmpty:false)|>group()|>bottom(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which measurement produced the greatest monthly row volume in 2024, and when did that month begin?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._field == \"record_present\") |> group(columns: [\"_measurement\"]) |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"_measurement\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each calendar month of 2025 containing both race results and non-race session results, how many records were there of each kind and in total, including main races and sprints in the race-result count?",
+      "gold_query": "sessions = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"session_results\" and r._field == \"record_present\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"session_records\"})\nraces = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"record_present\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"race_records\"})\njoin(tables: {sessions: sessions, races: races}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, session_records: r.session_records, race_records: r.race_records, _value: r.session_records + r.race_records}))\n  |> group() |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "session_records": "session_records",
+              "race_records": "race_records",
+              "_value": "_value"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 2025, which months had at least one and a half times as many distinct fields visible in race results as in session results?",
+      "gold_query": "sessions = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"session_results\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._field}))\n  |> group() |> window(every: 1mo) |> distinct() |> count()\n  |> map(fn: (r) => ({_time: r._start, session_fields: r._value}))\n  |> group()\nraces = from(bucket: \"influx2_formula1\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\")\n  |> map(fn: (r) => ({_time: r._time, _value: r._field}))\n  |> group() |> window(every: 1mo) |> distinct() |> count()\n  |> map(fn: (r) => ({_time: r._start, race_fields: r._value}))\n  |> group()\njoin(tables: {sessions: sessions, races: races}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, session_fields: r.session_fields, race_fields: r.race_fields, _value: float(v: r.race_fields) / float(v: r.session_fields)}))\n  |> filter(fn: (r) => r._value >= 1.5)\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering only main races in which both drivers had numeric finishing positions, at which five races in 2025 did Lando Norris’s finishing-position advantage over Oscar Piastri increase the most from the preceding such race, measured in places and calculated as Piastri’s finishing-position number minus Norris’s?",
+      "gold_query": "n=from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r.driver_id==\"lando-norris\" and r._field==\"position_number\")|>keep(columns:[\"race_id\",\"_time\",\"_value\"])|>rename(columns:{_value:\"n\"})\np=from(bucket:\"influx2_formula1\")|>range(start:2025-01-01T00:00:00Z,stop:2026-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r.driver_id==\"oscar-piastri\" and r._field==\"position_number\")|>keep(columns:[\"race_id\",\"_value\"])|>rename(columns:{_value:\"p\"})\njoin(tables:{n:n,p:p},on:[\"race_id\"])|>map(fn:(r)=>({_time:r._time,race_id:r.race_id,_value:r.p-r.n}))|>group()|>sort(columns:[\"_time\"])|>difference()|>top(n:5,columns:[\"_value\"])\n  |> keep(columns: [\"_time\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-069",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 2024, which five main races saw the largest increases in Ferrari’s points advantage over McLaren compared with the preceding race in which both teams scored points, and how many points was each increase? For each race, calculate the advantage as Ferrari’s combined driver points minus McLaren’s combined driver points.",
+      "gold_query": "f=from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r._field==\"points\" and r.constructor_id==\"ferrari\")|>map(fn:(r)=>({r with _time:time(v:int(v:r._time)/1000000000*1000000000)}))|>group(columns:[\"race_id\",\"_time\"])|>sum()|>rename(columns:{_value:\"f\"})\nm=from(bucket:\"influx2_formula1\")|>range(start:2024-01-01T00:00:00Z,stop:2025-01-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"race_results\" and r.result_type==\"main\" and r._field==\"points\" and r.constructor_id==\"mclaren\")|>map(fn:(r)=>({r with _time:time(v:int(v:r._time)/1000000000*1000000000)}))|>group(columns:[\"race_id\",\"_time\"])|>sum()|>rename(columns:{_value:\"m\"})\njoin(tables:{f:f,m:m},on:[\"race_id\",\"_time\"])|>filter(fn:(r)=>r.f>0.0 and r.m>0.0)|>map(fn:(r)=>({_time:r._time,race_id:r.race_id,_value:r.f-r.m}))|>group()|>sort(columns:[\"_time\"])|>difference()|>top(n:5,columns:[\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between Ferrari and McLaren, when did the Driver of the Day vote share show its largest event-to-event swing from 2021 through 2025?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2021-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"driver_of_the_day\" and r._field == \"vote_percentage\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\")) |> group(columns: [\"constructor_id\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_swing: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_swing\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"constructor_id\", \"driver_id\", \"race_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among main-race driver results from 2018 onward, which showed the largest increase in available classification details compared with the immediately preceding result in the archive’s chronological order, regardless of driver? Compare only results within this period, counting points, finishing position, starting-grid position, laps completed, recorded race time, gap to the winner, interval to the preceding finisher, and net places gained.",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 2018-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"race_results\" and r.result_type == \"main\" and (r._field == \"points\" or r._field == \"position_number\" or r._field == \"grid_position_number\" or r._field == \"laps\" or r._field == \"time_ms\" or r._field == \"gap_ms\" or r._field == \"interval_ms\" or r._field == \"positions_gained\"))\n  |> group(columns: [\"_time\", \"race_id\", \"driver_id\", \"_field\"])\n  |> count()\n  |> group(columns: [\"_time\", \"race_id\", \"driver_id\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"race_id\", \"driver_id\", \"_value\"])\n  |> keep(columns: [\"_time\", \"race_id\", \"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across the full record, at the end of which season was the change in Ferrari's season points minus McLaren's the largest compared with the preceding season with totals for both teams? Compare changes by their absolute size in points.",
+      "gold_query": "base = from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"season_statistics\" and r._field == \"total_points\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\") and (r.statistic_type == \"constructor\"))\n\nleft = base |> filter(fn: (r) => r.constructor_id == \"ferrari\") |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 1y, fn: sum, createEmpty: false)\nright = base |> filter(fn: (r) => r.constructor_id == \"mclaren\") |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 1y, fn: sum, createEmpty: false)\n\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r._value_left - r._value_right}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group()\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-073",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the decades covered by the archive, which decade's end marked the largest increase from the preceding decade in the number of distinct kinds of race-schedule attributes with at least one recorded value? Count each kind once per decade, including administrative metadata.",
+      "gold_query": "from(bucket: \"influx2_formula1\")\n  |> range(start: 1950-01-01T00:00:00Z, stop: 2027-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"races\")\n  |> window(every: 10y)\n  |> group(columns: [\"_start\", \"_stop\", \"_field\"])\n  |> count()\n  |> group(columns: [\"_start\", \"_stop\"])\n  |> count()\n  |> map(fn: (r) => ({_time: r._stop, _value: r._value}))\n  |> difference(nonNegative: false)\n  |> group()\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the archive, which kind of Formula 1 record had the largest increase in annual entry count between successive calendar years with entries for that kind, and when did it occur? Measure the increase by the number of additional entries.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 1950-01-01T00:00:00Z) |> filter(fn: (r) => r._field == \"record_present\") |> group(columns: [\"_measurement\"]) |> aggregateWindow(every: 1y, fn: count, createEmpty: false) |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"_measurement\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Max Verstappen and Lando Norris, whose monthly main-race points made the largest increase during 2024, and when did that month begin?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2024-01-01T00:00:00Z, stop: 2025-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"race_results\" and r._field == \"points\" and r.result_type == \"main\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lando-norris\")) |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Ferrari and McLaren, whose quarterly average fastest-lap time improved the most from one quarter to the next between 2022 and 2025, and when?",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2022-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"fastest_laps\" and r._field == \"time_ms\" and (r.constructor_id == \"ferrari\" or r.constructor_id == \"mclaren\")) |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> group() |> sort(columns: [\"_value\"]) |> limit(n: 1) |> map(fn: (r) => ({r with improvement_seconds: -r._value / 1000.0})) |> keep(columns: [\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Red Bull and Ferrari, whose total recorded pit-stop duration had the largest increase or decrease from one calendar month with duration records to the next during 2023, and when did the later month begin? Compare changes by their absolute size in seconds.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"pit_stops\" and r._field == \"time_ms\" and (r.constructor_id == \"red-bull\" or r.constructor_id == \"ferrari\")) |> group(columns: [\"constructor_id\"]) |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change_seconds: float(v: if r._value < 0 then -r._value else r._value) / 1000.0})) |> group() |> sort(columns: [\"absolute_change_seconds\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"constructor_id\", \"absolute_change_seconds\"])\n  |> keep(columns: [\"_time\", \"constructor_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-formula1-078",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between Max Verstappen and Lewis Hamilton, whose annual Formula One Grand Slam rate per main-race start had the largest absolute year-to-year change between 2015 and 2025, and in which season did that change occur? Consider only seasons within that period with recorded totals and at least one main-race start.",
+      "gold_query": "from(bucket: \"influx2_formula1\") |> range(start: 2015-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"season_statistics\" and r.statistic_type == \"driver\" and (r.driver_id == \"max-verstappen\" or r.driver_id == \"lewis-hamilton\") and (r._field == \"total_grand_slams\" or r._field == \"total_race_starts\")) |> group() |> pivot(rowKey: [\"_time\", \"driver_id\", \"season_year\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.total_grand_slams and exists r.total_race_starts and r.total_race_starts > 0) |> map(fn: (r) => ({_time: r._time, driver_id: r.driver_id, _value: float(v: r.total_grand_slams) / float(v: r.total_race_starts)})) |> group(columns: [\"driver_id\"]) |> aggregateWindow(every: 1y, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"driver_id\", \"_value\", \"absolute_change\"])\n  |> keep(columns: [\"_time\", \"driver_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

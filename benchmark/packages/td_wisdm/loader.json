@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "database_id": "td_wisdm",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TDengine/td_wisdm",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "files": [{"path": "data/raw/wisdm_smartphone_and_smartwatch.zip", "role": "build input; UCI outer traceability archive with nested wisdm-dataset.zip", "bytes": 310292805, "sha256": "6e0147f181d8f5275918db65eeb9dc842a0185d37cb6b2f30cbf74ee6e205469"}]
+  },
+  "target": {"tsdb": "TDengine Community Edition", "version": "3.4.1.6", "database": "td_wisdm", "container": "tdengine-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/tdengine/docker-compose.yml", "service": "tdengine-final", "container": "tdengine-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_tdengine.py", "health", "--base-url", "http://127.0.0.1:26041", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_tdengine.py", "load", "--package", "td_wisdm", "--base-url", "http://127.0.0.1:26041", "--container", "tdengine-final", "--timeout", "300", "--reuse-verified"]}
+  ]
+}

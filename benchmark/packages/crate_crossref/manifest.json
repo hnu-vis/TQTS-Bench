@@ -1,0 +1,694 @@
+{
+  "package": {
+    "id": "crate_crossref",
+    "domain": "Publishing",
+    "schema_model": "relational_table",
+    "query_language": "CrateDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "CrateDB Crossref DOI prefix 10.7717 full-field API snapshot",
+      "description": "A complete 2026-08-09 Crossref REST API snapshot for DOI prefix 10.7717: 342,050 real scholarly works and components with queryable scalar and nested bibliographic metadata.",
+      "engine": {
+        "name": "cratedb",
+        "version": "6.4.0"
+      },
+      "query_language": "CrateDB SQL: CrateDB's PostgreSQL-compatible SQL dialect. Query the works table in the fixed crate_crossref schema. Strict OBJECT arrays use bracket projection such as funders['name']; test array membership with expressions such as 'literal' = ANY(funders['name']).",
+      "time": {
+        "current_time": "2026-08-09T04:13:10Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2012-01-01T00:00:00Z",
+            "end": "2026-08-09T04:13:09Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "works",
+          "description": "Each row represents one complete Crossref REST API work record under DOI prefix 10.7717. The table contains 342,050 unique works and is clustered into four CrateDB primary shards.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "doi",
+              "type": "TEXT",
+              "role": "primary_key",
+              "description": "Digital Object Identifier of the Crossref work, stored with its 10.7717 prefix and used as the primary key.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^10\\.7717/.+$",
+                "description": "DOI prefix 10.7717 followed by a non-empty suffix."
+              }
+            },
+            {
+              "name": "work_type",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Crossref content type assigned to the work.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "book",
+                    "description": "A Crossref book-level work."
+                  },
+                  {
+                    "value": "component",
+                    "description": "A component registered within another work."
+                  },
+                  {
+                    "value": "journal",
+                    "description": "A journal-level work."
+                  },
+                  {
+                    "value": "journal-article",
+                    "description": "An article published in a journal."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "title",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "First title string supplied for the work; NULL when the source work has no title.",
+              "nullable": true
+            },
+            {
+              "name": "container_title",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "First title of the containing publication, such as the journal title; NULL when absent.",
+              "nullable": true
+            },
+            {
+              "name": "publisher",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Name of the publisher that registered the work metadata with Crossref.",
+              "nullable": true
+            },
+            {
+              "name": "created_at",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "UTC date-time on which the DOI metadata record was created in Crossref.",
+              "nullable": true
+            },
+            {
+              "name": "indexed_at",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "UTC date-time on which Crossref most recently indexed the retrieved work record.",
+              "nullable": true
+            },
+            {
+              "name": "published_at",
+              "type": "TIMESTAMP WITHOUT TIME ZONE",
+              "role": "time",
+              "description": "Normalized publication date. If the source supplies only a year, missing month and day are set to January 1; NULL means no usable publication date.",
+              "nullable": true
+            },
+            {
+              "name": "published_year",
+              "type": "SMALLINT",
+              "role": "time",
+              "description": "Publication year taken from the first Crossref published date-parts array.",
+              "nullable": true
+            },
+            {
+              "name": "published_month",
+              "type": "SMALLINT",
+              "role": "time",
+              "description": "Publication month taken from the source date-parts array; NULL when the source gives year precision only.",
+              "nullable": true
+            },
+            {
+              "name": "published_day",
+              "type": "SMALLINT",
+              "role": "time",
+              "description": "Publication day taken from the source date-parts array; NULL unless the source gives day precision.",
+              "nullable": true
+            },
+            {
+              "name": "published_date_precision",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Precision of the source published date-parts used to create published_at; it records whether the source supplied only a year or a complete day.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "year",
+                    "description": "Only the publication year was supplied; published_at uses January 1 of that year."
+                  },
+                  {
+                    "value": "day",
+                    "description": "Year, month, and day were supplied in the source publication date."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "member",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Crossref member identifier responsible for the work metadata; every selected record uses member 4443.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "4443",
+                    "description": "Crossref member identifier attached to all works under the selected prefix snapshot."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "prefix",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "DOI prefix of the work; every selected record belongs to prefix 10.7717.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "10.7717",
+                    "description": "The DOI prefix selected for this complete API snapshot."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "references_count",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Crossref references-count scalar reported for the work; missing source values are normalized to zero.",
+              "nullable": true
+            },
+            {
+              "name": "citation_count",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Crossref is-referenced-by-count scalar, the number of Crossref records citing this work at snapshot time; missing values are normalized to zero.",
+              "nullable": true
+            },
+            {
+              "name": "url",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Crossref resolution URL for the DOI work.",
+              "nullable": true
+            },
+            {
+              "name": "subjects",
+              "type": "ARRAY(TEXT)",
+              "role": "dimension",
+              "description": "Crossref subject strings. This array is empty for every selected record because Crossref stopped supplying its incomplete subject classification in 2024.",
+              "nullable": true
+            },
+            {
+              "name": "issn",
+              "type": "ARRAY(TEXT)",
+              "role": "dimension",
+              "description": "ISSN identifiers supplied for the work's serial container; an empty array means none was supplied.",
+              "nullable": true
+            },
+            {
+              "name": "volume",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Publisher-supplied volume identifier for the containing publication; NULL when absent.",
+              "nullable": true
+            },
+            {
+              "name": "issue",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Publisher-supplied issue identifier for the containing publication. All records in this snapshot contain NULL in the projected field.",
+              "nullable": true
+            },
+            {
+              "name": "page",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Publisher-supplied page or article-location string; NULL when absent.",
+              "nullable": true
+            },
+            {
+              "name": "author_count",
+              "type": "SMALLINT",
+              "role": "measure",
+              "description": "Number of strict author objects stored in the authors array for the work.",
+              "nullable": true
+            },
+            {
+              "name": "funder_count",
+              "type": "SMALLINT",
+              "role": "measure",
+              "description": "Number of strict funder objects stored in the funders array for the work.",
+              "nullable": true
+            },
+            {
+              "name": "reference_count",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Number of strict bibliographic reference objects stored in reference_records for the work.",
+              "nullable": true
+            },
+            {
+              "name": "license_count",
+              "type": "SMALLINT",
+              "role": "measure",
+              "description": "Number of strict license objects stored in the licenses array for the work.",
+              "nullable": true
+            },
+            {
+              "name": "link_count",
+              "type": "SMALLINT",
+              "role": "measure",
+              "description": "Number of Crossref full-text link objects in the complete source record; link objects are retained in raw_metadata rather than projected separately.",
+              "nullable": true
+            },
+            {
+              "name": "has_abstract",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether the complete Crossref source record contains a non-empty abstract field.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The source record has no non-empty abstract field."
+                  },
+                  {
+                    "value": true,
+                    "description": "The source record contains a non-empty abstract field."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "authors",
+              "type": "ARRAY(OBJECT(STRICT))",
+              "role": "dimension",
+              "description": "Strict object array containing the projected contributor name, sequence, ORCID, authentication, and affiliation fields for every source author.",
+              "children": [
+                {
+                  "name": "given",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Author's given or first names as deposited with Crossref.",
+                  "nullable": true
+                },
+                {
+                  "name": "family",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Author's family or last name as deposited with Crossref.",
+                  "nullable": true
+                },
+                {
+                  "name": "sequence",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Whether the contributor is the first author or an additional author in source order.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": "additional",
+                        "description": "An author after the first contributor in the deposited order."
+                      },
+                      {
+                        "value": "first",
+                        "description": "The first author in the deposited contributor order."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "orcid",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Author's ORCID identifier URL when one was supplied.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "pattern",
+                    "pattern": "^https?://orcid\\.org/[0-9Xx-]+$",
+                    "description": "ORCID resolver URL followed by the deposited ORCID identifier."
+                  }
+                },
+                {
+                  "name": "authenticated_orcid",
+                  "type": "BOOLEAN",
+                  "role": "dimension",
+                  "description": "Crossref flag indicating whether the author authenticated the supplied ORCID; NULL accompanies authors without an ORCID in this snapshot.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": false,
+                        "description": "The supplied ORCID was not authenticated by the contributor."
+                      },
+                      {
+                        "value": true,
+                        "description": "The supplied ORCID was authenticated by the contributor."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "affiliations",
+                  "type": "ARRAY(TEXT)",
+                  "role": "dimension",
+                  "description": "Array of organization names supplied as affiliations for the author; an empty array means none was deposited.",
+                  "nullable": true
+                }
+              ],
+              "nullable": true
+            },
+            {
+              "name": "funders",
+              "type": "ARRAY(OBJECT(STRICT))",
+              "role": "dimension",
+              "description": "Strict object array containing every source funder's identifier, deposited name, and award identifiers.",
+              "children": [
+                {
+                  "name": "doi",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Crossref Funder Registry DOI for the funding organization when the source matched one.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "pattern",
+                    "pattern": "^10\\.13039/.+$",
+                    "description": "Crossref Funder Registry DOI prefix followed by a non-empty suffix."
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Funding organization name exactly as deposited. The source-backed literal needed for the National Science Foundation filter is `The National Science Foundation`.",
+                  "nullable": true
+                },
+                {
+                  "name": "awards",
+                  "type": "ARRAY(TEXT)",
+                  "role": "dimension",
+                  "description": "Array of grant or award identifiers associated with the funder; an empty array means none was supplied.",
+                  "nullable": true
+                }
+              ],
+              "nullable": true
+            },
+            {
+              "name": "reference_records",
+              "type": "ARRAY(OBJECT(STRICT))",
+              "role": "dimension",
+              "description": "Strict object array containing the complete set of projected structured or unstructured bibliographic references deposited for the work.",
+              "children": [
+                {
+                  "name": "key",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Publisher-supplied key identifying this reference within the citing work's reference list.",
+                  "nullable": true
+                },
+                {
+                  "name": "doi",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "DOI identified for the cited work, when supplied or matched.",
+                  "nullable": true
+                },
+                {
+                  "name": "doi_asserted_by",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Party that asserted the cited DOI: the publisher deposit or Crossref matching.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": "crossref",
+                        "description": "Crossref asserted the cited DOI through reference matching."
+                      },
+                      {
+                        "value": "publisher",
+                        "description": "The registering publisher asserted the cited DOI in its deposit."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "first_page",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "First page or article-location value supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "article_title",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Title supplied for the cited article.",
+                  "nullable": true
+                },
+                {
+                  "name": "volume",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Volume identifier supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "issue",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Issue identifier supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "author",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "First-author text supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "year",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Publication year text supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "journal_title",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Journal title supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "volume_title",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Book or volume title supplied for the cited work.",
+                  "nullable": true
+                },
+                {
+                  "name": "series_title",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Series title projected from the source reference; every current reference stores NULL in this field.",
+                  "nullable": true
+                },
+                {
+                  "name": "unstructured",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Complete unstructured citation string when structured citation fields were not sufficient.",
+                  "nullable": true
+                },
+                {
+                  "name": "standard_designator",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Standard designation projected from the source reference; every current reference stores NULL in this field.",
+                  "nullable": true
+                },
+                {
+                  "name": "component",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Component identifier projected from the source reference; every current reference stores NULL in this field.",
+                  "nullable": true
+                }
+              ],
+              "nullable": true
+            },
+            {
+              "name": "licenses",
+              "type": "ARRAY(OBJECT(STRICT))",
+              "role": "dimension",
+              "description": "Strict object array containing each source license URL, effective time, delay, and content-version designation.",
+              "children": [
+                {
+                  "name": "url",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "URI identifying the license or public-domain instrument applied to the work content.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": "http://creativecommons.org/licenses/by/1.0/",
+                        "description": "Creative Commons Attribution 1.0 license URI."
+                      },
+                      {
+                        "value": "http://creativecommons.org/licenses/by/3.0/",
+                        "description": "Creative Commons Attribution 3.0 license URI."
+                      },
+                      {
+                        "value": "http://creativecommons.org/licenses/by/4.0/",
+                        "description": "Creative Commons Attribution 4.0 license URI using HTTP."
+                      },
+                      {
+                        "value": "http://creativecommons.org/publicdomain/zero/1.0/",
+                        "description": "Creative Commons CC0 1.0 public-domain dedication URI using HTTP."
+                      },
+                      {
+                        "value": "http://www.nationalarchives.gov.uk/doc/open-government-licence/",
+                        "description": "United Kingdom Open Government Licence URI."
+                      },
+                      {
+                        "value": "https://creativeco\\relax \\special {t4ht= }mMons.org/licenses/by/4.0/",
+                        "description": "Malformed Creative Commons Attribution 4.0 URI retained exactly from the source metadata."
+                      },
+                      {
+                        "value": "https://creativecommons.org/licenses/by-nc/4.0",
+                        "description": "Creative Commons Attribution-NonCommercial 4.0 URI without a trailing slash."
+                      },
+                      {
+                        "value": "https://creativecommons.org/licenses/by-nc/4.0/",
+                        "description": "Creative Commons Attribution-NonCommercial 4.0 URI with a trailing slash."
+                      },
+                      {
+                        "value": "https://creativecommons.org/licenses/by/4.0",
+                        "description": "Creative Commons Attribution 4.0 URI without a trailing slash."
+                      },
+                      {
+                        "value": "https://creativecommons.org/licenses/by/4.0/",
+                        "description": "Creative Commons Attribution 4.0 URI with a trailing slash."
+                      },
+                      {
+                        "value": "https://creativecommons.org/publicdomain/zero/1.0/",
+                        "description": "Creative Commons CC0 1.0 public-domain dedication URI using HTTPS."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "start_at",
+                  "type": "TIMESTAMP WITH TIME ZONE",
+                  "role": "time",
+                  "description": "UTC date-time at which the license begins to apply to the work content.",
+                  "nullable": true
+                },
+                {
+                  "name": "delay_in_days",
+                  "type": "INTEGER",
+                  "role": "measure",
+                  "description": "Number of days between publication and license availability; every selected license records zero.",
+                  "nullable": true,
+                  "unit": "d"
+                },
+                {
+                  "name": "content_version",
+                  "type": "TEXT",
+                  "role": "dimension",
+                  "description": "Crossref content-version designation to which the license applies; every selected license records unspecified.",
+                  "nullable": true,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": "unspecified",
+                        "description": "The source license does not identify a particular manuscript version."
+                      }
+                    ]
+                  }
+                }
+              ],
+              "nullable": true
+            },
+            {
+              "name": "raw_metadata",
+              "type": "TEXT INDEX OFF STORAGE WITH (columnstore = false)",
+              "role": "metadata",
+              "description": "Deterministic JSON serialization of the complete Crossref work object, retained for provenance; CrateDB indexing and column-store access are disabled for this large text field.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "doi"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Crossref REST API complete DOI-prefix work metadata",
+      "uri": "https://api.crossref.org/prefixes/10.7717/works",
+      "version": "Complete full-field snapshot retrieved 2026-08-09; 342,050 unique DOI records",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "cratedb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:24200",
+      "endpoint": "/_sql",
+      "schema": "crate_crossref",
+      "tables": [
+        "works"
+      ]
+    }
+  }
+}

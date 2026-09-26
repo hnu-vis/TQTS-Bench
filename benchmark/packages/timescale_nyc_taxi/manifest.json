@@ -1,0 +1,431 @@
+{
+  "package": {
+    "id": "timescale_nyc_taxi",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TigerData NYC yellow taxi sample",
+      "description": "Historical NYC TLC yellow-taxi trip records loaded into a TimescaleDB hypertable, with payment-method and rate-code lookup tables. The source records are retained as provided rather than quality-cleaned.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL SQL with TimescaleDB functions such as time_bucket available; issue one read-only SELECT statement.",
+      "time": {
+        "current_time": "2017-11-18T04:30:33Z",
+        "timezone": "America/New_York",
+        "ranges": [
+          {
+            "start": "2016-01-01T00:00:00-05:00",
+            "end": "2017-11-17T23:30:32-05:00"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "rides",
+          "description": "Each row is one historical NYC yellow-taxi trip record in the TigerData sample; the hypertable is partitioned by pickup time.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "vendor_id",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Code for the Taxicab Passenger Enhancement Program provider that supplied the trip record.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "Creative Mobile Technologies, LLC, for the historical source period."
+                  },
+                  {
+                    "value": "2",
+                    "description": "VeriFone Inc., for the historical source period."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "pickup_datetime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "New York City local date and time when the taximeter was engaged; stored without a timezone offset and used as the hypertable partitioning column.",
+              "nullable": false
+            },
+            {
+              "name": "dropoff_datetime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "New York City local date and time when the taximeter was disengaged; stored without a timezone offset.",
+              "nullable": false
+            },
+            {
+              "name": "passenger_count",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Number of passengers in the vehicle, entered by the driver.",
+              "nullable": true,
+              "unit": "passengers"
+            },
+            {
+              "name": "trip_distance",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Elapsed trip distance in miles reported by the taximeter.",
+              "nullable": true,
+              "unit": "miles"
+            },
+            {
+              "name": "pickup_longitude",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Longitude recorded for the location where the taximeter was engaged; source value 0 can represent an unusable coordinate.",
+              "nullable": true
+            },
+            {
+              "name": "pickup_latitude",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Latitude recorded for the location where the taximeter was engaged; source value 0 can represent an unusable coordinate.",
+              "nullable": true
+            },
+            {
+              "name": "rate_code",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "TLC rate code for the trip; codes 1 through 6 join to `rates.rate_code`, while observed source code 99 has no row in the loader-created lookup table.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": 1, "description": "Standard rate."},
+                  {"value": 2, "description": "JFK rate."},
+                  {"value": 3, "description": "Newark rate."},
+                  {"value": 4, "description": "Nassau or Westchester rate."},
+                  {"value": 5, "description": "Negotiated fare."},
+                  {"value": 6, "description": "Group ride rate."},
+                  {"value": 99, "description": "Null or unknown rate code; this observed value has no row in the `rates` lookup table."}
+                ]
+              }
+            },
+            {
+              "name": "dropoff_longitude",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Longitude recorded for the location where the taximeter was disengaged; source value 0 can represent an unusable coordinate.",
+              "nullable": true
+            },
+            {
+              "name": "dropoff_latitude",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Latitude recorded for the location where the taximeter was disengaged; source value 0 can represent an unusable coordinate.",
+              "nullable": true
+            },
+            {
+              "name": "payment_type",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "Numeric code for how the passenger paid; it joins to `payment_types.payment_type`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": 1, "description": "Credit card payment."},
+                  {"value": 2, "description": "Cash payment."},
+                  {"value": 3, "description": "No-charge trip."},
+                  {"value": 4, "description": "Disputed trip."},
+                  {"value": 5, "description": "Unknown payment method."},
+                  {"value": 6, "description": "Voided trip; declared by the loader-created lookup table but absent from current ride rows."}
+                ]
+              }
+            },
+            {
+              "name": "fare_amount",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Time-and-distance fare calculated by the taximeter.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "extra",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Miscellaneous extras and surcharges charged for the trip.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "mta_tax",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "MTA tax automatically triggered by the metered rate in use.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "tip_amount",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Recorded tip amount; credit-card tips are populated automatically and cash tips are not included.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "tolls_amount",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Total amount of tolls paid for the trip.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "improvement_surcharge",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Improvement surcharge assessed at the trip's flag drop.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "total_amount",
+              "type": "NUMERIC",
+              "role": "measure",
+              "description": "Total amount charged to the passenger, excluding cash tips.",
+              "nullable": true,
+              "unit": "USD"
+            }
+          ],
+          "time_index": {
+            "column": "pickup_datetime"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "pickup_datetime"
+            ],
+            "description": "TimescaleDB partitions the `rides` hypertable into chunks on pickup time."
+          },
+          "keys": [
+            {"kind": "index", "name": "rides_pickup_datetime_idx", "columns": ["pickup_datetime"]},
+            {"kind": "index", "name": "rides_vendor_time_idx", "columns": ["vendor_id", "pickup_datetime"]},
+            {"kind": "index", "name": "rides_payment_time_idx", "columns": ["payment_type", "pickup_datetime"]},
+            {"kind": "index", "name": "rides_rate_time_idx", "columns": ["rate_code", "pickup_datetime"]}
+          ]
+        },
+        {
+          "name": "payment_types",
+          "description": "Six-row lookup table mapping TLC payment-method codes to the lower-case descriptions loaded by the build script.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "payment_type",
+              "type": "INTEGER",
+              "role": "primary_key",
+              "description": "Unique TLC payment-method code represented by this lookup row.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Credit card payment."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Cash payment."
+                  },
+                  {
+                    "value": 3,
+                    "description": "No-charge trip."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Disputed trip."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Unknown payment method."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Voided trip."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "description",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Lower-case payment-method description returned when rides are joined to this lookup table.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "credit card", "description": "Credit card payment."},
+                  {"value": "cash", "description": "Cash payment."},
+                  {"value": "no charge", "description": "No-charge trip."},
+                  {"value": "dispute", "description": "Disputed trip."},
+                  {"value": "unknown", "description": "Unknown payment method."},
+                  {"value": "voided trip", "description": "Voided trip."}
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "payment_type"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "rates",
+          "description": "Six-row lookup table mapping TLC rate codes 1 through 6 to the descriptions loaded by the build script.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "rate_code",
+              "type": "INTEGER",
+              "role": "primary_key",
+              "description": "Unique TLC rate code represented by this lookup row.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Standard rate."
+                  },
+                  {
+                    "value": 2,
+                    "description": "JFK rate."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Newark rate."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Nassau or Westchester rate."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Negotiated fare."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Group ride rate."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "description",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Rate description returned when rides with codes 1 through 6 are joined to this lookup table.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "standard rate", "description": "Standard metered rate."},
+                  {"value": "JFK", "description": "JFK airport rate."},
+                  {"value": "Newark", "description": "Newark airport rate."},
+                  {"value": "Nassau or Westchester", "description": "Nassau or Westchester rate."},
+                  {"value": "negotiated fare", "description": "Negotiated fare."},
+                  {"value": "group ride", "description": "Group ride rate."}
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "rate_code"
+              ]
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "name": "rides_payment_type",
+          "kind": "logical_join",
+          "from": {"object": "rides", "fields": ["payment_type"]},
+          "to": {"object": "payment_types", "fields": ["payment_type"]},
+          "cardinality": "many_to_one",
+          "description": "Maps a ride's payment code to its payment-method description; the build defines the equality join but does not declare a physical foreign key."
+        },
+        {
+          "name": "rides_rate",
+          "kind": "logical_join",
+          "from": {"object": "rides", "fields": ["rate_code"]},
+          "to": {"object": "rates", "fields": ["rate_code"]},
+          "cardinality": "many_to_one",
+          "description": "Associates ride rate codes 1 through 6 with the loader-created rate descriptions; observed code 99 is intentionally unmatched and the database does not declare a physical foreign key."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "TigerData NYC yellow taxi tutorial archive",
+      "uri": "https://assets.timescale.com/docs/downloads/nyc_data.tar.gz",
+      "version": null,
+      "license": null
+    },
+    {
+      "name": "NYC Taxi and Limousine Commission yellow taxi trip records and data dictionary",
+      "uri": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "version": "2016",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_nyc_taxi",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

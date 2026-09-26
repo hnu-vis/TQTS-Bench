@@ -1,0 +1,2410 @@
+{
+  "database_id": "machbase_smart_home",
+  "qa": [
+    {
+      "id": "machbase_smart_home-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 5:00 a.m. and midnight on January 1, 2016, what appliance-use power readings coincided with moments of zero solar generation?",
+      "gold_query": "SELECT t1.VALUE AS HOUSEHOLD_USE_KW, t2.VALUE AS SOLAR_KW FROM MACHBASE_SMART_HOME t1 LEFT OUTER JOIN MACHBASE_SMART_HOME t2 ON (t1.TIME = t2.TIME) WHERE t1.NAME = 'TAG-use [kW]' AND t2.NAME = 'TAG-Solar [kW]' AND t2.VALUE = 0 AND t1.TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND t1.TIME < TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 5:00:00 through 5:00:09 a.m. on January 1, 2016, what refrigerator power reading came immediately after each observation within that same interval?",
+      "gold_query": "SELECT NAME, TIME, VALUE, LEAD(VALUE, 1) OVER(PARTITION BY NAME ORDER BY TIME) AS NEXT_VALUE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Fridge [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:00:10', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 5:00 and 5:10 a.m. on January 1, 2016, how much power were the dishwasher, both furnace circuits, and the microwave drawing whenever furnace circuit 1 was at or above 0.5 kW and circuit 2 was at or above 0.06 kW?",
+      "gold_query": "SELECT * FROM (SELECT TIME AS REGTIME, NAME AS TAGID, VALUE AS DVALUE FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Dishwasher [kW]', 'TAG-Furnace 1 [kW]', 'TAG-Furnace 2 [kW]', 'TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:10:00', 'YYYY-MM-DD HH24:MI:SS')) PIVOT (SUM(DVALUE) FOR TAGID IN ('TAG-Dishwasher [kW]' AS DISHWASHER_KW, 'TAG-Furnace 1 [kW]' AS FURNACE_1_KW, 'TAG-Furnace 2 [kW]' AS FURNACE_2_KW, 'TAG-Microwave [kW]' AS MICROWAVE_KW)) WHERE FURNACE_1_KW >= 0.5 AND FURNACE_2_KW >= 0.06",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value",
+            "time": "regtime",
+            "tagid": "metric",
+            "name": "metric",
+            "dvalue": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "regtime": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "regtime"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "TAG-Dishwasher [kW]": "dishwasher_kw",
+              "TAG-Furnace 1 [kW]": "furnace_1_kw",
+              "TAG-Furnace 2 [kW]": "furnace_2_kw",
+              "TAG-Microwave [kW]": "microwave_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What outdoor-temperature readings were recorded during the first minute after 5:00 a.m. on January 1, 2016?",
+      "gold_query": "SELECT VALUE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:01:00', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "When was the outdoor-temperature series' metadata entry last updated?",
+      "gold_query": "SELECT _LAST_UPDATE_TIME FROM MACHBASE_SMART_HOME METADATA WHERE NAME = 'TAG-temperature'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "_last_update_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which complete smart-home readings were recorded during the first ten seconds after 5:00 a.m. on January 1, 2016?",
+      "gold_query": "SELECT * FROM MACHBASE_SMART_HOME WHERE TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:00:10', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For a quick inspection, return the earliest 1,000 smart-home readings from the first ten minutes after 5:00 a.m. on January 1, 2016, ordering simultaneous readings alphabetically by series.",
+      "gold_query": "SELECT * FROM MACHBASE_SMART_HOME WHERE TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:10:00', 'YYYY-MM-DD HH24:MI:SS') ORDER BY TIME ASC, NAME ASC LIMIT 1000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What refrigerator power observations were recorded during the first minute after 5:00 a.m. on January 1, 2016?",
+      "gold_query": "SELECT * FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Fridge [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:01:00', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each calendar day in the available data, what were the first and last refrigerator power readings, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('day', 1, TIME, TO_DATE('2016-01-01 00:00:00', 'YYYY-MM-DD HH24:MI:SS')) AS DAY_INTERVAL, FIRST(TIME, VALUE) AS FIRST_VALUE, LAST(TIME, VALUE) AS LAST_VALUE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Fridge [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-07 00:58:30', 'YYYY-MM-DD HH24:MI:SS') GROUP BY DAY_INTERVAL ORDER BY DAY_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day_interval"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "first_value": "first_value",
+              "last_value": "last_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From January 1 through January 6, 2016, what was the average outdoor temperature for each Monday-based week, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('week', 1, TIME, TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS')) AS WEEK_START_MONDAY, AVG(VALUE) AS AVG_WEEKLY_TEMPERATURE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-07 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY WEEK_START_MONDAY ORDER BY WEEK_START_MONDAY",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "week_start_monday": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each hour from 5:00 a.m. to midnight on January 1, how many furnace circuit 1 power samples were recorded, what were their average and total, and how did the hour begin and end?",
+      "gold_query": "SELECT DATE_BIN('hour', 1, TIME) AS HOUR_INTERVAL, COUNT(VALUE) AS READING_COUNT, AVG(VALUE) AS AVG_KW, SUM(VALUE) AS SUM_SAMPLED_KW, FIRST(TIME, VALUE) AS FIRST_KW, LAST(TIME, VALUE) AS LAST_KW FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Furnace 1 [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY HOUR_INTERVAL ORDER BY HOUR_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_interval"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "reading_count": "reading_count",
+              "avg_kw": "avg_kw",
+              "sum_sampled_kw": "sum_sampled_kw",
+              "first_kw": "first_kw",
+              "last_kw": "last_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was the average outdoor temperature for each hour on January 2, 2016, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('hour', 1, TIME) AS HOUR_INTERVAL, AVG(VALUE) AS AVG_TEMPERATURE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature' AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY HOUR_INTERVAL ORDER BY HOUR_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was the hourly average wind speed across the full smart-home observation period, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('hour', 1, TIME) AS HOUR_INTERVAL, AVG(VALUE) AS AVG_WIND_SPEED FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-windSpeed' AND TIME BETWEEN TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TO_DATE('2016-01-07 00:58:30', 'YYYY-MM-DD HH24:MI:SS') GROUP BY HOUR_INTERVAL ORDER BY HOUR_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the first ten minutes after 5:00 a.m. on January 1, what were the first and last microwave power readings in each minute, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('min', 1, TIME) AS MINUTE_INTERVAL, FIRST(TIME, VALUE) AS FIRST_KW, LAST(TIME, VALUE) AS LAST_KW FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Microwave [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 05:10:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY MINUTE_INTERVAL ORDER BY MINUTE_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "minute_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "minute_interval"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "first_kw": "first_kw",
+              "last_kw": "last_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For the January 2016 monthly interval covered by this dataset, what were the average total-household power reading and the sampling count?",
+      "gold_query": "SELECT DATE_BIN('month', 1, TIME) AS MONTH_INTERVAL, AVG(VALUE) AS AVG_MONTHLY_KW, COUNT(VALUE) AS READING_COUNT FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-07 00:58:30', 'YYYY-MM-DD HH24:MI:SS') GROUP BY MONTH_INTERVAL ORDER BY MONTH_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "month_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month_interval"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "avg_monthly_kw": "avg_monthly_kw",
+              "reading_count": "reading_count"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which complete smart-home readings were recorded exactly at 5:00 a.m. on January 1, 2016?",
+      "gold_query": "SELECT * FROM MACHBASE_SMART_HOME WHERE TIME = TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During the first hour of data, how many observations did each smart-home series contribute, and what was its average reading?",
+      "gold_query": "SELECT NAME, COUNT(*) AS READING_COUNT, AVG(VALUE) AS AVG_READING FROM MACHBASE_SMART_HOME WHERE TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 06:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME ORDER BY NAME",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "name"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "reading_count": "reading_count",
+              "avg_reading": "avg_reading"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was the average solar generation for each hour in the full observation period, in chronological order?",
+      "gold_query": "SELECT DATE_BIN('hour', 1, TIME) AS HOUR_INTERVAL, AVG(VALUE) AS AVG_SOLAR_KW FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Solar [kW]' GROUP BY HOUR_INTERVAL ORDER BY HOUR_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the first hour of data, how did each household power-consumption or generation series finish compared with its hourly average?",
+      "gold_query": "SELECT NAME, DATE_BIN('hour', 1, TIME) AS HOUR_INTERVAL, AVG(VALUE) AS AVG_KW, LAST(TIME, VALUE) AS LAST_KW FROM MACHBASE_SMART_HOME WHERE NAME IN (SELECT NAME FROM MACHBASE_SMART_HOME METADATA WHERE NAME LIKE '%[kW]') AND TIME >= TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-01 06:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME, HOUR_INTERVAL ORDER BY NAME, HOUR_INTERVAL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_interval": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "name",
+              "hour_interval"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "avg_kw": "avg_kw",
+              "last_kw": "last_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "When did the outdoor temperature first reach its lowest value in the dataset, and what was that reading?",
+      "gold_query": "SELECT * FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature' AND TIME = (SELECT MIN(TIME) FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature' AND VALUE = (SELECT MIN(VALUE) FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-temperature'))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the retained record, how much did whole-house power change from the first reading to the last, and when were those endpoint readings taken?",
+      "gold_query": "SELECT F.TIME AS FIRST_READING_TIME, F.VALUE AS FIRST_POWER_KW, L.TIME AS LAST_READING_TIME, L.VALUE AS LAST_POWER_KW, L.VALUE - F.VALUE AS ENDPOINT_CHANGE_KW FROM MACHBASE_SMART_HOME F JOIN MACHBASE_SMART_HOME L ON F.NAME = L.NAME WHERE F.NAME = 'TAG-House overall [kW]' AND F.TIME = TO_DATE('2016-01-01 05:00:00', 'YYYY-MM-DD HH24:MI:SS') AND L.TIME = TO_DATE('2016-01-07 00:58:29', 'YYYY-MM-DD HH24:MI:SS')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_reading_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "last_reading_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "first_reading_time": "first_reading_time",
+              "first_power_kw": "first_power_kw",
+              "last_reading_time": "last_reading_time",
+              "last_power_kw": "last_power_kw",
+              "endpoint_change_kw": "endpoint_change_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 6 and 7 a.m. on January 2, at which times were both the refrigerator and furnace channel 1 drawing more than 0.05 kW?",
+      "gold_query": "SELECT TIME AS MATCHING_TIME FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Furnace 1 [kW]') AND TIME >= TO_DATE('2016-01-02 06:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-02 07:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY TIME HAVING MAX(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) > 0.05 AND MAX(CASE WHEN NAME = 'TAG-Furnace 1 [kW]' THEN VALUE END) > 0.05",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "matching_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 3, what were the whole-house-minus-solar differences between mean power from 6:00 a.m. to noon and from 6:00 p.m. to midnight, and by how much did the latter difference differ from the former?",
+      "gold_query": "SELECT M.POWER_GAP_KW AS MORNING_GAP_KW, E.POWER_GAP_KW AS EVENING_GAP_KW, E.POWER_GAP_KW - M.POWER_GAP_KW AS GAP_CHANGE_KW FROM (SELECT MAX(1) AS JOIN_KEY, AVG(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) - AVG(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) AS POWER_GAP_KW FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-House overall [kW]', 'TAG-Solar [kW]') AND TIME >= TO_DATE('2016-01-03 06:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 12:00:00', 'YYYY-MM-DD HH24:MI:SS')) M JOIN (SELECT MAX(1) AS JOIN_KEY, AVG(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) - AVG(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) AS POWER_GAP_KW FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-House overall [kW]', 'TAG-Solar [kW]') AND TIME >= TO_DATE('2016-01-03 18:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS')) E ON M.JOIN_KEY = E.JOIN_KEY",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "morning_gap_kw": "morning_gap_kw",
+              "evening_gap_kw": "evening_gap_kw",
+              "gap_change_kw": "gap_change_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 5, 2016, what was the afternoon-minus-morning change in the squared difference between mean outdoor temperature and mean apparent temperature, using 6:00 a.m. to noon as morning and noon to 6:00 p.m. as afternoon?",
+      "gold_query": "SELECT (A_LATER_AVG - B_LATER_AVG) * (A_LATER_AVG - B_LATER_AVG) - (A_EARLIER_AVG - B_EARLIER_AVG) * (A_EARLIER_AVG - B_EARLIER_AVG) AS PERIOD_CHANGE FROM (SELECT AVG(CASE WHEN NAME = 'TAG-temperature' AND TIME < TO_DATE('2016-01-05 12:00:00', 'YYYY-MM-DD HH24:MI:SS') THEN VALUE END) AS A_EARLIER_AVG, AVG(CASE WHEN NAME = 'TAG-temperature' AND TIME >= TO_DATE('2016-01-05 12:00:00', 'YYYY-MM-DD HH24:MI:SS') THEN VALUE END) AS A_LATER_AVG, AVG(CASE WHEN NAME = 'TAG-apparentTemperature' AND TIME < TO_DATE('2016-01-05 12:00:00', 'YYYY-MM-DD HH24:MI:SS') THEN VALUE END) AS B_EARLIER_AVG, AVG(CASE WHEN NAME = 'TAG-apparentTemperature' AND TIME >= TO_DATE('2016-01-05 12:00:00', 'YYYY-MM-DD HH24:MI:SS') THEN VALUE END) AS B_LATER_AVG FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-temperature','TAG-apparentTemperature') AND TIME >= TO_DATE('2016-01-05 06:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-05 18:00:00', 'YYYY-MM-DD HH24:MI:SS'))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first hour of January 4, how much did the gap between household use and solar generation change from the start to the end of the hour?",
+      "gold_query": "SELECT (U2.VALUE-S2.VALUE)-(U1.VALUE-S1.VALUE) AS GAP_CHANGE FROM (SELECT VALUE,1 K FROM MACHBASE_SMART_HOME WHERE NAME='TAG-use [kW]' AND TIME=TO_DATE('2016-01-04 00:00:00','YYYY-MM-DD HH24:MI:SS')) U1,(SELECT VALUE,1 K FROM MACHBASE_SMART_HOME WHERE NAME='TAG-use [kW]' AND TIME=TO_DATE('2016-01-04 00:59:59','YYYY-MM-DD HH24:MI:SS')) U2,(SELECT VALUE,1 K FROM MACHBASE_SMART_HOME WHERE NAME='TAG-Solar [kW]' AND TIME=TO_DATE('2016-01-04 00:00:00','YYYY-MM-DD HH24:MI:SS')) S1,(SELECT VALUE,1 K FROM MACHBASE_SMART_HOME WHERE NAME='TAG-Solar [kW]' AND TIME=TO_DATE('2016-01-04 00:59:59','YYYY-MM-DD HH24:MI:SS')) S2 WHERE U1.K=U2.K AND U1.K=S1.K AND U1.K=S2.K",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were the first five times microwave power rose from at most 0.5 kW to above 0.5 kW on January 3?",
+      "gold_query": "SELECT TIME, PREVIOUS_VALUE, VALUE AS CURRENT_VALUE\nFROM (\n  SELECT TIME, VALUE,\n         LAG(VALUE, 1) OVER (ORDER BY TIME) AS PREVIOUS_VALUE\n  FROM MACHBASE_SMART_HOME\n  WHERE NAME = 'TAG-Microwave [kW]'\n    AND TIME >= TO_DATE('2016-01-02 23:59:59', 'YYYY-MM-DD HH24:MI:SS')\n    AND TIME < TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS')\n) M\nWHERE TIME >= TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS')\n  AND VALUE > 0.5\n  AND PREVIOUS_VALUE <= 0.5\nORDER BY TIME\nLIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the retained history, what was the average hour-to-hour change in the difference between the two furnace channels' hourly mean power?",
+      "gold_query": "SELECT AVG((C.F1_MEAN - C.F2_MEAN) - (P.F1_MEAN - P.F2_MEAN)) AS AVERAGE_GAP_CHANGE_KW FROM (SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-Furnace 1 [kW]' THEN VALUE END) AS F1_MEAN, AVG(CASE WHEN NAME = 'TAG-Furnace 2 [kW]' THEN VALUE END) AS F2_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Furnace 1 [kW]', 'TAG-Furnace 2 [kW]') GROUP BY DATE_TRUNC('hour', TIME)) C JOIN (SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-Furnace 1 [kW]' THEN VALUE END) AS F1_MEAN, AVG(CASE WHEN NAME = 'TAG-Furnace 2 [kW]' THEN VALUE END) AS F2_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Furnace 1 [kW]', 'TAG-Furnace 2 [kW]') GROUP BY DATE_TRUNC('hour', TIME)) P ON C.HOUR_START = P.HOUR_START + 3600000000000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How large was the root-mean-square day-to-day change in the ratio of daily mean solar generation to daily mean whole-house power?",
+      "gold_query": "SELECT SQRT(AVG((C.SOLAR_SHARE - P.SOLAR_SHARE) * (C.SOLAR_SHARE - P.SOLAR_SHARE))) AS RMS_DAILY_SHARE_CHANGE FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) / AVG(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) AS SOLAR_SHARE FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Solar [kW]', 'TAG-House overall [kW]') GROUP BY DATE_TRUNC('day', TIME)) C JOIN (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) / AVG(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) AS SOLAR_SHARE FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Solar [kW]', 'TAG-House overall [kW]') GROUP BY DATE_TRUNC('day', TIME)) P ON C.DAY_START = P.DAY_START + 86400000000000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What percentage of adjacent hours saw the refrigerator and wine-cellar channels move in the same direction in hourly mean power?",
+      "gold_query": "SELECT 100.0 * SUM(CASE WHEN (C.FRIDGE_MEAN - P.FRIDGE_MEAN) * (C.WINE_MEAN - P.WINE_MEAN) > 0 OR (C.FRIDGE_MEAN = P.FRIDGE_MEAN AND C.WINE_MEAN = P.WINE_MEAN) THEN 1 ELSE 0 END) / COUNT(*) AS SAME_DIRECTION_PERCENT FROM (SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) AS FRIDGE_MEAN, AVG(CASE WHEN NAME = 'TAG-Wine cellar [kW]' THEN VALUE END) AS WINE_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Wine cellar [kW]') GROUP BY DATE_TRUNC('hour', TIME)) C JOIN (SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) AS FRIDGE_MEAN, AVG(CASE WHEN NAME = 'TAG-Wine cellar [kW]' THEN VALUE END) AS WINE_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Wine cellar [kW]') GROUP BY DATE_TRUNC('hour', TIME)) P ON C.HOUR_START = P.HOUR_START + 3600000000000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the dishwasher, refrigerator, home office, living room, and microwave by their average daily power over the available record.",
+      "gold_query": "SELECT name, AVG(daily_average) AS mean_of_daily_averages FROM (SELECT name, DATE_TRUNC('day', time) AS day_start, AVG(value) AS daily_average FROM MACHBASE_SMART_HOME WHERE name IN ('TAG-Dishwasher [kW]', 'TAG-Fridge [kW]', 'TAG-Home office [kW]', 'TAG-Living room [kW]', 'TAG-Microwave [kW]') GROUP BY name, DATE_TRUNC('day', time)) GROUP BY name ORDER BY mean_of_daily_averages DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_of_daily_averages",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-031",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which hour recorded the steepest rise in whole-house mean power from the preceding hour?",
+      "gold_query": "SELECT C.HOUR_START, C.HOUR_MEAN - P.HOUR_MEAN AS HOURLY_CHANGE_KW FROM ( SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' GROUP BY DATE_TRUNC('hour', TIME) ) C JOIN ( SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' GROUP BY DATE_TRUNC('hour', TIME) ) P ON C.HOUR_START = P.HOUR_START + 3600000000000 ORDER BY HOURLY_CHANGE_KW DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which date saw the largest contraction from the previous day in the microwave's within-day power range?",
+      "gold_query": "SELECT DAY_START FROM (SELECT C.DAY_START, C.DAY_RANGE - P.DAY_RANGE AS RANGE_CHANGE_KW FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, MAX(VALUE) - MIN(VALUE) AS DAY_RANGE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Microwave [kW]' GROUP BY DATE_TRUNC('day', TIME)) C JOIN (SELECT DATE_TRUNC('day', TIME) AS DAY_START, MAX(VALUE) - MIN(VALUE) AS DAY_RANGE FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Microwave [kW]' GROUP BY DATE_TRUNC('day', TIME)) P ON C.DAY_START = P.DAY_START + 86400000000000 ORDER BY RANGE_CHANGE_KW ASC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the refrigerator's daily power spread evolve over the retained record, from the earliest date to the latest?",
+      "gold_query": "SELECT DATE_TRUNC('day', TIME) AS DAY_START, MAX(VALUE) - MIN(VALUE) AS DAILY_POWER_SPREAD_KW FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-Fridge [kW]' GROUP BY DATE_TRUNC('day', TIME) ORDER BY DAY_START ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During January 2, which hourly blocks raised whole-house mean power by at least 0.2 kW from the previous hour, and what was the percentage increase?",
+      "gold_query": "SELECT C.HOUR_START, C.HOUR_MEAN - P.HOUR_MEAN AS POWER_INCREASE_KW, 100.0 * (C.HOUR_MEAN - P.HOUR_MEAN) / P.HOUR_MEAN AS PERCENT_INCREASE FROM ( SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY DATE_TRUNC('hour', TIME) ) C JOIN ( SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY DATE_TRUNC('hour', TIME) ) P ON C.HOUR_START = P.HOUR_START + 3600000000000 WHERE P.HOUR_MEAN > 0 AND C.HOUR_MEAN - P.HOUR_MEAN >= 0.2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During January 5, which quarter-hours saw the average apparent temperature fall by more than 5% from the preceding quarter-hour?",
+      "gold_query": "SELECT PERIOD_START FROM (SELECT X.PERIOD_START,100.0*(X.PERIOD_AVG-X.PREV_AVG)/ABS(X.PREV_AVG) PERCENT_CHANGE FROM (SELECT A.PERIOD_START,A.PERIOD_AVG,LAG(A.PERIOD_AVG,1) OVER(ORDER BY A.PERIOD_START) PREV_AVG FROM (SELECT DATE_TRUNC('minute',TIME,15) PERIOD_START,AVG(VALUE) PERIOD_AVG FROM MACHBASE_SMART_HOME WHERE NAME='TAG-apparentTemperature' AND TIME >= TO_DATE('2016-01-05 00:00:00','YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-06 00:00:00','YYYY-MM-DD HH24:MI:SS') GROUP BY PERIOD_START) A) X WHERE X.PREV_AVG<>0 AND X.PERIOD_AVG<0.95*X.PREV_AVG) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "period_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the hour beginning at 6 p.m. on January 3, 2016, when did microwave power have its three largest absolute percentage shifts between consecutive readings?",
+      "gold_query": "SELECT TIME FROM (SELECT TIME, NAME, (VALUE - PREV_VALUE) / PREV_VALUE * 100 AS STEP_CHANGE FROM (SELECT TIME, NAME, VALUE, LAG(VALUE, 1) OVER (PARTITION BY NAME ORDER BY TIME) AS PREV_VALUE FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-03 18:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 19:00:00', 'YYYY-MM-DD HH24:MI:SS')) WHERE PREV_VALUE IS NOT NULL ORDER BY ABS(STEP_CHANGE) DESC LIMIT 3) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 5, 2016, when was the last time whole-house consumption more than doubled from the preceding second, and by what percentage?",
+      "gold_query": "SELECT time, 100.0 * (value - previous_value) / ABS(previous_value) AS percentage_increase FROM (SELECT time, value, LAG(value, 1) OVER (ORDER BY time) AS previous_value FROM MACHBASE_SMART_HOME WHERE name = 'TAG-House overall [kW]' AND time >= TO_DATE('2016-01-05', 'YYYY-MM-DD') AND time < TO_DATE('2016-01-06', 'YYYY-MM-DD')) WHERE previous_value IS NOT NULL AND previous_value <> 0 AND value > 2 * previous_value ORDER BY time DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which hour on January 2 had the highest combined mean power from the dishwasher and microwave?",
+      "gold_query": "SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) + AVG(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS COMBINED_MEAN_POWER_KW FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY DATE_TRUNC('hour', TIME) ORDER BY COMBINED_MEAN_POWER_KW DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the last January 3 hour when outdoor and apparent temperature averages were within two units of each other?",
+      "gold_query": "SELECT HOUR_START,T,AT FROM (SELECT DATE_TRUNC('hour',TIME) HOUR_START,AVG(CASE WHEN NAME='TAG-temperature' THEN VALUE END) T,AVG(CASE WHEN NAME='TAG-apparentTemperature' THEN VALUE END) AT FROM MACHBASE_SMART_HOME WHERE NAME IN('TAG-temperature','TAG-apparentTemperature') AND TIME>=TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME<TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY HOUR_START) H WHERE ABS(T-AT)<=2 ORDER BY HOUR_START DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the available record, which hour had the largest absolute change from the preceding hour in the number of whole-house power samples, and how many more or fewer samples were recorded?",
+      "gold_query": "SELECT BUCKET, COUNT_CHANGE FROM (\nSELECT BUCKET, NAME, SAMPLE_COUNT - PREV_COUNT AS COUNT_CHANGE FROM (SELECT BUCKET, NAME, SAMPLE_COUNT, LAG(SAMPLE_COUNT, 1) OVER (PARTITION BY NAME ORDER BY BUCKET) AS PREV_COUNT FROM (SELECT DATE_TRUNC('hour', TIME) AS BUCKET, NAME, COUNT(*) AS SAMPLE_COUNT FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-House overall [kW]') GROUP BY BUCKET, NAME)) WHERE PREV_COUNT IS NOT NULL ORDER BY ABS(COUNT_CHANGE) DESC LIMIT 1\n) ANSWER",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "bucket": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of the dishwasher, microwave, and well had the largest root-mean-square hour-to-hour change in mean power?",
+      "gold_query": "SELECT C.NAME AS APPLIANCE_SERIES, SQRT(AVG((C.HOUR_MEAN - P.HOUR_MEAN) * (C.HOUR_MEAN - P.HOUR_MEAN))) AS RMS_HOURLY_CHANGE_KW FROM (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Dishwasher [kW]', 'TAG-Microwave [kW]', 'TAG-Well [kW]') GROUP BY NAME, DATE_TRUNC('hour', TIME)) C JOIN (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Dishwasher [kW]', 'TAG-Microwave [kW]', 'TAG-Well [kW]') GROUP BY NAME, DATE_TRUNC('hour', TIME)) P ON C.NAME = P.NAME AND C.HOUR_START = P.HOUR_START + 3600000000000 GROUP BY C.NAME ORDER BY RMS_HOURLY_CHANGE_KW DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the dishwasher, refrigerator, home office, living room, and microwave by the mean absolute change between consecutive hourly average power readings.",
+      "gold_query": "SELECT name, AVG(ABS(hourly_average - previous_average)) AS mean_absolute_hourly_change FROM (SELECT name, hourly_average, LAG(hourly_average, 1) OVER (PARTITION BY name ORDER BY hour_start) AS previous_average FROM (SELECT name, DATE_TRUNC('hour', time) AS hour_start, AVG(value) AS hourly_average FROM MACHBASE_SMART_HOME WHERE name IN ('TAG-Dishwasher [kW]', 'TAG-Fridge [kW]', 'TAG-Home office [kW]', 'TAG-Living room [kW]', 'TAG-Microwave [kW]') GROUP BY name, DATE_TRUNC('hour', time))) WHERE previous_average IS NOT NULL GROUP BY name ORDER BY mean_absolute_hourly_change DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_absolute_hourly_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From January 2 through January 4, 2016, during which hours did average whole-house consumption rise while average solar generation fell, and how far apart were their percentage changes?",
+      "gold_query": "SELECT hour_start, 100.0 * (house_average - previous_house) / ABS(previous_house) AS house_percentage_change, 100.0 * (solar_average - previous_solar) / ABS(previous_solar) AS solar_percentage_change, 100.0 * (house_average - previous_house) / ABS(previous_house) - 100.0 * (solar_average - previous_solar) / ABS(previous_solar) AS percentage_change_gap FROM (SELECT hour_start, house_average, solar_average, LAG(house_average, 1) OVER (ORDER BY hour_start) AS previous_house, LAG(solar_average, 1) OVER (ORDER BY hour_start) AS previous_solar FROM (SELECT DATE_TRUNC('hour', time) AS hour_start, AVG(CASE WHEN name = 'TAG-House overall [kW]' THEN value END) AS house_average, AVG(CASE WHEN name = 'TAG-Solar [kW]' THEN value END) AS solar_average FROM MACHBASE_SMART_HOME WHERE name IN ('TAG-House overall [kW]', 'TAG-Solar [kW]') AND time >= TO_DATE('2016-01-02', 'YYYY-MM-DD') AND time < TO_DATE('2016-01-05', 'YYYY-MM-DD') GROUP BY DATE_TRUNC('hour', time))) WHERE previous_house IS NOT NULL AND previous_solar IS NOT NULL AND previous_house <> 0 AND previous_solar <> 0 AND house_average > previous_house AND solar_average < previous_solar ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For every power series currently stored, how did mean power change between the first and last six hours of January 4?",
+      "gold_query": "SELECT A.NAME AS POWER_SERIES, A.PERIOD_MEAN_KW AS EARLY_MEAN_KW, B.PERIOD_MEAN_KW AS LATE_MEAN_KW, B.PERIOD_MEAN_KW - A.PERIOD_MEAN_KW AS MEAN_CHANGE_KW FROM (SELECT NAME, AVG(VALUE) AS PERIOD_MEAN_KW FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-% [kW]' AND TIME >= TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-04 06:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME) A JOIN (SELECT NAME, AVG(VALUE) AS PERIOD_MEAN_KW FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-% [kW]' AND TIME >= TO_DATE('2016-01-04 18:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-05 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME) B ON A.NAME = B.NAME",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "field": "metric",
+            "value": "metric_value",
+            "_field": "metric",
+            "_value": "metric_value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "power_series"
+            ],
+            "field_column": "metric",
+            "value_column": "metric_value",
+            "fields": {
+              "early_mean_kw": "early_mean_kw",
+              "late_mean_kw": "late_mean_kw",
+              "mean_change_kw": "mean_change_kw"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During January 3, what was the household's hourly mean net load, and when did each hour begin?",
+      "gold_query": "SELECT DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) - AVG(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) AS MEAN_NET_LOAD_KW FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-House overall [kW]', 'TAG-Solar [kW]') AND TIME >= TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY DATE_TRUNC('hour', TIME)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 4, 2016, which of the refrigerator, home office, and living room made the largest relative one-second power move, and when?",
+      "gold_query": "SELECT name, time FROM (SELECT name, time, 100.0 * (value - previous_value) / ABS(previous_value) AS relative_change FROM (SELECT name, time, value, LAG(value, 1) OVER (PARTITION BY name ORDER BY time) AS previous_value FROM MACHBASE_SMART_HOME WHERE name IN ('TAG-Fridge [kW]', 'TAG-Home office [kW]', 'TAG-Living room [kW]') AND time >= TO_DATE('2016-01-04', 'YYYY-MM-DD') AND time < TO_DATE('2016-01-05', 'YYYY-MM-DD')) WHERE previous_value IS NOT NULL AND previous_value <> 0 ORDER BY ABS(100.0 * (value - previous_value) / ABS(previous_value)) DESC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the hour beginning at 7 p.m. on January 3, 2016, among moments when both preceding readings were positive, when did the dishwasher and microwave differ most in their percentage power changes?",
+      "gold_query": "SELECT TIME, (A_VALUE - PREV_A) / PREV_A * 100 - (B_VALUE - PREV_B) / PREV_B * 100 AS PERCENTAGE_CHANGE_DIFFERENCE FROM (SELECT TIME, A_VALUE, B_VALUE, LAG(A_VALUE, 1) OVER (ORDER BY TIME) AS PREV_A, LAG(B_VALUE, 1) OVER (ORDER BY TIME) AS PREV_B FROM (SELECT TIME, MAX(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) AS A_VALUE, MAX(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS B_VALUE FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Dishwasher [kW]','TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-03 19:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 20:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY TIME)) WHERE PREV_A > 0 AND PREV_B > 0 ORDER BY ABS(PERCENTAGE_CHANGE_DIFFERENCE) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among consecutive seconds within January 5, when did the combined power of the two furnace channels have its greatest decrease, and what was the current total minus the preceding total at that time?",
+      "gold_query": "SELECT X.TIME,X.TOTAL_POWER-X.PREV_TOTAL COMBINED_CHANGE FROM (SELECT G.TIME,G.TOTAL_POWER,LAG(G.TOTAL_POWER,1) OVER(ORDER BY G.TIME) PREV_TOTAL FROM (SELECT TIME,SUM(VALUE) TOTAL_POWER FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Furnace 1 [kW]','TAG-Furnace 2 [kW]') AND TIME >= TO_DATE('2016-01-05 00:00:00','YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-06 00:00:00','YYYY-MM-DD HH24:MI:SS') GROUP BY TIME HAVING COUNT(*)=2) G) X WHERE X.PREV_TOTAL IS NOT NULL ORDER BY COMBINED_CHANGE ASC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which five appliance power series currently stored reached the highest readings on January 2, and when did each last reach its peak?",
+      "gold_query": "SELECT X.NAME AS APPLIANCE_SERIES, M.PEAK_POWER_KW, MAX(X.TIME) AS LAST_PEAK_TIME FROM (SELECT NAME, MAX(VALUE) AS PEAK_POWER_KW FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-% [kW]' AND NAME NOT IN ('TAG-use [kW]', 'TAG-gen [kW]', 'TAG-House overall [kW]', 'TAG-Solar [kW]') AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME) M JOIN MACHBASE_SMART_HOME X ON M.NAME = X.NAME AND M.PEAK_POWER_KW = X.VALUE WHERE X.TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND X.TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY X.NAME, M.PEAK_POWER_KW ORDER BY M.PEAK_POWER_KW DESC LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "last_peak_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which currently available kitchen power channel logged the most readings above 0.05 kW on January 4, and when did its qualifying readings begin and end?",
+      "gold_query": "SELECT NAME AS KITCHEN_SERIES, COUNT(*) AS QUALIFYING_READINGS, MIN(TIME) AS FIRST_QUALIFYING_TIME, MAX(TIME) AS LAST_QUALIFYING_TIME FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-Kitchen% [kW]' AND VALUE > 0.05 AND TIME >= TO_DATE('2016-01-04 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-05 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME ORDER BY QUALIFYING_READINGS DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_qualifying_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              },
+              "last_qualifying_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among the furnace power channels currently stored, which had the widest power span on January 5, and when did it last reach its maximum?",
+      "gold_query": "SELECT FURNACE_SERIES, LAST_MAXIMUM_TIME FROM (SELECT X.NAME AS FURNACE_SERIES, M.MIN_POWER_KW, M.MAX_POWER_KW, M.POWER_SPAN_KW, MAX(X.TIME) AS LAST_MAXIMUM_TIME FROM (SELECT NAME, MIN(VALUE) AS MIN_POWER_KW, MAX(VALUE) AS MAX_POWER_KW, MAX(VALUE) - MIN(VALUE) AS POWER_SPAN_KW FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-Furnace% [kW]' AND TIME >= TO_DATE('2016-01-05 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-06 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME) M JOIN MACHBASE_SMART_HOME X ON X.NAME = M.NAME AND X.VALUE = M.MAX_POWER_KW WHERE X.TIME >= TO_DATE('2016-01-05 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND X.TIME < TO_DATE('2016-01-06 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY X.NAME, M.MIN_POWER_KW, M.MAX_POWER_KW, M.POWER_SPAN_KW ORDER BY M.POWER_SPAN_KW DESC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "last_maximum_time": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which date showed the strongest opposing day-to-day movements in mean power between furnace channels 1 and 2?",
+      "gold_query": "SELECT DAY_START FROM (SELECT C.DAY_START, C.F1_MEAN - P.F1_MEAN AS FURNACE_1_CHANGE, C.F2_MEAN - P.F2_MEAN AS FURNACE_2_CHANGE, (C.F1_MEAN - P.F1_MEAN) * (C.F2_MEAN - P.F2_MEAN) AS CHANGE_PRODUCT FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Furnace 1 [kW]' THEN VALUE END) AS F1_MEAN, AVG(CASE WHEN NAME = 'TAG-Furnace 2 [kW]' THEN VALUE END) AS F2_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Furnace 1 [kW]', 'TAG-Furnace 2 [kW]') GROUP BY DATE_TRUNC('day', TIME)) C JOIN (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Furnace 1 [kW]' THEN VALUE END) AS F1_MEAN, AVG(CASE WHEN NAME = 'TAG-Furnace 2 [kW]' THEN VALUE END) AS F2_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Furnace 1 [kW]', 'TAG-Furnace 2 [kW]') GROUP BY DATE_TRUNC('day', TIME)) P ON C.DAY_START = P.DAY_START + 86400000000000 ORDER BY CHANGE_PRODUCT ASC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the refrigerator, dishwasher, and microwave, which appliance and hour had the largest percentage change in mean power from the previous hour?",
+      "gold_query": "SELECT C.NAME AS APPLIANCE_SERIES, C.HOUR_START, 100.0 * (C.HOUR_MEAN - P.HOUR_MEAN) / P.HOUR_MEAN AS PERCENT_CHANGE FROM (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY NAME, DATE_TRUNC('hour', TIME)) C JOIN (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY NAME, DATE_TRUNC('hour', TIME)) P ON C.NAME = P.NAME AND C.HOUR_START = P.HOUR_START + 3600000000000 WHERE P.HOUR_MEAN > 0 ORDER BY ABS(PERCENT_CHANGE) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On which date did the balance of daily mean power among the refrigerator, dishwasher, and microwave change most from the day before, based on the sum of their squared shares?",
+      "gold_query": "SELECT C.DAY_START, P.CONCENTRATION_SCORE AS PREVIOUS_CONCENTRATION, C.CONCENTRATION_SCORE AS CURRENT_CONCENTRATION, C.CONCENTRATION_SCORE - P.CONCENTRATION_SCORE AS CONCENTRATION_CHANGE FROM (SELECT D.DAY_START, (D.FRIDGE_MEAN / D.TOTAL_MEAN) * (D.FRIDGE_MEAN / D.TOTAL_MEAN) + (D.DISHWASHER_MEAN / D.TOTAL_MEAN) * (D.DISHWASHER_MEAN / D.TOTAL_MEAN) + (D.MICROWAVE_MEAN / D.TOTAL_MEAN) * (D.MICROWAVE_MEAN / D.TOTAL_MEAN) AS CONCENTRATION_SCORE FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) AS FRIDGE_MEAN, AVG(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) AS DISHWASHER_MEAN, AVG(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS MICROWAVE_MEAN, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) + AVG(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) + AVG(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS TOTAL_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY DATE_TRUNC('day', TIME)) D WHERE D.TOTAL_MEAN > 0) C JOIN (SELECT D.DAY_START, (D.FRIDGE_MEAN / D.TOTAL_MEAN) * (D.FRIDGE_MEAN / D.TOTAL_MEAN) + (D.DISHWASHER_MEAN / D.TOTAL_MEAN) * (D.DISHWASHER_MEAN / D.TOTAL_MEAN) + (D.MICROWAVE_MEAN / D.TOTAL_MEAN) * (D.MICROWAVE_MEAN / D.TOTAL_MEAN) AS CONCENTRATION_SCORE FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) AS FRIDGE_MEAN, AVG(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) AS DISHWASHER_MEAN, AVG(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS MICROWAVE_MEAN, AVG(CASE WHEN NAME = 'TAG-Fridge [kW]' THEN VALUE END) + AVG(CASE WHEN NAME = 'TAG-Dishwasher [kW]' THEN VALUE END) + AVG(CASE WHEN NAME = 'TAG-Microwave [kW]' THEN VALUE END) AS TOTAL_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY DATE_TRUNC('day', TIME)) D WHERE D.TOTAL_MEAN > 0) P ON C.DAY_START = P.DAY_START + 86400000000000 ORDER BY ABS(CONCENTRATION_CHANGE) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For the whole-house power series currently stored, which date's mean power was farthest from its mean over the full retained record?",
+      "gold_query": "SELECT DAY_START FROM (SELECT D.DAY_START, D.DAY_MEAN_KW, R.RECORD_MEAN_KW, D.DAY_MEAN_KW - R.RECORD_MEAN_KW AS DEPARTURE_FROM_RECORD_MEAN_KW FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(VALUE) AS DAY_MEAN_KW, MAX(1) AS JOIN_KEY FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-%House overall%[kW]' GROUP BY DATE_TRUNC('day', TIME)) D JOIN (SELECT MAX(1) AS JOIN_KEY, AVG(VALUE) AS RECORD_MEAN_KW FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-%House overall%[kW]') R ON D.JOIN_KEY = R.JOIN_KEY ORDER BY ABS(DEPARTURE_FROM_RECORD_MEAN_KW) DESC LIMIT 1) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which date had the largest day-to-day change in whole-house load factor?",
+      "gold_query": "SELECT C.DAY_START, P.LOAD_FACTOR AS PREVIOUS_LOAD_FACTOR, C.LOAD_FACTOR AS CURRENT_LOAD_FACTOR, C.LOAD_FACTOR - P.LOAD_FACTOR AS LOAD_FACTOR_CHANGE FROM (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(VALUE) / MAX(VALUE) AS LOAD_FACTOR FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' GROUP BY DATE_TRUNC('day', TIME)) C JOIN (SELECT DATE_TRUNC('day', TIME) AS DAY_START, AVG(VALUE) / MAX(VALUE) AS LOAD_FACTOR FROM MACHBASE_SMART_HOME WHERE NAME = 'TAG-House overall [kW]' GROUP BY DATE_TRUNC('day', TIME)) P ON C.DAY_START = P.DAY_START + 86400000000000 ORDER BY ABS(LOAD_FACTOR_CHANGE) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which of the refrigerator, dishwasher, and microwave had the most volatile daily load factor, measured by root-mean-square day-to-day change?",
+      "gold_query": "SELECT C.NAME AS APPLIANCE_SERIES, SQRT(AVG((C.LOAD_FACTOR - P.LOAD_FACTOR) * (C.LOAD_FACTOR - P.LOAD_FACTOR))) AS RMS_LOAD_FACTOR_CHANGE FROM (SELECT NAME, DATE_TRUNC('day', TIME) AS DAY_START, AVG(VALUE) / MAX(VALUE) AS LOAD_FACTOR FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY NAME, DATE_TRUNC('day', TIME)) C JOIN (SELECT NAME, DATE_TRUNC('day', TIME) AS DAY_START, AVG(VALUE) / MAX(VALUE) AS LOAD_FACTOR FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') GROUP BY NAME, DATE_TRUNC('day', TIME)) P ON C.NAME = P.NAME AND C.DAY_START = P.DAY_START + 86400000000000 GROUP BY C.NAME ORDER BY RMS_LOAD_FACTOR_CHANGE DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among consecutive hours entirely within January 2, which of the refrigerator, dishwasher, and microwave had the most hours whose mean power was lower than in the preceding hour, and what was its first such hour?",
+      "gold_query": "SELECT APPLIANCE_SERIES, FIRST_DECLINE_HOUR FROM (\nSELECT C.NAME AS APPLIANCE_SERIES, COUNT(*) AS DECLINING_HOURS, MIN(C.HOUR_START) AS FIRST_DECLINE_HOUR FROM (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME, DATE_TRUNC('hour', TIME)) C JOIN (SELECT NAME, DATE_TRUNC('hour', TIME) AS HOUR_START, AVG(VALUE) AS HOUR_MEAN FROM MACHBASE_SMART_HOME WHERE NAME IN ('TAG-Fridge [kW]', 'TAG-Dishwasher [kW]', 'TAG-Microwave [kW]') AND TIME >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME, DATE_TRUNC('hour', TIME)) P ON C.NAME = P.NAME AND C.HOUR_START = P.HOUR_START + 3600000000000 WHERE C.HOUR_MEAN < P.HOUR_MEAN GROUP BY C.NAME ORDER BY DECLINING_HOURS DESC LIMIT 1\n) ANSWER",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "first_decline_hour": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During January 2, which five hours had the largest combined change in hourly power variability when whole-house and solar variability moved in opposite directions from the preceding hour? Define each hour's variability as the standard deviation of its readings and the combined change as the sum of the absolute changes in the two standard deviations; compare midnight with 11:00 p.m. on January 1.",
+      "gold_query": "SELECT HOUR_START FROM (\nSELECT HOUR_START, HOUSE_VARIABILITY - PREVIOUS_HOUSE_VARIABILITY AS HOUSE_CHANGE,\n       SOLAR_VARIABILITY - PREVIOUS_SOLAR_VARIABILITY AS SOLAR_CHANGE,\n       ABS(HOUSE_VARIABILITY - PREVIOUS_HOUSE_VARIABILITY)\n     + ABS(SOLAR_VARIABILITY - PREVIOUS_SOLAR_VARIABILITY) AS COMBINED_CHANGE\nFROM (\n  SELECT HOUR_START, HOUSE_VARIABILITY, SOLAR_VARIABILITY,\n         LAG(HOUSE_VARIABILITY, 1) OVER (ORDER BY HOUR_START) AS PREVIOUS_HOUSE_VARIABILITY,\n         LAG(SOLAR_VARIABILITY, 1) OVER (ORDER BY HOUR_START) AS PREVIOUS_SOLAR_VARIABILITY\n  FROM (\n    SELECT DATE_TRUNC('hour', TIME) AS HOUR_START,\n           STDDEV(CASE WHEN NAME = 'TAG-House overall [kW]' THEN VALUE END) AS HOUSE_VARIABILITY,\n           STDDEV(CASE WHEN NAME = 'TAG-Solar [kW]' THEN VALUE END) AS SOLAR_VARIABILITY\n    FROM MACHBASE_SMART_HOME\n    WHERE NAME IN ('TAG-House overall [kW]', 'TAG-Solar [kW]')\n      AND TIME >= TO_DATE('2016-01-01 23:00:00', 'YYYY-MM-DD HH24:MI:SS')\n      AND TIME < TO_DATE('2016-01-03 00:00:00', 'YYYY-MM-DD HH24:MI:SS')\n    GROUP BY DATE_TRUNC('hour', TIME)\n  ) H\n) L\nWHERE HOUR_START >= TO_DATE('2016-01-02 00:00:00', 'YYYY-MM-DD HH24:MI:SS')\n  AND (HOUSE_VARIABILITY - PREVIOUS_HOUSE_VARIABILITY)\n    * (SOLAR_VARIABILITY - PREVIOUS_SOLAR_VARIABILITY) < 0\nORDER BY COMBINED_CHANGE DESC, HOUR_START\nLIMIT 5\n) ANSWER",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "machbase_smart_home-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among currently discoverable appliance-power streams, which stream and January 5 hour had the largest increase in hourly average power from the preceding hour?",
+      "gold_query": "SELECT A.NAME,A.HOUR_START,A.HOURLY_AVG-B.HOURLY_AVG AS INCREASE FROM (SELECT NAME,DATE_TRUNC('hour',TIME) HOUR_START,AVG(VALUE) HOURLY_AVG FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-% [kW]' AND NAME NOT IN('TAG-House overall [kW]','TAG-use [kW]','TAG-gen [kW]','TAG-Solar [kW]') AND TIME>=TO_DATE('2016-01-05 01:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME<TO_DATE('2016-01-06 00:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME,HOUR_START) A,(SELECT NAME,DATE_TRUNC('hour',TIME) HOUR_START,AVG(VALUE) HOURLY_AVG FROM MACHBASE_SMART_HOME WHERE NAME LIKE 'TAG-% [kW]' AND NAME NOT IN('TAG-House overall [kW]','TAG-use [kW]','TAG-gen [kW]','TAG-Solar [kW]') AND TIME>=TO_DATE('2016-01-05 00:00:00', 'YYYY-MM-DD HH24:MI:SS') AND TIME<TO_DATE('2016-01-05 23:00:00', 'YYYY-MM-DD HH24:MI:SS') GROUP BY NAME,HOUR_START) B WHERE A.NAME=B.NAME AND A.HOUR_START=ADD_TIME(B.HOUR_START,'0/0/0 1:0:0') ORDER BY INCREASE DESC,A.NAME,A.HOUR_START LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "hour_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

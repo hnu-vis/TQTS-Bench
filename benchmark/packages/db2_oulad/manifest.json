@@ -1,0 +1,715 @@
+{
+  "package": {
+    "id": "db2_oulad",
+    "domain": "Education",
+    "schema_model": "relational_table",
+    "query_language": "Db2 SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "IBM Db2 Open University Learning Analytics Dataset",
+      "description": "Seven linked OULAD tables covering course presentations, assessments, registrations, demographics and dated virtual-learning interactions.",
+      "engine": {
+        "name": "ibm_db2",
+        "version": "11.5.9.0"
+      },
+      "query_language": "Db2 SQL: IBM Db2 SQL using Db2 identifiers, scalar functions, grouping, ordering, and Db2 FETCH FIRST syntax. Use the unqualified physical table names shown in the schema; the selected Db2 database name is not an SQL schema qualifier. Submit one read-only SELECT or WITH query.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "COURSES",
+          "description": "Each row describes one Open University module presentation and its length in days.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "dimension",
+              "description": "Anonymized code name of the Open University module; together with `CODE_PRESENTATION` it identifies a course presentation in the source dataset.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "dimension",
+              "description": "Course-presentation code formed from the year plus `B` for a February start or `J` for an October start; together with `CODE_MODULE` it identifies a source course presentation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "MODULE_PRESENTATION_LENGTH",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Length of the module presentation in days.",
+              "nullable": true,
+              "unit": "days"
+            }
+          ]
+        },
+        {
+          "name": "ASSESSMENTS",
+          "description": "Each row describes one assessment belonging to an Open University module presentation.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the module to which the assessment belongs; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the course presentation to which the assessment belongs; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "ID_ASSESSMENT",
+              "type": "INTEGER",
+              "role": "technical",
+              "description": "Source identification number of the assessment; values are unique in the source table, while the Db2 table declares no physical primary-key constraint.",
+              "nullable": true
+            },
+            {
+              "name": "ASSESSMENT_TYPE",
+              "type": "VARCHAR(16)",
+              "role": "dimension",
+              "description": "Type of assessment in the OULAD source.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "TMA",
+                    "description": "Tutor Marked Assessment."
+                  },
+                  {
+                    "value": "CMA",
+                    "description": "Computer Marked Assessment."
+                  },
+                  {
+                    "value": "Exam",
+                    "description": "Final Exam."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "DATE",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Final submission date of the assessment as days relative to the start of its module presentation, where the presentation start is day 0.",
+              "nullable": true,
+              "unit": "relative presentation day"
+            },
+            {
+              "name": "WEIGHT",
+              "type": "DECIMAL(10,3)",
+              "role": "measure",
+              "description": "Assessment weight as a percentage; OULAD notes that exams typically have weight 100 and non-exam assessment weights sum to 100.",
+              "nullable": true,
+              "unit": "percent"
+            }
+          ]
+        },
+        {
+          "name": "STUDENTASSESSMENT",
+          "description": "Each row records one student's submission of an assessment, including its relative submission day, banked-result status, and score.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ID_ASSESSMENT",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "Identification number of the submitted assessment; it joins to `ASSESSMENTS.ID_ASSESSMENT`.",
+              "nullable": true
+            },
+            {
+              "name": "ID_STUDENT",
+              "type": "INTEGER",
+              "role": "technical",
+              "description": "Anonymized source identification number of the student whose assessment submission is recorded.",
+              "nullable": true
+            },
+            {
+              "name": "DATE_SUBMITTED",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Student submission date measured in days since the start of the assessment's module presentation.",
+              "nullable": true,
+              "unit": "relative presentation day"
+            },
+            {
+              "name": "IS_BANKED",
+              "type": "SMALLINT",
+              "role": "dimension",
+              "description": "Status flag indicating whether the assessment result was transferred from a previous presentation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": 0, "description": "The assessment result was not transferred from a previous presentation."},
+                  {"value": 1, "description": "The assessment result was transferred from a previous presentation."}
+                ]
+              }
+            },
+            {
+              "name": "SCORE",
+              "type": "DECIMAL(10,3)",
+              "role": "measure",
+              "description": "Student score for the assessment; OULAD defines scores from 0 through 100 and interprets a score below 40 as a failure.",
+              "nullable": true,
+              "unit": "percent",
+              "source_range": {"minimum": 0, "maximum": 100},
+              "value_semantics": "Scores below 40 are interpreted as Fail by the OULAD source documentation."
+            }
+          ]
+        },
+        {
+          "name": "STUDENTINFO",
+          "description": "Each row describes one student's registration context, demographics, study history, and final result for a module presentation.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the module on which the student is registered; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the presentation during which the student is registered; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "ID_STUDENT",
+              "type": "INTEGER",
+              "role": "technical",
+              "description": "Anonymized source identification number of the student; with module and presentation it uniquely identifies a source student-information row, while the Db2 table declares no physical key.",
+              "nullable": true
+            },
+            {
+              "name": "GENDER",
+              "type": "VARCHAR(8)",
+              "role": "dimension",
+              "description": "Student gender recorded by OULAD.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "F", "description": "Female student."},
+                {"value": "M", "description": "Male student."}
+              ]}
+            },
+            {
+              "name": "REGION",
+              "type": "VARCHAR(128)",
+              "role": "dimension",
+              "description": "Geographic region where the student lived while taking the module presentation.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "East Anglian Region", "description": "OULAD East Anglian geographic region."},
+                {"value": "East Midlands Region", "description": "OULAD East Midlands geographic region."},
+                {"value": "Ireland", "description": "OULAD Ireland geographic region."},
+                {"value": "London Region", "description": "OULAD London geographic region."},
+                {"value": "North Region", "description": "OULAD North geographic region."},
+                {"value": "North Western Region", "description": "OULAD North Western geographic region."},
+                {"value": "Scotland", "description": "OULAD Scotland geographic region."},
+                {"value": "South East Region", "description": "OULAD South East geographic region."},
+                {"value": "South Region", "description": "OULAD South geographic region."},
+                {"value": "South West Region", "description": "OULAD South West geographic region."},
+                {"value": "Wales", "description": "OULAD Wales geographic region."},
+                {"value": "West Midlands Region", "description": "OULAD West Midlands geographic region."},
+                {"value": "Yorkshire Region", "description": "OULAD Yorkshire geographic region."}
+              ]}
+            },
+            {
+              "name": "HIGHEST_EDUCATION",
+              "type": "VARCHAR(128)",
+              "role": "dimension",
+              "description": "Student's highest education level on entry to the module presentation.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "A Level or Equivalent", "description": "A-level or equivalent was the student's highest entry qualification."},
+                {"value": "HE Qualification", "description": "A higher-education qualification was the student's highest entry qualification."},
+                {"value": "Lower Than A Level", "description": "The student's highest entry qualification was below A-level."},
+                {"value": "No Formal quals", "description": "The student reported no formal qualifications."},
+                {"value": "Post Graduate Qualification", "description": "A postgraduate qualification was the student's highest entry qualification."}
+              ]}
+            },
+            {
+              "name": "IMD_BAND",
+              "type": "VARCHAR(16)",
+              "role": "dimension",
+              "description": "Index of Multiple Deprivation band for the place where the student lived during the module presentation; source `?` values are imported as NULL.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "0-10%", "description": "0–10 percent Index of Multiple Deprivation band."},
+                {"value": "10-20", "description": "10–20 percent Index of Multiple Deprivation band; exact source literal without a trailing percent sign."},
+                {"value": "20-30%", "description": "20–30 percent Index of Multiple Deprivation band."},
+                {"value": "30-40%", "description": "30–40 percent Index of Multiple Deprivation band."},
+                {"value": "40-50%", "description": "40–50 percent Index of Multiple Deprivation band."},
+                {"value": "50-60%", "description": "50–60 percent Index of Multiple Deprivation band."},
+                {"value": "60-70%", "description": "60–70 percent Index of Multiple Deprivation band."},
+                {"value": "70-80%", "description": "70–80 percent Index of Multiple Deprivation band."},
+                {"value": "80-90%", "description": "80–90 percent Index of Multiple Deprivation band."},
+                {"value": "90-100%", "description": "90–100 percent Index of Multiple Deprivation band."}
+              ]}
+            },
+            {
+              "name": "AGE_BAND",
+              "type": "VARCHAR(16)",
+              "role": "dimension",
+              "description": "Band of the student's age.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "0-35", "description": "OULAD source age-band literal for the 0–35 band; boundary inclusivity is not further specified."},
+                {"value": "35-55", "description": "OULAD source age-band literal for the 35–55 band; boundary inclusivity is not further specified."},
+                {"value": "55<=", "description": "OULAD source literal for the age band at or above 55 years."}
+              ]}
+            },
+            {
+              "name": "NUM_OF_PREV_ATTEMPTS",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Number of previous times the student attempted this module.",
+              "nullable": true,
+              "unit": "attempts"
+            },
+            {
+              "name": "STUDIED_CREDITS",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Total credits for modules the student was currently studying.",
+              "nullable": true,
+              "unit": "credits"
+            },
+            {
+              "name": "DISABILITY",
+              "type": "VARCHAR(8)",
+              "role": "dimension",
+              "description": "Whether the student declared a disability.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "N", "description": "The student did not declare a disability."},
+                {"value": "Y", "description": "The student declared a disability."}
+              ]}
+            },
+            {
+              "name": "FINAL_RESULT",
+              "type": "VARCHAR(32)",
+              "role": "dimension",
+              "description": "Student's final result in the module presentation.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "Distinction", "description": "The student completed the presentation with a distinction."},
+                {"value": "Fail", "description": "The student failed the module presentation."},
+                {"value": "Pass", "description": "The student passed the module presentation."},
+                {"value": "Withdrawn", "description": "The student withdrew from the module presentation."}
+              ]}
+            }
+          ]
+        },
+        {
+          "name": "STUDENTREGISTRATION",
+          "description": "Each row records one student's registration and optional unregistration dates for a module presentation.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the registered module; with presentation and student it joins this registration to `STUDENTINFO`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the registered presentation; with module and student it joins this registration to `STUDENTINFO`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "ID_STUDENT",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "Anonymized student number; with module and presentation it joins this registration to `STUDENTINFO`.",
+              "nullable": true
+            },
+            {
+              "name": "DATE_REGISTRATION",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Student registration date in days relative to the module-presentation start; negative values mean registration before day 0.",
+              "nullable": true,
+              "unit": "relative presentation day"
+            },
+            {
+              "name": "DATE_UNREGISTRATION",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Student unregistration date in days relative to the module-presentation start; the source documentation says this field is empty for students who completed the course and that unregistered students have `Withdrawn` as `STUDENTINFO.FINAL_RESULT`.",
+              "nullable": true,
+              "unit": "relative presentation day"
+            }
+          ]
+        },
+        {
+          "name": "STUDENTVLE",
+          "description": "Each row reports a source daily interaction count for one student and one VLE material within a module presentation; the source can contain multiple rows with the same student, material, and relative day.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the module for this daily VLE interaction; it participates in joins to `STUDENTINFO` and `VLE`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the module presentation for this interaction; it participates in joins to `STUDENTINFO` and `VLE`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "ID_STUDENT",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "Anonymized student number; with module and presentation it joins the interaction to `STUDENTINFO`.",
+              "nullable": true
+            },
+            {
+              "name": "ID_SITE",
+              "type": "INTEGER",
+              "role": "foreign_key",
+              "description": "Identification number of the VLE material; with module and presentation it joins the interaction to `VLE`.",
+              "nullable": true
+            },
+            {
+              "name": "DATE",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Date of the student's interaction with the VLE material, measured in days since the module-presentation start.",
+              "nullable": true,
+              "unit": "relative presentation day"
+            },
+            {
+              "name": "SUM_CLICK",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Number of times the student interacted with the VLE material on that relative day.",
+              "nullable": true,
+              "unit": "clicks"
+            }
+          ]
+        },
+        {
+          "name": "VLE",
+          "description": "Each row describes one virtual-learning material and its activity role and planned usage weeks within a module presentation.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ID_SITE",
+              "type": "INTEGER",
+              "role": "technical",
+              "description": "Source identification number of the VLE material; values are unique in the source table, while the Db2 table declares no physical primary-key constraint.",
+              "nullable": true
+            },
+            {
+              "name": "CODE_MODULE",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the module containing the VLE material; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "AAA", "description": "Anonymized source module code AAA; OULAD does not disclose the module title."},
+                  {"value": "BBB", "description": "Anonymized source module code BBB; OULAD does not disclose the module title."},
+                  {"value": "CCC", "description": "Anonymized source module code CCC; OULAD does not disclose the module title."},
+                  {"value": "DDD", "description": "Anonymized source module code DDD; OULAD does not disclose the module title."},
+                  {"value": "EEE", "description": "Anonymized source module code EEE; OULAD does not disclose the module title."},
+                  {"value": "FFF", "description": "Anonymized source module code FFF; OULAD does not disclose the module title."},
+                  {"value": "GGG", "description": "Anonymized source module code GGG; OULAD does not disclose the module title."}
+                ]
+              }
+            },
+            {
+              "name": "CODE_PRESENTATION",
+              "type": "VARCHAR(8)",
+              "role": "foreign_key",
+              "description": "Identification code of the presentation containing the VLE material; it participates in the logical join to `COURSES`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "2013B", "description": "Presentation beginning in February 2013."},
+                  {"value": "2013J", "description": "Presentation beginning in October 2013."},
+                  {"value": "2014B", "description": "Presentation beginning in February 2014."},
+                  {"value": "2014J", "description": "Presentation beginning in October 2014."}
+                ]
+              }
+            },
+            {
+              "name": "ACTIVITY_TYPE",
+              "type": "VARCHAR(64)",
+              "role": "dimension",
+              "description": "Role associated with the module material in the OULAD virtual learning environment.",
+              "nullable": true,
+              "values": {"kind": "enum", "completeness": "complete", "items": [
+                {"value": "dataplus", "description": "OULAD VLE material role `dataplus`; the source dictionary does not define its behavior further."},
+                {"value": "dualpane", "description": "OULAD VLE material role `dualpane`; the source dictionary does not define its behavior further."},
+                {"value": "externalquiz", "description": "OULAD VLE material role for an external quiz."},
+                {"value": "folder", "description": "OULAD VLE material role for a folder."},
+                {"value": "forumng", "description": "OULAD VLE material role `forumng`; the source dictionary does not define its behavior further."},
+                {"value": "glossary", "description": "OULAD VLE material role for a glossary."},
+                {"value": "homepage", "description": "OULAD VLE material role for a home page."},
+                {"value": "htmlactivity", "description": "OULAD VLE material role for an HTML activity."},
+                {"value": "oucollaborate", "description": "OULAD VLE material role `oucollaborate`; the source dictionary does not define its behavior further."},
+                {"value": "oucontent", "description": "OULAD VLE material role `oucontent`; the source dictionary does not define its behavior further."},
+                {"value": "ouelluminate", "description": "OULAD VLE material role `ouelluminate`; the source dictionary does not define its behavior further."},
+                {"value": "ouwiki", "description": "OULAD VLE material role for an OU wiki."},
+                {"value": "page", "description": "OULAD VLE material role for a page."},
+                {"value": "questionnaire", "description": "OULAD VLE material role for a questionnaire."},
+                {"value": "quiz", "description": "OULAD VLE material role for a quiz."},
+                {"value": "repeatactivity", "description": "OULAD VLE material role `repeatactivity`; the source dictionary does not define its behavior further."},
+                {"value": "resource", "description": "OULAD VLE material role for a resource."},
+                {"value": "sharedsubpage", "description": "OULAD VLE material role for a shared subpage."},
+                {"value": "subpage", "description": "OULAD VLE material role for a subpage."},
+                {"value": "url", "description": "OULAD VLE material role for a URL resource."}
+              ]}
+            },
+            {
+              "name": "WEEK_FROM",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Week from which the VLE material is planned to be used.",
+              "nullable": true,
+              "unit": "week"
+            },
+            {
+              "name": "WEEK_TO",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Week until which the VLE material is planned to be used.",
+              "nullable": true,
+              "unit": "week"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "name": "assessments_course_presentation",
+          "kind": "logical_join",
+          "from": {"object": "ASSESSMENTS", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "to": {"object": "COURSES", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "cardinality": "many_to_one",
+          "description": "Associates each assessment with its source course presentation; OULAD documents the identifiers, but the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "student_assessment_assessment",
+          "kind": "logical_join",
+          "from": {"object": "STUDENTASSESSMENT", "fields": ["ID_ASSESSMENT"]},
+          "to": {"object": "ASSESSMENTS", "fields": ["ID_ASSESSMENT"]},
+          "cardinality": "many_to_one",
+          "description": "Associates a submitted student assessment with the assessment identified by OULAD; the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "student_info_course_presentation",
+          "kind": "logical_join",
+          "from": {"object": "STUDENTINFO", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "to": {"object": "COURSES", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "cardinality": "many_to_one",
+          "description": "Associates each student-module record with its source course presentation; the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "student_registration_student_info",
+          "kind": "logical_join",
+          "from": {"object": "STUDENTREGISTRATION", "fields": ["CODE_MODULE", "CODE_PRESENTATION", "ID_STUDENT"]},
+          "to": {"object": "STUDENTINFO", "fields": ["CODE_MODULE", "CODE_PRESENTATION", "ID_STUDENT"]},
+          "cardinality": "one_to_one",
+          "description": "Associates a registration with the same student's module-presentation record using the three source identifiers; the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "student_vle_student_info",
+          "kind": "logical_join",
+          "from": {"object": "STUDENTVLE", "fields": ["CODE_MODULE", "CODE_PRESENTATION", "ID_STUDENT"]},
+          "to": {"object": "STUDENTINFO", "fields": ["CODE_MODULE", "CODE_PRESENTATION", "ID_STUDENT"]},
+          "cardinality": "many_to_one",
+          "description": "Associates each daily VLE interaction with the student's record in that module presentation; the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "student_vle_material",
+          "kind": "logical_join",
+          "from": {"object": "STUDENTVLE", "fields": ["ID_SITE", "CODE_MODULE", "CODE_PRESENTATION"]},
+          "to": {"object": "VLE", "fields": ["ID_SITE", "CODE_MODULE", "CODE_PRESENTATION"]},
+          "cardinality": "many_to_one",
+          "description": "Associates each interaction with its OULAD VLE material and presentation; the Db2 loader declares no physical foreign key."
+        },
+        {
+          "name": "vle_course_presentation",
+          "kind": "logical_join",
+          "from": {"object": "VLE", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "to": {"object": "COURSES", "fields": ["CODE_MODULE", "CODE_PRESENTATION"]},
+          "cardinality": "many_to_one",
+          "description": "Associates each VLE material row with its source course presentation; the Db2 loader declares no physical foreign key."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Open University Learning Analytics Dataset archive and embedded `OULAD.names` data dictionary",
+      "uri": "https://doi.org/10.24432/C5KK69",
+      "version": "UCI dataset 349, donated 2015-12-20; local `oulad.zip` SHA-256 f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4",
+      "license": "CC BY 4.0"
+    },
+    {
+      "name": "Open University Learning Analytics dataset scientific data descriptor",
+      "uri": "https://doi.org/10.1038/sdata.2017.171",
+      "version": "2017",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "db2_cli",
+    "config": {
+      "container": "db2-local",
+      "database": "TSOULAD"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "database_id": "arc_largest",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Arc/arc_largest",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/selected/san_diego_district_11_2019/sd_his_raw_2019.h5", "role": "build input; complete District 11 2019 traffic-flow matrix", "bytes": 97929398, "sha256": "5b1213b7d211bfbc0990decfbad38a697838fe2d692738e0ea6aa275cfca9502"},
+      {"path": "data/selected/san_diego_district_11_2019/sd_meta.csv", "role": "build input; sensor metadata", "bytes": 47979, "sha256": "c72a22095d1353bc38e6cd21daa9c17602023775dada1d84420c1b721e177e4a"},
+      {"path": "data/selected/san_diego_district_11_2019/sd_rn_adj.npy", "role": "build input; aligned road-network adjacency", "bytes": 4101376, "sha256": "9406806ef4673bc700181dd5b60dff54130d37543ba0fce6615dd57abbd573f2"}
+    ]
+  },
+  "target": {"tsdb": "Arc", "version": "26.06.3", "database": "arc_largest", "container": "arc-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/arc/docker-compose.yml", "service": "arc-final", "container": "arc-final", "wait_seconds": 2},
+    {"type": "docker_exec", "container": "arc-final", "command": ["bash", "-lc", "exec 3<>/dev/tcp/127.0.0.1/8000"], "retries": 30, "retry_delay": 2},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_arc.py", "load", "--package", "arc_largest", "--base-url", "http://127.0.0.1:24800", "--timeout", "21600"]}
+  ]
+}

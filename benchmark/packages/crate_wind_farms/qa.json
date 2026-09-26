@@ -1,0 +1,2078 @@
+{
+  "database_id": "crate_wind_farms",
+  "qa": [
+    {
+      "id": "crate_wind_farms-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Return the complete wind-farm output observations from the 10 minutes immediately preceding the database's current time.",
+      "gold_query": "SELECT * FROM wind_farm_output WHERE ts > '2024-10-28T15:00:01Z'::TIMESTAMP WITH TIME ZONE - INTERVAL '10 minutes'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the 24 hours immediately preceding the database's current time, what were the minimum, maximum, average, and population standard deviation of recorded wind-farm power output?",
+      "gold_query": "SELECT MIN(output), MAX(output), AVG(output), STDDEV_POP(output) FROM wind_farm_output WHERE ts >= '2024-10-28T15:00:01Z'::TIMESTAMP WITH TIME ZONE - INTERVAL '1 day'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many offshore wind farms are represented in the database?",
+      "gold_query": "SELECT count(*) FROM wind_farms",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which UK territory is North Hoyle in?",
+      "gold_query": "SELECT territory AS n FROM wind_farms WHERE name = 'North Hoyle'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each wind farm, what were the highest, average, and lowest recorded power outputs, listed in reverse identifier order?",
+      "gold_query": "SELECT windfarmid, max(output), avg(output), min(output) FROM wind_farm_output GROUP BY windfarmid ORDER BY 1 DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each calendar day, how many output observations had a recorded power value, and how many observations were there altogether? Start with days having the most recorded values, then the most observations.",
+      "gold_query": "SELECT count(output) AS observations_with_output, count(*) AS total_observations, day FROM wind_farm_output GROUP BY day ORDER BY count(output) DESC, count(*) DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "observations_with_output",
+              "direction": "desc",
+              "nulls": "last"
+            },
+            {
+              "column": "total_observations",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Excluding wind farms whose names begin with 'Walney', list the smallest nameplate capacity in each UK territory, from lowest to highest.",
+      "gold_query": "SELECT min(capacity) AS min_capacity, territory FROM wind_farms WHERE name NOT LIKE 'Walney %' GROUP BY territory ORDER BY min(capacity) ASC, territory ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "min_capacity",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For the first five wind farms alphabetically, compare each original name with a display version that separates its first two words with ' - ' where possible.",
+      "gold_query": "SELECT name, regexp_replace(name, '(\\w+)\\s(\\w+)+', '$1 - $2') AS replaced FROM wind_farms ORDER BY name LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Give me every wind farm's complete metadata record, sorted by its source identifier.",
+      "gold_query": "SELECT * FROM wind_farms ORDER BY id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What is the average nameplate capacity for each combination of UK territory and turbine model?",
+      "gold_query": "SELECT territory, turbines['model'], AVG(capacity) AS avg_capacity FROM wind_farms GROUP BY territory, turbines['model']",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During the 10 minutes immediately preceding the database's current time, how many output observations were recorded for each wind farm?",
+      "gold_query": "SELECT windfarmid, COUNT(*) FROM wind_farm_output WHERE ts >= '2024-10-28T15:00:01Z'::TIMESTAMP WITH TIME ZONE - INTERVAL '10 minutes' GROUP BY windfarmid",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For wind farms fitted with V164-8.0MW turbines, what was the average power output in each one-day period? Keep both the project name and source identifier so the series are unambiguous.",
+      "gold_query": "WITH avg_metrics AS ( SELECT windfarmid, DATE_BIN('1 day'::interval, ts, 0) AS period, AVG(output) AS avg_output FROM wind_farm_output GROUP BY windfarmid, period ) SELECT period, t.windfarmid, f.name, avg_output FROM avg_metrics t JOIN wind_farms f ON t.windfarmid = f.id WHERE f.turbines['model'] = 'V164-8.0MW'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Show the power-output observations for wind farms using Siemens turbines, ordered chronologically and then by output.",
+      "gold_query": "SELECT windfarmid, ts, output FROM wind_farm_output WHERE windfarmid IN (SELECT id FROM wind_farms WHERE turbines['brand'] = 'Siemens') ORDER BY ts, output",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "output",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What is the combined nameplate capacity of all wind farms? Show that figure alongside each farm, with farms in alphabetical order.",
+      "gold_query": "SELECT sum(capacity) OVER() AS total_capacity, name FROM wind_farms ORDER BY name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which turbine brand is recorded for Hywind? Return 'nothing' if no brand is listed.",
+      "gold_query": "SELECT coalesce(turbines['brand'], 'nothing') AS turbine_brand FROM wind_farms WHERE name = 'Hywind'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Rank the ten largest wind farms whose nameplate capacities are between 200 and 500 MW.",
+      "gold_query": "SELECT capacity, name FROM wind_farms WHERE capacity BETWEEN 200 AND 500 ORDER BY capacity DESC LIMIT 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "capacity",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among wind farms whose turbine counts are multiples of ten, what are the highest, average, and lowest nameplate capacities in each UK territory? List Scotland before England.",
+      "gold_query": "SELECT territory, max(capacity), avg(capacity), min(capacity) FROM wind_farms WHERE turbines['howmany'] % 10 = 0 GROUP BY territory ORDER BY 1 DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show up to ten wind-farm output observations in the 1,284–1,300 MW range.",
+      "gold_query": "WITH filtered_output AS ( SELECT windfarmid, ts, output FROM wind_farm_output WHERE output BETWEEN 1284 AND 1300 LIMIT 10 ) SELECT f.name, filtered_output.ts, filtered_output.output FROM filtered_output INNER JOIN wind_farms f ON filtered_output.windfarmid = f.id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During September, when were Hornsea 2 and Seagreen Phase 1 simultaneously generating more than 600 MW and 500 MW, respectively?",
+      "gold_query": "SELECT o.ts FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY o.ts HAVING avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') > 600 AND avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') > 500 ORDER BY o.ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During October, when was Hornsea One producing nothing while Seagreen Phase 1 was generating more than 500 MW?",
+      "gold_query": "SELECT o.ts FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-10-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY o.ts HAVING avg(o.output) FILTER (WHERE f.name = 'Hornsea One') = 0 AND avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') > 500 ORDER BY o.ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, at each recorded time after the first, how much had the England-minus-Scotland difference in average power output changed from the preceding recorded time, in MW?",
+      "gold_query": "WITH instant AS (SELECT o.ts, avg(o.output) FILTER (WHERE f.territory = 'England') - avg(o.output) FILTER (WHERE f.territory = 'Scotland') AS territory_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY o.ts), changed AS (SELECT ts, territory_gap - lag(territory_gap) OVER (ORDER BY ts) AS gap_change FROM instant) SELECT ts, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full snapshot, what was the signed difference between the offshore fleet's capacity factor at each recorded time and at the preceding recorded time, taking the later value minus the earlier one? Define capacity factor as combined power output divided by combined nameplate capacity, expressed as a fraction.",
+      "gold_query": "WITH hourly AS (SELECT o.ts, sum(o.output) / nullif(sum(f.capacity),0) AS capacity_factor FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY o.ts), changed AS (SELECT ts, capacity_factor - lag(capacity_factor) OVER (ORDER BY ts) AS factor_change FROM hourly) SELECT ts, factor_change FROM changed WHERE factor_change IS NOT NULL ORDER BY ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among Hornsea 2, Hornsea One and Seagreen Phase 1, which farm reached its own recorded peak earliest, and when?",
+      "gold_query": "WITH ranked AS (SELECT f.name, o.ts, o.output, row_number() OVER (PARTITION BY f.name ORDER BY o.output DESC, o.ts) AS peak_rank FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1')) SELECT name, ts FROM ranked WHERE peak_rank = 1 ORDER BY ts, name LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "ts": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During September, what was the daily average power output per installed turbine for English and Scottish wind farms?",
+      "gold_query": "SELECT f.territory, date_trunc('day', o.ts) AS day_start, sum(o.output) / nullif(sum(f.turbines['howmany']),0) AS output_per_turbine_mw FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' AND f.turbines['howmany'] > 0 GROUP BY f.territory, day_start ORDER BY f.territory, day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During September, when did Hornsea 2's power output jump by at least 500 MW from the preceding recorded time?",
+      "gold_query": "WITH instant AS (SELECT o.ts, avg(o.output) AS output_mw FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Hornsea 2' AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY o.ts), changed AS (SELECT ts, output_mw - lag(output_mw) OVER (ORDER BY ts) AS output_change_mw FROM instant) SELECT ts, output_change_mw FROM changed WHERE output_change_mw >= 500 ORDER BY ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the mean-output gap between Hornsea One and Seagreen Phase 1 change from the first half of September to the second?",
+      "gold_query": "select (avg(o.output) filter (where f.name='Hornsea One' and o.ts >= '2024-09-16T00:00:00')-avg(o.output) filter (where f.name='Seagreen Phase 1' and o.ts >= '2024-09-16T00:00:00'))-(avg(o.output) filter (where f.name='Hornsea One' and o.ts < '2024-09-16T00:00:00')-avg(o.output) filter (where f.name='Seagreen Phase 1' and o.ts < '2024-09-16T00:00:00')) as gap_change from crate_wind_farms.wind_farm_output o join crate_wind_farms.wind_farms f on f.id=o.windfarmid where f.name in ('Hornsea One','Seagreen Phase 1') and o.ts >= '2024-09-01T00:00:00' and o.ts < '2024-10-01T00:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During September, which days had lower average output at Seagreen Phase 1 than the day before?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) AS average_output FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Seagreen Phase 1' AND o.ts >= '2024-08-31T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start), changed AS (SELECT day_start, average_output - lag(average_output) OVER (ORDER BY day_start) AS output_change FROM daily) SELECT day_start FROM changed WHERE day_start >= '2024-09-01T00:00:00' AND output_change < 0 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During October, when did Hornsea 2's daily average output percentage cross below 20 after being at or above it?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.outputpercentage) AS average_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Hornsea 2' AND o.ts >= '2024-09-30T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY day_start), crossed AS (SELECT day_start, average_percentage, lag(average_percentage) OVER (ORDER BY day_start) AS prior_percentage FROM daily) SELECT day_start FROM crossed WHERE day_start >= '2024-10-01T00:00:00' AND average_percentage < 20 AND prior_percentage >= 20 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 15, when did Hornsea 2 first rise from the preceding reading?",
+      "gold_query": "WITH d AS (SELECT ts,output-LAG(output) OVER (ORDER BY ts) AS output_change FROM crate_wind_farms.wind_farm_output WHERE windfarmid='HOWAO-2' AND ts>='2024-09-15' AND ts<'2024-09-16') SELECT ts FROM d WHERE output_change>0 ORDER BY ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During September, when did Seagreen Phase 1 cross upward through 95 percent output for the third time?",
+      "gold_query": "WITH instant AS (SELECT o.ts, avg(o.outputpercentage) AS output_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Seagreen Phase 1' AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY o.ts), crossed AS (SELECT ts, output_percentage, lag(output_percentage) OVER (ORDER BY ts) AS prior_percentage FROM instant) SELECT ts FROM crossed WHERE output_percentage >= 95 AND prior_percentage < 95 ORDER BY ts OFFSET 2 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During October, when did Hywind experience its largest drop in power from the preceding recorded time?",
+      "gold_query": "WITH instant AS (SELECT o.ts, avg(o.output) AS output_mw FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Hywind' AND o.ts >= '2024-10-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY o.ts), changed AS (SELECT ts, output_mw - lag(output_mw) OVER (ORDER BY ts) AS output_change FROM instant) SELECT ts, output_change FROM changed WHERE output_change IS NOT NULL ORDER BY output_change, ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During September, which of Hornsea 2, Hornsea One and Seagreen Phase 1 sustained the longest uninterrupted run of hourly output increases?",
+      "gold_query": "WITH hourly AS (SELECT f.name, o.ts, avg(o.output) AS output_mw FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY f.name, o.ts), changed AS (SELECT name, ts, output_mw - lag(output_mw) OVER (PARTITION BY name ORDER BY ts) AS output_change FROM hourly), marked AS (SELECT name, ts, output_change, sum(CASE WHEN output_change > 0 THEN 0 ELSE 1 END) OVER (PARTITION BY name ORDER BY ts) AS run_group FROM changed), runs AS (SELECT name, count(*) AS run_length FROM marked WHERE output_change > 0 GROUP BY name, run_group) SELECT name, max(run_length) AS longest_run FROM runs GROUP BY name ORDER BY longest_run DESC, name LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How many calendar weeks made up the longest uninterrupted run of declining fleetwide average output percentage?",
+      "gold_query": "WITH w AS (SELECT DATE_TRUNC('week',ts) AS week_start,AVG(outputpercentage) AS avg_pct FROM crate_wind_farms.wind_farm_output GROUP BY 1), d AS (SELECT week_start,avg_pct-LAG(avg_pct) OVER (ORDER BY week_start) AS weekly_change FROM w), g AS (SELECT week_start,weekly_change,SUM(CASE WHEN weekly_change<0 THEN 0 ELSE 1 END) OVER (ORDER BY week_start) AS run_group FROM d), r AS (SELECT run_group,COUNT(*) AS run_length FROM g WHERE weekly_change<0 GROUP BY run_group) SELECT MAX(run_length) AS longest_run FROM r",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, how much did the England-minus-Scotland difference in mean power output change, in MW, on each day after the first compared with the preceding day?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) FILTER (WHERE f.territory = 'England') - avg(o.output) FILTER (WHERE f.territory = 'Scotland') AS territory_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY day_start), changed AS (SELECT day_start, territory_gap - lag(territory_gap) OVER (ORDER BY day_start) AS gap_change FROM daily) SELECT day_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, how much did the Hornsea 2-minus-Hornsea One difference in mean power output change, in MW, from each Monday-to-Sunday week to the next?",
+      "gold_query": "WITH weekly AS (SELECT date_trunc('week', o.ts) AS week_start, avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') - avg(o.output) FILTER (WHERE f.name = 'Hornsea One') AS output_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One') GROUP BY week_start), changed AS (SELECT week_start, output_gap - lag(output_gap) OVER (ORDER BY week_start) AS gap_change FROM weekly) SELECT week_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, how much did the Siemens Gamesa-minus-MHI Vestas difference in monthly average power output per installed turbine change from one calendar month to the next, in MW? Use the recorded turbine brands and give each installed turbine equal weight within its brand group.",
+      "gold_query": "WITH monthly AS (SELECT date_trunc('month', o.ts) AS month_start, sum(o.output) FILTER (WHERE f.turbines['brand'] = 'Siemens Gamesa') / nullif(sum(f.turbines['howmany']) FILTER (WHERE f.turbines['brand'] = 'Siemens Gamesa'),0) - sum(o.output) FILTER (WHERE f.turbines['brand'] = 'MHI Vestas') / nullif(sum(f.turbines['howmany']) FILTER (WHERE f.turbines['brand'] = 'MHI Vestas'),0) AS turbine_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.turbines['brand'] IN ('Siemens Gamesa','MHI Vestas') GROUP BY month_start), changed AS (SELECT month_start, turbine_gap - lag(turbine_gap) OVER (ORDER BY month_start) AS gap_change FROM monthly) SELECT month_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-037",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did fleetwide daily average output first complete three consecutive declines?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', ts) AS day_start, avg(output) AS average_output FROM wind_farm_output GROUP BY day_start), ordered AS (SELECT day_start, average_output, lag(average_output) OVER (ORDER BY day_start) AS one_day_back, lag(average_output,2) OVER (ORDER BY day_start) AS two_days_back, lag(average_output,3) OVER (ORDER BY day_start) AS three_days_back FROM daily) SELECT day_start FROM ordered WHERE average_output < one_day_back AND one_day_back < two_days_back AND two_days_back < three_days_back ORDER BY day_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the latest Monday-to-Sunday week in the snapshot whose mean recorded power output per wind farm exceeded the preceding week's, using the available observations in each week?",
+      "gold_query": "WITH weekly AS (SELECT date_trunc('week', ts) AS week_start, avg(output) AS average_output FROM wind_farm_output GROUP BY week_start), changed AS (SELECT week_start, average_output - lag(average_output) OVER (ORDER BY week_start) AS output_change FROM weekly) SELECT week_start FROM changed WHERE output_change > 0 ORDER BY week_start DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During October, when did Scottish wind farms' daily average output per installed turbine cross above 2 MW after being at or below it?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, sum(o.output) / nullif(sum(f.turbines['howmany']),0) AS output_per_turbine FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.territory = 'Scotland' AND f.turbines['howmany'] > 0 AND o.ts >= '2024-09-30T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY day_start), crossed AS (SELECT day_start, output_per_turbine, lag(output_per_turbine) OVER (ORDER BY day_start) AS prior_value FROM daily) SELECT day_start FROM crossed WHERE day_start >= '2024-10-01T00:00:00' AND output_per_turbine > 2 AND prior_value <= 2 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Comparing consecutive days within September, how much did the Hornsea 2-minus-Seagreen Phase 1 difference in daily mean power output change from one day to the next, in MW?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') - avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') AS output_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start), changed AS (SELECT day_start, output_gap - lag(output_gap) OVER (ORDER BY day_start) AS gap_change FROM daily) SELECT day_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using observations from September 1 through October 28, how much did the England-minus-Scotland difference in mean recorded output percentage change from each Monday-to-Sunday week to the next, in percentage points?",
+      "gold_query": "WITH weekly AS (SELECT date_trunc('week', o.ts) AS week_start, avg(o.outputpercentage) FILTER (WHERE f.territory = 'England') - avg(o.outputpercentage) FILTER (WHERE f.territory = 'Scotland') AS percentage_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY week_start), changed AS (SELECT week_start, percentage_gap - lag(percentage_gap) OVER (ORDER BY week_start) AS gap_change FROM weekly) SELECT week_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, what was the month-to-month change, in MW, in average power output per installed turbine for farms with more than 100 turbines minus that for farms with 1-50 turbines, giving every installed turbine equal weight within its group? Use calendar months.",
+      "gold_query": "WITH monthly AS (SELECT date_trunc('month', o.ts) AS month_start, sum(o.output) FILTER (WHERE f.turbines['howmany'] > 100) / nullif(sum(f.turbines['howmany']) FILTER (WHERE f.turbines['howmany'] > 100),0) - sum(o.output) FILTER (WHERE f.turbines['howmany'] <= 50) / nullif(sum(f.turbines['howmany']) FILTER (WHERE f.turbines['howmany'] <= 50),0) AS turbine_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.turbines['howmany'] > 0 GROUP BY month_start), changed AS (SELECT month_start, turbine_gap - lag(turbine_gap) OVER (ORDER BY month_start) AS gap_change FROM monthly) SELECT month_start, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of Hornsea 2, Hornsea One and Seagreen Phase 1 reduced its number of zero-output observations most from September's first half to its second?",
+      "gold_query": "SELECT name FROM (SELECT f.name, count(*) FILTER (WHERE o.ts < '2024-09-16T00:00:00' AND o.output = 0) - count(*) FILTER (WHERE o.ts >= '2024-09-16T00:00:00' AND o.output = 0) AS zero_reduction FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY f.name ORDER BY zero_reduction DESC, f.name LIMIT 1) ranked",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September, what was the first day when both Hornsea 2 and Seagreen Phase 1 averaged more than 300 MW?",
+      "gold_query": "SELECT date_trunc('day', o.ts) AS day_start FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start HAVING avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') > 300 AND avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') > 300 ORDER BY day_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From September through October 28, what was the last week when both England and Scotland had a wind farm averaging above 70 percent output?",
+      "gold_query": "WITH farm_week AS (SELECT f.territory, f.name, date_trunc('week', o.ts) AS week_start, avg(o.outputpercentage) AS average_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY f.territory, f.name, week_start) SELECT week_start FROM farm_week GROUP BY week_start HAVING max(average_percentage) FILTER (WHERE territory = 'England') > 70 AND max(average_percentage) FILTER (WHERE territory = 'Scotland') > 70 ORDER BY week_start DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During September, what was the second day when Hornsea 2, Hornsea One and Seagreen Phase 1 each reached at least 80 percent output?",
+      "gold_query": "SELECT date_trunc('day', o.ts) AS day_start FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start HAVING max(o.outputpercentage) FILTER (WHERE f.name = 'Hornsea 2') >= 80 AND max(o.outputpercentage) FILTER (WHERE f.name = 'Hornsea One') >= 80 AND max(o.outputpercentage) FILTER (WHERE f.name = 'Seagreen Phase 1') >= 80 ORDER BY day_start OFFSET 1 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-047",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the fleet record its second-largest day-to-day increase in average power output?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', ts) AS day_start, avg(output) AS average_output FROM wind_farm_output GROUP BY day_start), changed AS (SELECT day_start, average_output - lag(average_output) OVER (ORDER BY day_start) AS output_change FROM daily) SELECT day_start, output_change FROM changed WHERE output_change > 0 ORDER BY output_change DESC, day_start OFFSET 1 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which territory had the wider range between its strongest weekly rise and steepest weekly fall in average output percentage?",
+      "gold_query": "WITH weekly AS (SELECT f.territory, date_trunc('week', o.ts) AS week_start, avg(o.outputpercentage) AS average_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY f.territory, week_start), changed AS (SELECT territory, average_percentage - lag(average_percentage) OVER (PARTITION BY territory ORDER BY week_start) AS percentage_change FROM weekly), spread AS (SELECT territory, max(percentage_change) - min(percentage_change) AS change_range FROM changed WHERE percentage_change IS NOT NULL GROUP BY territory) SELECT territory FROM spread ORDER BY change_range DESC, territory LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September, when did Scottish wind farms record their third-largest daily change in average output per farm by magnitude?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) AS average_output FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.territory = 'Scotland' AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start), changed AS (SELECT day_start, average_output - lag(average_output) OVER (ORDER BY day_start) AS output_change FROM daily) SELECT day_start, output_change FROM changed WHERE output_change IS NOT NULL ORDER BY abs(output_change) DESC, day_start OFFSET 2 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September, on which days did Hornsea 2's average output rise while Seagreen Phase 1's fell?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') AS hornsea_output, avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') AS seagreen_output FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-08-31T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start), changed AS (SELECT day_start, hornsea_output - lag(hornsea_output) OVER (ORDER BY day_start) AS hornsea_change, seagreen_output - lag(seagreen_output) OVER (ORDER BY day_start) AS seagreen_change FROM daily) SELECT day_start FROM changed WHERE day_start >= '2024-09-01T00:00:00' AND hornsea_change > 0 AND seagreen_change < 0 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "day_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using observations from September 1 through October 28, in which Monday-to-Sunday weeks did Scotland's share of combined recorded English and Scottish power output exceed 25 percent after being at most 25 percent in the preceding week? Base each week's share on the sums of recorded power outputs.",
+      "gold_query": "WITH weekly AS (SELECT date_trunc('week', o.ts) AS week_start, sum(o.output) FILTER (WHERE f.territory = 'Scotland') / nullif(sum(o.output),0) AS scotland_share FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY week_start), crossed AS (SELECT week_start, scotland_share, lag(scotland_share) OVER (ORDER BY week_start) AS prior_share FROM weekly) SELECT week_start FROM crossed WHERE scotland_share > 0.25 AND prior_share <= 0.25 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During October, on which days did the absolute difference between Hornsea One's and Seagreen Phase 1's daily mean power outputs shrink from the preceding day after growing from two days earlier to the preceding day?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, abs(avg(o.output) FILTER (WHERE f.name = 'Hornsea One') - avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1')) AS output_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-09-29T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY day_start), changed AS (SELECT day_start, output_gap - lag(output_gap) OVER (ORDER BY day_start) AS gap_change FROM daily), turns AS (SELECT day_start, gap_change, lag(gap_change) OVER (ORDER BY day_start) AS prior_change FROM changed) SELECT day_start FROM turns WHERE day_start >= '2024-10-01T00:00:00' AND gap_change < 0 AND prior_change > 0 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which September days was Hornsea 2's daily mean power output above 500 MW after being at most 500 MW on the preceding day?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, avg(o.output) AS average_output FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name = 'Hornsea 2' AND o.ts >= '2024-08-31T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start), crossed AS (SELECT day_start, average_output, lag(average_output) OVER (ORDER BY day_start) AS prior_output FROM daily) SELECT day_start FROM crossed WHERE day_start >= '2024-09-01T00:00:00' AND average_output > 500 AND prior_output <= 500",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the week-to-week change in average power output per installed turbine, in MW, across the full snapshot, for England and Scotland separately? Use Monday-to-Sunday weeks and give each installed turbine equal weight.",
+      "gold_query": "WITH weekly AS (SELECT f.territory, date_trunc('week', o.ts) AS week_start, sum(o.output) / nullif(sum(f.turbines['howmany']),0) AS output_per_turbine FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.turbines['howmany'] > 0 GROUP BY f.territory, week_start), changed AS (SELECT territory, week_start, output_per_turbine - lag(output_per_turbine) OVER (PARTITION BY territory ORDER BY week_start) AS output_change FROM weekly) SELECT territory, week_start, output_change FROM changed WHERE output_change IS NOT NULL ORDER BY territory, week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September, on which day were Hornsea 2 and Seagreen Phase 1 closest in average output percentage?",
+      "gold_query": "SELECT date_trunc('day', o.ts) AS day_start, abs(avg(o.outputpercentage) FILTER (WHERE f.name = 'Hornsea 2') - avg(o.outputpercentage) FILTER (WHERE f.name = 'Seagreen Phase 1')) AS percentage_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start ORDER BY percentage_gap, day_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using the available October observations, which Monday-to-Sunday week had the highest mean combined power output from Moray (East) and Seagreen Phase 1, giving each recorded time equal weight and using each farm's mean reading at times with repeated observations? If weeks tie, use the earliest.",
+      "gold_query": "SELECT week_start FROM (WITH farm_instant AS (SELECT f.name, o.ts, avg(o.output) AS output_mw FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Moray (East)','Seagreen Phase 1') AND o.ts >= '2024-10-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY f.name, o.ts), combined AS (SELECT ts, sum(output_mw) AS combined_output FROM farm_instant GROUP BY ts) SELECT date_trunc('week', ts) AS week_start, avg(combined_output) AS combined_average_output FROM combined GROUP BY week_start ORDER BY combined_average_output DESC, week_start LIMIT 1) AS chosen_week",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-057",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "What execution strategy does CrateDB use to find September days when Hornsea 2 and Seagreen Phase 1 both averaged above 400 MW?",
+      "gold_query": "EXPLAIN SELECT date_trunc('day', o.ts) AS day_start FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY day_start HAVING avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') > 400 AND avg(o.output) FILTER (WHERE f.name = 'Seagreen Phase 1') > 400 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How many Monday-to-Sunday weeks in October had mean recorded output percentage above 45 percent in England and above 45 percent in Scotland, using only the available October observations?",
+      "gold_query": "SELECT count(*) AS qualifying_weeks FROM (SELECT date_trunc('week', o.ts) AS week_start FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE o.ts >= '2024-10-01T00:00:00' AND o.ts < '2024-10-29T00:00:00' GROUP BY week_start HAVING avg(o.outputpercentage) FILTER (WHERE f.territory = 'England') > 45 AND avg(o.outputpercentage) FILTER (WHERE f.territory = 'Scotland') > 45 ORDER BY week_start) AS weeks",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which complete Monday-to-Sunday weeks within September had capacity factors above 40 percent at both Hornsea 2 and Seagreen Phase 1, with capacity factor defined as mean recorded power output divided by nameplate capacity?",
+      "gold_query": "SELECT date_trunc('week', o.ts) AS week_start FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Seagreen Phase 1') AND o.ts >= '2024-09-02T00:00:00' AND o.ts < '2024-09-30T00:00:00' GROUP BY week_start HAVING avg(o.output / f.capacity) FILTER (WHERE f.name = 'Hornsea 2') > 0.4 AND avg(o.output / f.capacity) FILTER (WHERE f.name = 'Seagreen Phase 1') > 0.4 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Of Hornsea 2, Hornsea One and Seagreen Phase 1, when did the farm with the largest increase in mean power output, in MW, from September 1-15 to September 16-30 first reach its highest recorded output for September? If farms tie on the increase, choose the alphabetically first.",
+      "gold_query": "WITH farm_change AS (SELECT f.name, avg(o.output) FILTER (WHERE o.ts >= '2024-09-16T00:00:00') - avg(o.output) FILTER (WHERE o.ts < '2024-09-16T00:00:00') AS output_change FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' GROUP BY f.name), winner AS (SELECT name FROM farm_change ORDER BY output_change DESC, name LIMIT 1) SELECT o.ts FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id JOIN winner w ON f.name = w.name WHERE o.ts >= '2024-09-01T00:00:00' AND o.ts < '2024-10-01T00:00:00' ORDER BY o.output DESC, o.ts LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which farm among Hornsea 2, Hornsea One and Seagreen Phase 1 had the first occurrence of its highest recorded power output over the full snapshot nearest in elapsed time to noon on September 15, and when did that peak occur? If time distances tie, choose the alphabetically first farm.",
+      "gold_query": "WITH peaks AS (SELECT f.name, o.ts, o.output, row_number() OVER (PARTITION BY f.name ORDER BY o.output DESC, o.ts) AS peak_rank FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1')) SELECT name, ts FROM peaks WHERE peak_rank = 1 ORDER BY abs(EXTRACT(EPOCH FROM (ts - '2024-09-15T12:00:00'::TIMESTAMP))), name LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When did daily average output percentages for England and Scotland converge most from the day before?",
+      "gold_query": "WITH daily AS (SELECT date_trunc('day', o.ts) AS day_start, abs(avg(o.outputpercentage) FILTER (WHERE f.territory = 'England') - avg(o.outputpercentage) FILTER (WHERE f.territory = 'Scotland')) AS territory_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY day_start), changed AS (SELECT day_start, lag(territory_gap) OVER (ORDER BY day_start) - territory_gap AS convergence FROM daily) SELECT day_start, convergence FROM changed WHERE convergence IS NOT NULL ORDER BY convergence DESC, day_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When did the weekly average-output gap between Hornsea 2 and Hornsea One widen by its second-largest amount?",
+      "gold_query": "WITH weekly AS (SELECT date_trunc('week', o.ts) AS week_start, abs(avg(o.output) FILTER (WHERE f.name = 'Hornsea 2') - avg(o.output) FILTER (WHERE f.name = 'Hornsea One')) AS output_gap FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One') GROUP BY week_start), changed AS (SELECT week_start, output_gap - lag(output_gap) OVER (ORDER BY week_start) AS widening FROM weekly) SELECT week_start, widening FROM changed WHERE widening > 0 ORDER BY widening DESC, week_start OFFSET 1 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-064",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across all wind farms and days in the snapshot, which farm and day had the third-largest drop, in percentage points, in daily mean recorded output percentage compared with the preceding day? Rank tied drops by earlier day, then by farm name alphabetically.",
+      "gold_query": "WITH daily AS (SELECT f.name, date_trunc('day', o.ts) AS day_start, avg(o.outputpercentage) AS average_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id GROUP BY f.name, day_start), changed AS (SELECT name, day_start, average_percentage - lag(average_percentage) OVER (PARTITION BY name ORDER BY day_start) AS percentage_change FROM daily) SELECT name, day_start FROM changed WHERE percentage_change < 0 ORDER BY percentage_change, day_start, name OFFSET 2 LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "crate_wind_farms-qa-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across the four complete Monday-to-Sunday weeks in September, which farm and week had the largest week-to-week drop in mean recorded output percentage, in percentage points, among Hornsea 2, Hornsea One and Seagreen Phase 1? Include the first September week's comparison with the week beginning August 26, and rank tied drops by earlier week, then farm name alphabetically.",
+      "gold_query": "WITH weekly AS (SELECT f.name, date_trunc('week', o.ts) AS week_start, avg(o.outputpercentage) AS average_percentage FROM wind_farm_output o JOIN wind_farms f ON o.windfarmid = f.id WHERE f.name IN ('Hornsea 2','Hornsea One','Seagreen Phase 1') AND o.ts >= '2024-08-26T00:00:00' AND o.ts < '2024-09-30T00:00:00' GROUP BY f.name, week_start), changed AS (SELECT name, week_start, average_percentage - lag(average_percentage) OVER (PARTITION BY name ORDER BY week_start) AS percentage_change FROM weekly) SELECT name, week_start FROM changed WHERE week_start >= '2024-09-02T00:00:00' ORDER BY percentage_change, week_start, name LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

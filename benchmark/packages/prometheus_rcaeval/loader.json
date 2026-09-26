@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_rcaeval",
+  "source": {
+    "format": "rcaeval_service_metric_csv_zips",
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_candidate_data/Prometheus/prom_rcaeval",
+    "inventory": "${TQTS_DATA_ROOT}/benchmark_candidate_data/Prometheus/prom_rcaeval/metadata/staging_inventory.tsv",
+    "selection": {
+      "role": "build input",
+      "expected_file_count": 6
+    },
+    "files": [
+      {
+        "path": "data/raw/RE1-OB.zip",
+        "role": "build input",
+        "bytes": 30966778,
+        "sha256": "4a709297e0a829f0f2ee8a7792a6d74da32d663c600565b7fffc860963b840c4"
+      },
+      {
+        "path": "data/raw/RE1-SS.zip",
+        "role": "build input",
+        "bytes": 79089075,
+        "sha256": "b4424b0b3863b7397712caa0f305ef59964b03784dfcb23e23e0a95a2e746f99"
+      },
+      {
+        "path": "data/raw/RE1-TT.zip",
+        "role": "build input",
+        "bytes": 279663965,
+        "sha256": "2b33b7ab07198e0d69f229e697bfcef794a656e8db73a1d732142effde17c595"
+      },
+      {
+        "path": "data/raw/RE3-OB.zip",
+        "role": "build input",
+        "bytes": 190838064,
+        "sha256": "4885c87665ee4f1c80734b0e8f0411f91f6dae5751b7506ee90a29f12d952ee7"
+      },
+      {
+        "path": "data/raw/RE3-SS.zip",
+        "role": "build input",
+        "bytes": 101485651,
+        "sha256": "6c760fe241e7c4ec11c280a55388b2361ddb31e074c1b97893b11c8c334def08"
+      },
+      {
+        "path": "data/raw/RE3-TT.zip",
+        "role": "build input",
+        "bytes": 241715689,
+        "sha256": "10b4f14de766af5b7dafedb851439605bbc6c62f7ca1d8a7bcd53f6d974263fe"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "version": "2.54.1",
+    "image_digest": "sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+    "container": "prometheus-rcaeval",
+    "data_path": "runtime/prometheus/data/prom_rcaeval"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/prepare_final_prometheus.py",
+        "--dataset",
+        "prometheus_rcaeval",
+        "--source-root",
+        "${TQTS_DATA_ROOT}/benchmark_candidate_data/Prometheus/prom_rcaeval",
+        "--inventory",
+        "${TQTS_DATA_ROOT}/benchmark_candidate_data/Prometheus/prom_rcaeval/metadata/staging_inventory.tsv",
+        "--output",
+        "benchmark/packages/prometheus_rcaeval/data/blocks",
+        "--work-dir",
+        "benchmark/packages/prometheus_rcaeval/data/work",
+        "--stats-out",
+        "benchmark/packages/prometheus_rcaeval/data/stats.json",
+        "--promtool-binary",
+        "${TQTS_STORAGE_ROOT}/tools/prometheus-2.54.1/promtool",
+        "--workers",
+        "16"
+      ]
+    },
+    {
+      "type": "docker_container_remove",
+      "container": "prometheus-rcaeval",
+      "wait_seconds": 1
+    },
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prom_rcaeval",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prom_rcaeval",
+      "delete": true,
+      "exclude": [
+        "lock",
+        "wal",
+        "queries.active"
+      ]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-rcaeval",
+      "container": "prometheus-rcaeval",
+      "wait_seconds": 12
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/verify_prometheus_import.py",
+        "--base-url",
+        "http://127.0.0.1:29107",
+        "--dataset",
+        "prometheus_rcaeval",
+        "--stats",
+        "benchmark/packages/prometheus_rcaeval/data/stats.json",
+        "--ready-retries",
+        "60"
+      ]
+    }
+  ]
+}

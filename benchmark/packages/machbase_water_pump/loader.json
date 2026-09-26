@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "database_id": "machbase_water_pump",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/MatchBase NEO/machbase_water_pump",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/water_pump.csv.gz", "role": "build input; complete synchronized sensor and machine-status long table", "bytes": 59594561, "sha256": "8e79d098f52542171a1ab6c975ed24f8feaee4cabd8257ab3f9901633b880c99"}
+    ]
+  },
+  "target": {"tsdb": "Machbase Neo", "version": "8.5.9", "namespace": "MACHBASE_WATER_PUMP", "container": "machbase-neo-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/machbase/docker-compose.yml", "service": "machbase-neo-final", "container": "machbase-neo-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "health", "--base-url", "http://127.0.0.1:25654", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "load", "--package", "machbase_water_pump", "--base-url", "http://127.0.0.1:25654", "--container", "machbase-neo-final", "--timeout", "21600"]}
+  ]
+}

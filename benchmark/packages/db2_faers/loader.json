@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "database_id": "db2_faers",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/IBM DB2/db2_faers",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/faers_ascii_2023Q1.zip", "role": "build input", "bytes": 67476029, "sha256": "3b5d7ee3fc78990bdde16db9e4a43f448344f2cecb835bfc6b7cbcecf726d8e6"},
+      {"path": "data/raw/faers_ascii_2023Q2.zip", "role": "build input", "bytes": 67650543, "sha256": "e7f2f051317adf1561063d8241a64a015bc1694d64586386160eb60045f822fa"},
+      {"path": "data/raw/faers_ascii_2023Q3.zip", "role": "build input", "bytes": 63036207, "sha256": "86120ac44667eaeed9551a53ea8af20ef33fe1fbdf835a52662e52fb7077dbb6"},
+      {"path": "data/raw/faers_ascii_2023Q4.zip", "role": "build input", "bytes": 72554591, "sha256": "7e6b72848ed670900eaf78d24983c845f077091f71ffa7b9c310d590faebac62"},
+      {"path": "data/raw/faers_ascii_2024Q1.zip", "role": "build input", "bytes": 67446377, "sha256": "12a086c473666c2c323c13ae82e0cf333ac2c8e63538ec5488054fcad5d5ae18"},
+      {"path": "data/raw/faers_ascii_2024Q2.zip", "role": "build input", "bytes": 67008112, "sha256": "5d4d58828916a3823ae12c97d64d2849723d964793e4d1e436d98833f72ff05b"},
+      {"path": "data/raw/faers_ascii_2024Q3.zip", "role": "build input", "bytes": 66785004, "sha256": "c13ce123e26e12d1533ebf494e482e7ae697d18b7169b9627f8b576a75111030"},
+      {"path": "data/raw/faers_ascii_2024Q4.zip", "role": "build input", "bytes": 68830688, "sha256": "3866a1ccc5b08fcbc35c333239efd651ca08fa861244ac90f73d46ca5b17ab59"},
+      {"path": "data/raw/faers_ascii_2025Q1.zip", "role": "build input", "bytes": 67465250, "sha256": "51c1dc440733fbbb0b6913b5382ce5b9a3510642a0c6bfd6239d26aa18346b69"},
+      {"path": "data/raw/faers_ascii_2025Q2.zip", "role": "build input", "bytes": 64494817, "sha256": "e731a72f1c85b79c5d86706d9f8708cc2f4cef75c0a9caac7c28074da02a9074"},
+      {"path": "data/raw/faers_ascii_2025Q3.zip", "role": "build input", "bytes": 76715577, "sha256": "a02b89ba6bc56e7c8c197f44389f1d3a816fe1bc2c1374b70a50dacf3d7012c3"},
+      {"path": "data/raw/faers_ascii_2025Q4.zip", "role": "build input", "bytes": 67144585, "sha256": "1a31e6fdedd7442ffb0cd9d0dc8d2d27ee738e5ee2da34e629d82e47f8d418b6"}
+    ]
+  },
+  "target": {"tsdb": "IBM Db2", "version": "11.5.9.0", "database": "TSFAERS", "container": "db2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/db2/docker-compose.yml", "container": "db2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "db2-local", "command": ["su", "-", "db2inst1", "-c", "db2 connect to TSBOOT"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_db2.py", "load", "--package", "db2_faers"]}
+  ]
+}

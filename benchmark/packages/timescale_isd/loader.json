@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_isd",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_isd",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role":"build input","validate_every_inventory_path":true,"file_count":1035,"bytes":2615712481,"checksum":"No per-file checksum is recorded in staging_inventory.tsv; loader verifies every listed path and byte count."},
+    "files": [
+      {"path":"data/raw/2024/AU/*.csv","role":"build input","file_count":190,"bytes":458162459},
+      {"path":"data/raw/2024/IN/*.csv","role":"build input","file_count":396,"bytes":448524950},
+      {"path":"data/raw/2024/JA/*.csv","role":"build input","file_count":252,"bytes":711231131},
+      {"path":"data/raw/2024/UK/*.csv","role":"build input","file_count":197,"bytes":997793941}
+    ],
+    "excluded": ["data/source_archive/"]
+  },
+  "target": {"tsdb":"TimescaleDB","version":"TimescaleDB 2.27.0 on PostgreSQL 18.4","database":"tsbench_timescale_isd","container":"timescaledb-local"},
+  "steps": [
+    {"type":"docker_compose_up","compose":"runtime/timescaledb/docker-compose.yml","container":"timescaledb-local","wait_seconds":5},
+    {"type":"docker_exec","container":"timescaledb-local","command":["pg_isready","-U","postgres","-d","postgres"],"retries":12,"retry_delay":2},
+    {"type":"local_exec","command":["python3","scripts/import_final_timescaledb.py","load","--package","timescale_isd"]}
+  ]
+}

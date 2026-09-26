@@ -1,0 +1,2060 @@
+{
+  "database_id": "cnos_smartwatch",
+  "qa": [
+    {
+      "id": "cnos_smartwatch-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many smartwatch IMU samples are in the full collection?",
+      "gold_query": "SELECT COUNT(*) AS c FROM imu_samples;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which puff-cycle annotation codes in the valid range from -1 through 1 appear in the smartwatch samples?",
+      "gold_query": "SELECT DISTINCT ground_truth FROM imu_samples WHERE ground_truth BETWEEN -1 AND 1;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many smartwatch samples are there, and what are the maximum, minimum, and average X-axis acceleration readings across the whole collection?",
+      "gold_query": "SELECT count(*), max(acc_x_m_s2), min(acc_x_m_s2), avg(acc_x_m_s2) FROM imu_samples;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each participant, what was the average X-axis angular velocity among samples recorded no earlier than 20 seconds before the end of the dataset's shared elapsed-time axis?",
+      "gold_query": "SELECT subject, avg(gyr_x_rad_s) FROM imu_samples WHERE time >= TIMESTAMP '2020-01-01T00:13:32.400Z' - INTERVAL '20' SECOND GROUP BY subject;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Looking back 24 hours from the end of the shared elapsed-time axis, which 10 recording sessions had the highest peak sum of the X- and Y-axis acceleration readings?",
+      "gold_query": "SELECT subject, session FROM (SELECT subject, session, MAX(acc_x_m_s2 + acc_y_m_s2) AS max_combined_acc FROM imu_samples WHERE time > TIMESTAMP '2020-01-01T00:13:32.400Z' - INTERVAL '24 hours' GROUP BY subject, session ORDER BY max_combined_acc DESC LIMIT 10) top_sessions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the complete smartwatch records at or after 800 seconds into a recording where the participant is either 6 or 11.",
+      "gold_query": "SELECT * FROM imu_samples WHERE time_seconds >= 800 AND (subject = '6' OR subject = '11');",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which participants have at least one smartwatch recording that extends beyond 700 seconds? Return up to ten.",
+      "gold_query": "SELECT subject FROM imu_samples INTERSECT SELECT subject FROM imu_samples WHERE time_seconds > 700 LIMIT 10;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the average X-axis acceleration for samples inside versus outside manually annotated smoking puff cycles?",
+      "gold_query": "SELECT ground_truth, avg_value FROM (SELECT ground_truth, AVG(acc_x_m_s2) AS avg_value FROM imu_samples GROUP BY ground_truth) AS x;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the complete smartwatch samples from participant 6's second session from 250 seconds up to, but not including, 251 seconds after the recording began.",
+      "gold_query": "SELECT * FROM imu_samples WHERE subject = '6' AND session = '2' AND time_seconds >= 250 AND time_seconds < 251;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many smartwatch samples fall inside manually annotated smoking puff cycles?",
+      "gold_query": "SELECT count(*) FROM imu_samples WHERE ground_truth = 1;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which participant-session recordings are available in the smartwatch collection?",
+      "gold_query": "SELECT DISTINCT subject, session FROM imu_samples;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the complete smartwatch records across all sessions during the first tenth of a second beginning 100 seconds after recording start.",
+      "gold_query": "SELECT * FROM imu_samples WHERE time >= TIMESTAMP '2020-01-01T00:00:00Z' + INTERVAL '100 seconds' AND time < TIMESTAMP '2020-01-01T00:00:00Z' + INTERVAL '100.1 seconds';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From 212.4 seconds up to, but not including, 812.4 seconds after recording start, what was each participant-session recording's average X-axis acceleration in each one-minute interval counted from recording start? Show the latest intervals first.",
+      "gold_query": "SELECT FLOOR(time_seconds / 60) * 60 AS interval_start_seconds, subject, session, AVG(acc_x_m_s2) AS avg_acc_x FROM imu_samples WHERE time_seconds >= 212.4 AND time_seconds < 812.4 GROUP BY interval_start_seconds, subject, session ORDER BY interval_start_seconds DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "interval_start_seconds",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across all recordings, how many smartwatch samples fell within each whole second after recording start? List the starting seconds from earliest to latest.",
+      "gold_query": "SELECT COUNT(*), FLOOR(time_seconds) AS second_start FROM imu_samples GROUP BY second_start ORDER BY 2;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the first five seconds after recording start, what was each session's average X-axis acceleration in each one-second interval, identified by its starting second?",
+      "gold_query": "SELECT subject, session, FLOOR(time_seconds) AS interval_start_seconds, AVG(acc_x_m_s2) AS avg_acc_x FROM imu_samples WHERE time_seconds >= 0 AND time_seconds < 5 GROUP BY subject, session, interval_start_seconds;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Show the average Y-axis acceleration for the ten most recent one-minute intervals, identifying each interval by its midpoint in seconds after recording start.",
+      "gold_query": "SELECT FLOOR(time_seconds / 60) * 60 + 30 AS minute_midpoint_seconds, AVG(acc_y_m_s2) AS avg_acc_y FROM imu_samples GROUP BY minute_midpoint_seconds ORDER BY minute_midpoint_seconds DESC LIMIT 10;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 100 and 110 seconds after recording start, what was each session's average Y-axis angular velocity in two-second intervals, identified by their starting seconds?",
+      "gold_query": "SELECT subject, session, FLOOR(time_seconds / 2) * 2 AS interval_start_seconds, AVG(gyr_y_rad_s) AS avg_gyr_y FROM imu_samples WHERE time_seconds >= 100 AND time_seconds < 110 GROUP BY subject, session, interval_start_seconds;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the ten minutes ending at the shared recording-relative endpoint, how did the average Z-axis angular velocity inside annotated puff cycles vary by one-minute interval? Identify intervals by their starting seconds, with the latest first.",
+      "gold_query": "SELECT FLOOR(time_seconds / 60) * 60 AS interval_start_seconds, AVG(gyr_z_rad_s) AS avg_gyr_z FROM imu_samples WHERE time_seconds >= 212.4 AND time_seconds < 812.4 AND ground_truth = 1 GROUP BY interval_start_seconds ORDER BY interval_start_seconds DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From 212.4 seconds up to, but not including, 812.4 seconds after recording start, how many samples did each participant-session recording contribute to each one-minute interval counted from recording start? Show the intervals by their starting seconds, earliest first.",
+      "gold_query": "SELECT FLOOR(time_seconds / 60) * 60 AS interval_start_seconds, subject, session, COUNT(*) AS total_samples FROM imu_samples WHERE time_seconds >= 212.4 AND time_seconds < 812.4 GROUP BY interval_start_seconds, subject, session ORDER BY interval_start_seconds, subject, session;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "interval_start_seconds",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For participant 6's second session, what were the five highest X-axis acceleration readings and their ranks within that recording?",
+      "gold_query": "SELECT acc_x_m_s2, rank() OVER (PARTITION BY subject, session ORDER BY acc_x_m_s2 DESC) AS acceleration_rank FROM imu_samples WHERE subject = '6' AND session = '2' ORDER BY acc_x_m_s2 DESC, time ASC LIMIT 5;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what within-session times did X-axis acceleration change sign from the preceding sample in each recording?",
+      "gold_query": "with x as (select subject, session, time_seconds, acc_x_m_s2, lag(acc_x_m_s2) over (partition by subject, session order by sample_index) as prior from imu_samples) select subject, session, time_seconds from x where prior is not null and acc_x_m_s2 * prior < 0 order by cast(subject as int), cast(session as int), time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What is the latest synthetic recording time represented in the dataset?",
+      "gold_query": "SELECT time FROM imu_samples ORDER BY time DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During seconds 100–200 of participant 11's fourth session, when did the X- and Y-axis angular velocities have opposite signs?",
+      "gold_query": "select time_seconds from imu_samples where subject = '11' and session = '4' and time_seconds >= 100 and time_seconds < 200 and ((gyr_x_rad_s > 0 and gyr_y_rad_s < 0) or (gyr_x_rad_s < 0 and gyr_y_rad_s > 0)) order by time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first 200 seconds of participant 4's recordings, when did session 1's sideways wrist acceleration exceed session 2's by more than 5 metres per second squared?",
+      "gold_query": "SELECT a.time_seconds FROM imu_samples a JOIN imu_samples b ON a.time_seconds = b.time_seconds WHERE a.subject = '4' AND a.session = '1' AND b.subject = '4' AND b.session = '2' AND a.time_seconds < 200 AND a.acc_y_m_s2 - b.acc_y_m_s2 > 5 ORDER BY a.time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which recording had the largest change from start to finish in the difference between X- and Y-axis acceleration?",
+      "gold_query": "with e as (select subject, session, max(case when sample_index = 0 then acc_x_m_s2 - acc_y_m_s2 end) as start_gap, max(case when time_seconds = session_end then acc_x_m_s2 - acc_y_m_s2 end) as end_gap from imu_samples join (select subject as s, session as r, max(time_seconds) as session_end from imu_samples group by subject, session) z on subject = z.s and session = z.r where sample_index = 0 or time_seconds = session_end group by subject, session) select subject, session from e order by abs(end_gap - start_gap) desc, cast(subject as int), cast(session as int) limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which pair of recordings had the most similar first-to-last change in vertical rotation rate?",
+      "gold_query": "WITH edges AS (SELECT subject, session, MAX(CASE WHEN sample_index = 0 THEN gyr_z_rad_s END) AS first_value, MAX(sample_index) AS last_index FROM imu_samples GROUP BY subject, session), changes AS (SELECT e.subject, e.session, z.gyr_z_rad_s - e.first_value AS net_change FROM edges e JOIN imu_samples z ON z.subject = e.subject AND z.session = e.session AND z.sample_index = e.last_index), pairs AS (SELECT a.subject AS subject_a, a.session AS session_a, b.subject AS subject_b, b.session AS session_b, ABS(a.net_change - b.net_change) AS change_gap FROM changes a JOIN changes b ON a.subject < b.subject OR (a.subject = b.subject AND a.session < b.session)), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY change_gap, subject_a, session_a, subject_b, session_b) AS rn FROM pairs) SELECT subject_a, session_a, subject_b, session_b FROM ranked WHERE rn = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-027",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Which ten samples occur earliest on the dataset's synthetic recording timeline, and which participant-session recording does each belong to? For equal times, order the participant identifiers, then the session identifiers, in dictionary order.",
+      "gold_query": "SELECT time, subject, session FROM imu_samples ORDER BY time ASC, subject ASC, session ASC LIMIT 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what times did participant 1's acceleration on the X axis change by more than 50 percent from the preceding sample in the first session?",
+      "gold_query": "with x as (select time_seconds, acc_x_m_s2, lag(acc_x_m_s2) over (order by sample_index) as prior from imu_samples where subject = '1' and session = '1') select time_seconds from x where prior <> 0 and abs(100.0 * (acc_x_m_s2 - prior) / prior) > 50 order by time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How different were the opening-to-closing X-axis acceleration changes of subject 2's two sessions?",
+      "gold_query": "WITH r AS (SELECT session, FIRST_VALUE(acc_x_m_s2) OVER (PARTITION BY session ORDER BY time_seconds ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS opening, FIRST_VALUE(acc_x_m_s2) OVER (PARTITION BY session ORDER BY time_seconds DESC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS closing, ROW_NUMBER() OVER (PARTITION BY session ORDER BY time_seconds DESC) AS rn FROM imu_samples WHERE subject='2'), e AS (SELECT session, closing-opening AS net_change FROM r WHERE rn=1) SELECT ABS(x.net_change-y.net_change) AS change_difference FROM e x JOIN e y ON x.session='1' AND y.session='2'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each recording lasting at least 60 seconds, how much did its mean three-axis rotation-speed magnitude increase or decrease from the opening 30 seconds to the 30 seconds ending at its final sample, both in radians per second and as a percentage of the opening mean? The magnitude is defined as the square root of the sum of the three squared axis rates.",
+      "gold_query": "WITH bounds AS (SELECT subject, session, MAX(time_seconds) AS end_s FROM imu_samples GROUP BY subject, session HAVING MAX(time_seconds) >= 60), stats AS (SELECT i.subject, i.session, AVG(CASE WHEN i.time_seconds < 30 THEN SQRT(i.gyr_x_rad_s*i.gyr_x_rad_s + i.gyr_y_rad_s*i.gyr_y_rad_s + i.gyr_z_rad_s*i.gyr_z_rad_s) END) AS opening_mean, AVG(CASE WHEN i.time_seconds >= b.end_s - 30 THEN SQRT(i.gyr_x_rad_s*i.gyr_x_rad_s + i.gyr_y_rad_s*i.gyr_y_rad_s + i.gyr_z_rad_s*i.gyr_z_rad_s) END) AS closing_mean FROM imu_samples i JOIN bounds b ON i.subject = b.subject AND i.session = b.session GROUP BY i.subject, i.session) SELECT subject, session, closing_mean - opening_mean AS absolute_change, 100.0 * (closing_mean - opening_mean) / opening_mean AS percent_change FROM stats ORDER BY subject, session",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "subject",
+              "session"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "absolute_change": "absolute_change",
+              "percent_change": "percent_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which five-second checkpoints did participant 3's first-session X-axis acceleration rise from the preceding checkpoint?",
+      "gold_query": "with x as (select time_seconds, acc_x_m_s2, lag(acc_x_m_s2) over (order by time_seconds) as prior from imu_samples where subject = '3' and session = '1' and time_seconds = floor(time_seconds / 5.0) * 5.0) select time_seconds from x where acc_x_m_s2 > prior order by time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every two seconds from the start of participant 8's second session, at which checkpoints was Z-axis angular velocity positive after being zero or negative at the previous checkpoint?",
+      "gold_query": "with x as (select time_seconds, gyr_z_rad_s, lag(gyr_z_rad_s) over (order by time_seconds) as prior from (select * from imu_samples where subject = '8' and session = '2') selected_recording where time_seconds = floor(time_seconds / 2.0) * 2.0) select time_seconds from x where prior <= 0 and gyr_z_rad_s > 0 order by time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Checking every ten seconds from the start of participant 6's third session, at which checkpoints was Y-axis acceleration higher than at the previous checkpoint after having fallen between the two preceding checkpoints?",
+      "gold_query": "with x as (select time_seconds, acc_y_m_s2 - lag(acc_y_m_s2) over (order by time_seconds) as move from (select * from imu_samples where subject = '6' and session = '3') selected_recording where time_seconds = floor(time_seconds / 10.0) * 10.0), d as (select time_seconds, move, lag(move) over (order by time_seconds) as prior_move from x) select time_seconds from d where prior_move < 0 and move > 0 order by time_seconds",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did participant 4's second-session X-axis acceleration first cross from negative to nonnegative?",
+      "gold_query": "with x as (select time_seconds, acc_x_m_s2, lag(acc_x_m_s2) over (order by sample_index) as prior from imu_samples where subject = '4' and session = '2') select time_seconds from x where prior < 0 and acc_x_m_s2 >= 0 order by time_seconds limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each participant with multiple sessions, how did the period-to-period change in mean X-axis acceleration differ between each pair of sessions at the same elapsed times? Index the 10-second periods from the start of each recording, and subtract the change in the later-numbered session from that in the earlier-numbered session.",
+      "gold_query": "WITH buckets AS (SELECT subject, session, FLOOR(time_seconds/10.0)*10.0 AS bucket_start, AVG(acc_x_m_s2) AS mean_value FROM imu_samples GROUP BY subject, session, FLOOR(time_seconds/10.0)), changes AS (SELECT subject, session, bucket_start, mean_value - LAG(mean_value) OVER (PARTITION BY subject, session ORDER BY bucket_start) AS period_change FROM buckets), pairs AS (SELECT a.subject, a.session AS session_a, b.session AS session_b, a.bucket_start, a.period_change - b.period_change AS change_difference FROM changes a JOIN changes b ON a.subject = b.subject AND a.session < b.session AND a.bucket_start = b.bucket_start) SELECT subject, session_a, session_b, bucket_start, change_difference FROM pairs WHERE change_difference IS NOT NULL ORDER BY subject, session_a, session_b, bucket_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across recordings, for every pair of recordings, how did the change in the population standard deviation of Y-axis acceleration from one 20-second period to the next differ at matching elapsed times? Count periods from the start of each recording, and calculate the difference as the first recording's change minus the second's, ordering recordings by participant identifier and then session identifier, both in dictionary order.",
+      "gold_query": "WITH buckets AS (SELECT subject, session, FLOOR(time_seconds/20.0)*20.0 AS bucket_start, SQRT(AVG(acc_y_m_s2*acc_y_m_s2)-AVG(acc_y_m_s2)*AVG(acc_y_m_s2)) AS variability FROM imu_samples GROUP BY subject, session, FLOOR(time_seconds/20.0)), changes AS (SELECT subject, session, bucket_start, variability - LAG(variability) OVER (PARTITION BY subject, session ORDER BY bucket_start) AS variability_change FROM buckets) SELECT a.subject AS subject_a, a.session AS session_a, b.subject AS subject_b, b.session AS session_b, a.bucket_start, a.variability_change - b.variability_change AS relative_change FROM changes a JOIN changes b ON a.bucket_start = b.bucket_start AND (a.subject < b.subject OR (a.subject = b.subject AND a.session < b.session)) WHERE a.variability_change IS NOT NULL AND b.variability_change IS NOT NULL ORDER BY a.bucket_start, subject_a, session_a, subject_b, session_b",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each participant with repeated sessions, how much did the difference between each pair of sessions' mean three-axis acceleration magnitudes change from one aligned 30-second period to the next? Count periods from recording start, subtract the later-numbered session's mean from the earlier-numbered session's, and define magnitude as the square root of the sum of the three squared axis readings.",
+      "gold_query": "WITH buckets AS (SELECT subject, session, FLOOR(time_seconds/30.0)*30.0 AS bucket_start, AVG(SQRT(acc_x_m_s2*acc_x_m_s2 + acc_y_m_s2*acc_y_m_s2 + acc_z_m_s2*acc_z_m_s2)) AS mean_magnitude FROM imu_samples GROUP BY subject, session, FLOOR(time_seconds/30.0)), gaps AS (SELECT a.subject, a.session AS session_a, b.session AS session_b, a.bucket_start, a.mean_magnitude - b.mean_magnitude AS mean_gap FROM buckets a JOIN buckets b ON a.subject = b.subject AND a.session < b.session AND a.bucket_start = b.bucket_start), d AS (SELECT subject, session_a, session_b, bucket_start, mean_gap - LAG(mean_gap) OVER (PARTITION BY subject, session_a, session_b ORDER BY bucket_start) AS gap_change FROM gaps) SELECT * FROM d WHERE gap_change IS NOT NULL ORDER BY subject, session_a, session_b, bucket_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each recording, when did its largest rise in X-axis acceleration occur between thirty-second checkpoints?",
+      "gold_query": "with x as (select subject, session, time_seconds, acc_x_m_s2 - lag(acc_x_m_s2) over (partition by subject, session order by time_seconds) as change from imu_samples where time_seconds = floor(time_seconds / 30.0) * 30.0), r as (select subject, session, time_seconds, row_number() over (partition by subject, session order by change desc, time_seconds) as change_rank from x where change is not null) select subject, session, time_seconds from r where change_rank = 1 order by cast(subject as int), cast(session as int)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During participant 2's first session, at which five-second window starts did mean X-axis acceleration change by more than one from the previous window?",
+      "gold_query": "with w as (select floor(time_seconds / 5.0) * 5.0 as window_start_s, avg(acc_x_m_s2) as v from imu_samples where subject = '2' and session = '1' group by window_start_s), c as (select window_start_s, v - lag(v) over (order by window_start_s) as change from w) select window_start_s from c where abs(change) > 1 order by window_start_s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which ten-second window starts did the share of puff-cycle samples in participant 11's fourth session change by more than 20 percentage points?",
+      "gold_query": "with w as (select floor(time_seconds / 10.0) * 10.0 as window_start_s, 100.0 * sum(case when ground_truth = 1 then 1 else 0 end) / count(*) as puff_share from imu_samples where subject = '11' and session = '4' group by window_start_s), c as (select window_start_s, puff_share - lag(puff_share) over (order by window_start_s) as change from w) select window_start_s from c where abs(change) > 20 order by window_start_s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During seconds 120 up to, but not including, 180 of participant 6's second session, which acceleration-axis pair had the largest average absolute sample-to-sample change in the signed difference between the two axis readings, comparing only samples within that interval?",
+      "gold_query": "with x as (select time_seconds, acc_x_m_s2 - acc_y_m_s2 as xy, acc_x_m_s2 - acc_z_m_s2 as xz, acc_y_m_s2 - acc_z_m_s2 as yz from imu_samples where subject = '6' and session = '2' and time_seconds >= 120 and time_seconds < 180), c as (select time_seconds, abs(xy - lag(xy) over (order by time_seconds)) as xy_change, abs(xz - lag(xz) over (order by time_seconds)) as xz_change, abs(yz - lag(yz) over (order by time_seconds)) as yz_change from x), u as (select 'X-Y' as axis_pair, avg(xy_change) as mean_change from c union all select 'X-Z', avg(xz_change) from c union all select 'Y-Z', avg(yz_change) from c) select axis_pair from u order by mean_change desc limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first three minutes of each recording, which pair of recordings had the largest absolute difference between their changes in Z-axis acceleration from one 10-second period's final sample to the next period's final sample, comparing changes for matching periods? Count periods from recording start.",
+      "gold_query": "WITH marked AS (SELECT subject,session,FLOOR(time_seconds/10.0)*10.0 AS bucket_start,acc_z_m_s2,ROW_NUMBER() OVER (PARTITION BY subject,session,FLOOR(time_seconds/10.0) ORDER BY time_seconds DESC) AS pick FROM imu_samples WHERE time_seconds < 180), endpoints AS (SELECT subject,session,bucket_start,acc_z_m_s2 FROM marked WHERE pick=1), changes AS (SELECT subject,session,bucket_start,acc_z_m_s2-LAG(acc_z_m_s2) OVER (PARTITION BY subject,session ORDER BY bucket_start) AS delta FROM endpoints), pairs AS (SELECT a.subject AS subject_a,a.session AS session_a,b.subject AS subject_b,b.session AS session_b,a.bucket_start,ABS(a.delta-b.delta) AS divergence FROM changes a JOIN changes b ON a.bucket_start=b.bucket_start AND (a.subject<b.subject OR (a.subject=b.subject AND a.session<b.session)) WHERE a.delta IS NOT NULL AND b.delta IS NOT NULL), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY divergence DESC,subject_a,session_a,subject_b,session_b) AS rn FROM pairs) SELECT subject_a,session_a,subject_b,session_b FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which five-second checkpoint were participant 3's X- and Y-axis acceleration readings closest during the first session?",
+      "gold_query": "select time_seconds from imu_samples where subject = '3' and session = '1' and time_seconds = floor(time_seconds / 5.0) * 5.0 order by abs(acc_x_m_s2 - acc_y_m_s2), time_seconds limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When were participant 6's first and second sessions closest in X-axis acceleration at aligned ten-second checkpoints?",
+      "gold_query": "select a.time_seconds from imu_samples a join imu_samples b on a.time_seconds = b.time_seconds where a.subject = '6' and b.subject = '6' and a.session = '1' and b.session = '2' and a.time_seconds = floor(a.time_seconds / 10.0) * 10.0 order by abs(a.acc_x_m_s2 - b.acc_x_m_s2), a.time_seconds limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which twenty-second checkpoint did participant 11's fourth session have Y-axis acceleration closest to the average of the first and second sessions?",
+      "gold_query": "select a.time_seconds from imu_samples a join imu_samples b on a.time_seconds = b.time_seconds join imu_samples c on a.time_seconds = c.time_seconds where a.subject = '11' and b.subject = '11' and c.subject = '11' and a.session = '4' and b.session = '1' and c.session = '2' and a.time_seconds = floor(a.time_seconds / 20.0) * 20.0 order by abs(a.acc_y_m_s2 - (b.acc_y_m_s2 + c.acc_y_m_s2) / 2.0), a.time_seconds limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all recordings, when and where did the largest change in ten-second mean X-axis acceleration occur?",
+      "gold_query": "with w as (select subject, session, floor(time_seconds / 10.0) * 10.0 as window_start_s, avg(acc_x_m_s2) as v from imu_samples group by subject, session, window_start_s), c as (select subject, session, window_start_s, v - lag(v) over (partition by subject, session order by window_start_s) as change from w) select subject, session, window_start_s from c where change is not null order by abs(change) desc, cast(subject as int), cast(session as int), window_start_s limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-047",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which recording had the greatest average absolute change in its ten-second mean X-versus-Y acceleration gap?",
+      "gold_query": "with w as (select subject, session, floor(time_seconds / 10.0) * 10.0 as window_start_s, avg(acc_x_m_s2 - acc_y_m_s2) as gap from imu_samples group by subject, session, window_start_s), c as (select subject, session, abs(gap - lag(gap) over (partition by subject, session order by window_start_s)) as change from w), a as (select subject, session, avg(change) as mean_change from c where change is not null group by subject, session) select subject, session from a order by mean_change desc, cast(subject as int), cast(session as int) limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which recording had the largest mean change in the twenty-second distance between X- and Z-axis angular velocity?",
+      "gold_query": "with w as (select subject, session, floor(time_seconds / 20.0) * 20.0 as window_start_s, avg(abs(gyr_x_rad_s - gyr_z_rad_s)) as distance from imu_samples group by subject, session, window_start_s), c as (select subject, session, abs(distance - lag(distance) over (partition by subject, session order by window_start_s)) as change from w), a as (select subject, session, avg(change) as mean_change from c where change is not null group by subject, session) select subject, session from a order by mean_change desc, cast(subject as int), cast(session as int) limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among participant 11's sessions during seconds 60–180, which had the greatest average change in the five-second mean X-versus-Y acceleration gap?",
+      "gold_query": "with w as (select session, floor(time_seconds / 5.0) * 5.0 as window_start_s, avg(acc_x_m_s2 - acc_y_m_s2) as gap from imu_samples where subject = '11' and time_seconds >= 60 and time_seconds < 180 group by session, window_start_s), c as (select session, abs(gap - lag(gap) over (partition by session order by window_start_s)) as change from w), a as (select session, avg(change) as mean_change from c where change is not null group by session) select session from a order by mean_change desc, cast(session as int) limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which five-second window starts did participant 6's second-session mean X-versus-Y acceleration gap change by more than two during seconds 100–200?",
+      "gold_query": "with w as (select floor(time_seconds / 5.0) * 5.0 as window_start_s, avg(acc_x_m_s2 - acc_y_m_s2) as gap from imu_samples where subject = '6' and session = '2' and time_seconds >= 100 and time_seconds < 200 group by window_start_s), c as (select window_start_s, gap - lag(gap) over (order by window_start_s) as change from w) select window_start_s from c where abs(change) > 2 order by window_start_s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the ten-second mean X-to-Y acceleration ratio in participant 11's fourth session reverse direction during seconds 100–300?",
+      "gold_query": "with w as (select floor(time_seconds / 10.0) * 10.0 as window_start_s, avg(acc_x_m_s2) / nullif(avg(acc_y_m_s2), 0) as ratio from imu_samples where subject = '11' and session = '4' and time_seconds >= 100 and time_seconds < 300 group by window_start_s), x as (select window_start_s, ratio - lag(ratio) over (order by window_start_s) as move from w), d as (select window_start_s, move, lag(move) over (order by window_start_s) as prior_move from x) select window_start_s from d where move * prior_move < 0 order by window_start_s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering ten-second periods from 60 seconds into participant 3's first session onward, which periods had higher mean X-axis acceleration than the preceding period?",
+      "gold_query": "WITH buckets AS (SELECT FLOOR(time_seconds/10.0)*10.0 AS bucket_start,AVG(acc_x_m_s2) AS mean_value FROM imu_samples WHERE subject='3' AND session='1' AND time_seconds>=60 GROUP BY FLOOR(time_seconds/10.0)), d AS (SELECT bucket_start,mean_value-LAG(mean_value) OVER (ORDER BY bucket_start) AS change FROM buckets) SELECT bucket_start FROM d WHERE change>0 ORDER BY bucket_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first three minutes of participant 2's two sessions, how much greater was the change in mean X-axis angular velocity in session 1 than in session 2 for each matching fifteen-second period after the first?",
+      "gold_query": "WITH buckets AS (SELECT session,FLOOR(time_seconds/15.0)*15.0 AS bucket_start,AVG(gyr_x_rad_s) AS mean_value FROM imu_samples WHERE subject='2' AND session IN ('1','2') AND time_seconds<180 GROUP BY session,FLOOR(time_seconds/15.0)), d AS (SELECT session,bucket_start,mean_value-LAG(mean_value) OVER (PARTITION BY session ORDER BY bucket_start) AS change FROM buckets) SELECT a.bucket_start,a.change-b.change AS relative_change FROM d a JOIN d b ON a.bucket_start=b.bucket_start WHERE a.session='1' AND b.session='2' AND a.change IS NOT NULL AND b.change IS NOT NULL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each pair of participant 11's four sessions, how much greater was the increase in the share of samples inside annotated puff cycles from the first thirty seconds to the next thirty seconds in the earlier-numbered session than in the later-numbered session?",
+      "gold_query": "WITH periods AS (SELECT session,FLOOR(time_seconds/30.0) AS period,AVG(CASE WHEN ground_truth=1 THEN 1.0 ELSE 0.0 END) AS puff_share FROM imu_samples WHERE subject='11' AND time_seconds<60 GROUP BY session,FLOOR(time_seconds/30.0)), changes AS (SELECT session,MAX(CASE WHEN period=1 THEN puff_share END)-MAX(CASE WHEN period=0 THEN puff_share END) AS share_change FROM periods GROUP BY session) SELECT a.session AS session_a,b.session AS session_b,a.share_change-b.share_change AS relative_change FROM changes a JOIN changes b ON a.session<b.session",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first four minutes, when was the 10-second mean gap between participant 3's two sessions in three-axis acceleration magnitude, calculated as the square root of the summed squared axis readings, greatest?",
+      "gold_query": "WITH buckets AS (SELECT session,FLOOR(time_seconds/10.0)*10.0 AS bucket_start,AVG(SQRT(acc_x_m_s2*acc_x_m_s2+acc_y_m_s2*acc_y_m_s2+acc_z_m_s2*acc_z_m_s2)) AS mean_magnitude FROM imu_samples WHERE subject='3' AND session IN ('1','2') AND time_seconds<240 GROUP BY session,FLOOR(time_seconds/10.0)), gaps AS (SELECT a.bucket_start,ABS(a.mean_magnitude-b.mean_magnitude) AS gap FROM buckets a JOIN buckets b ON a.bucket_start=b.bucket_start WHERE a.session='1' AND b.session='2'), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY gap DESC,bucket_start) AS rn FROM gaps) SELECT bucket_start FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During which twenty-second periods from recording start were participant 8's X-axis acceleration readings negatively correlated between sessions 1 and 2 at matching elapsed times?",
+      "gold_query": "SELECT bucket_start FROM (SELECT FLOOR(a.time_seconds/20.0)*20.0 AS bucket_start,(AVG(a.acc_x_m_s2*b.acc_x_m_s2)-AVG(a.acc_x_m_s2)*AVG(b.acc_x_m_s2))/(SQRT(AVG(a.acc_x_m_s2*a.acc_x_m_s2)-AVG(a.acc_x_m_s2)*AVG(a.acc_x_m_s2))*SQRT(AVG(b.acc_x_m_s2*b.acc_x_m_s2)-AVG(b.acc_x_m_s2)*AVG(b.acc_x_m_s2))) AS correlation FROM imu_samples a JOIN imu_samples b ON a.time_seconds=b.time_seconds WHERE a.subject='8' AND a.session='1' AND b.subject='8' AND b.session='2' GROUP BY FLOOR(a.time_seconds/20.0) HAVING (AVG(a.acc_x_m_s2*b.acc_x_m_s2)-AVG(a.acc_x_m_s2)*AVG(b.acc_x_m_s2))<0) positive_periods",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During participant 6's shared first five minutes, which 15-second periods had mean resultant angular speed at least 0.3 radians per second higher in session 2 than in session 1?",
+      "gold_query": "WITH buckets AS (SELECT session,FLOOR(time_seconds/15.0)*15.0 AS bucket_start,AVG(SQRT(gyr_x_rad_s*gyr_x_rad_s+gyr_y_rad_s*gyr_y_rad_s+gyr_z_rad_s*gyr_z_rad_s)) AS mean_resultant_speed FROM imu_samples WHERE subject='6' AND session IN ('1','2') AND time_seconds<300 GROUP BY session,FLOOR(time_seconds/15.0)) SELECT b.bucket_start FROM buckets a JOIN buckets b ON a.bucket_start=b.bucket_start WHERE a.session='1' AND b.session='2' AND b.mean_resultant_speed-a.mean_resultant_speed>=0.3 ORDER BY b.bucket_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first 200 seconds of participant 2's sessions 1 and 2, when did the absolute difference between their three-axis acceleration magnitudes have its largest increase from one matched sample time to the next? Define magnitude as the square root of the sum of the three squared axis readings, and use the earliest time if tied.",
+      "gold_query": "WITH aligned AS (SELECT a.time_seconds,ABS(SQRT(a.acc_x_m_s2*a.acc_x_m_s2+a.acc_y_m_s2*a.acc_y_m_s2+a.acc_z_m_s2*a.acc_z_m_s2)-SQRT(b.acc_x_m_s2*b.acc_x_m_s2+b.acc_y_m_s2*b.acc_y_m_s2+b.acc_z_m_s2*b.acc_z_m_s2)) AS magnitude_gap FROM imu_samples a JOIN imu_samples b ON a.time_seconds=b.time_seconds WHERE a.subject='2' AND a.session='1' AND b.subject='2' AND b.session='2' AND a.time_seconds<200), d AS (SELECT time_seconds,magnitude_gap-LAG(magnitude_gap) OVER (ORDER BY time_seconds) AS gap_increase FROM aligned), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY gap_increase DESC,time_seconds) AS rn FROM d) SELECT time_seconds FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Considering elapsed times shared by participant 11's first and second sessions from 60 seconds onward, when was session 1's lead over session 2 greatest in the cumulative proportion of samples inside annotated puff cycles, counted from recording start through that time? If tied, use the earliest time.",
+      "gold_query": "WITH aligned AS (SELECT a.time_seconds,AVG(CASE WHEN a.ground_truth=1 THEN 1.0 ELSE 0.0 END) OVER (ORDER BY a.time_seconds ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS share_a,AVG(CASE WHEN b.ground_truth=1 THEN 1.0 ELSE 0.0 END) OVER (ORDER BY a.time_seconds ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS share_b FROM imu_samples a JOIN imu_samples b ON a.time_seconds=b.time_seconds WHERE a.subject='11' AND a.session='1' AND b.subject='11' AND b.session='2'), ranked AS (SELECT time_seconds,share_a-share_b AS share_lead,ROW_NUMBER() OVER (ORDER BY share_a-share_b DESC,time_seconds) AS rn FROM aligned WHERE time_seconds>=60) SELECT time_seconds FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within participant 11's first 240 seconds, when did the fifth-largest disagreement occur between sessions 3 and 4 in their sample-to-sample changes in three-axis acceleration magnitude, calculated as the square root of the summed squared axis readings?",
+      "gold_query": "WITH aligned AS (SELECT a.time_seconds,SQRT(a.acc_x_m_s2*a.acc_x_m_s2+a.acc_y_m_s2*a.acc_y_m_s2+a.acc_z_m_s2*a.acc_z_m_s2) AS mag_a,SQRT(b.acc_x_m_s2*b.acc_x_m_s2+b.acc_y_m_s2*b.acc_y_m_s2+b.acc_z_m_s2*b.acc_z_m_s2) AS mag_b FROM imu_samples a JOIN imu_samples b ON a.time_seconds=b.time_seconds WHERE a.subject='11' AND a.session='3' AND b.subject='11' AND b.session='4' AND a.time_seconds<240), d AS (SELECT time_seconds,ABS((mag_a-LAG(mag_a) OVER (ORDER BY time_seconds))-(mag_b-LAG(mag_b) OVER (ORDER BY time_seconds))) AS change_disagreement FROM aligned), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY change_disagreement DESC,time_seconds) AS rn FROM d WHERE change_disagreement IS NOT NULL) SELECT time_seconds FROM ranked WHERE rn=5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first three minutes of participant 3's sessions 1 and 2, when was the difference in three-axis acceleration magnitude greatest at matching elapsed times? If tied, give the earliest time.",
+      "gold_query": "WITH gaps AS (SELECT a.time_seconds,ABS(SQRT(a.acc_x_m_s2*a.acc_x_m_s2+a.acc_y_m_s2*a.acc_y_m_s2+a.acc_z_m_s2*a.acc_z_m_s2)-SQRT(b.acc_x_m_s2*b.acc_x_m_s2+b.acc_y_m_s2*b.acc_y_m_s2+b.acc_z_m_s2*b.acc_z_m_s2)) AS magnitude_gap FROM imu_samples a JOIN imu_samples b ON a.time_seconds=b.time_seconds WHERE a.subject='3' AND a.session='1' AND b.subject='3' AND b.session='2' AND a.time_seconds<180), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY magnitude_gap DESC,time_seconds) AS rn FROM gaps) SELECT time_seconds FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among samples inside annotated puff cycles from participant 2's sessions 1 and 2, which pair was third closest in elapsed time, considering only pairs no more than 3 seconds apart? Count tied pairs separately, breaking ties by the earlier session 1 time and then the earlier session 2 time.",
+      "gold_query": "WITH pairs AS (SELECT a.time_seconds AS session_1_second,b.time_seconds AS session_2_second,ROUND(ABS(a.time_seconds-b.time_seconds),2) AS separation FROM imu_samples a JOIN imu_samples b ON ROUND(ABS(a.time_seconds-b.time_seconds),2)<=3 WHERE a.subject='2' AND a.session='1' AND b.subject='2' AND b.session='2' AND a.ground_truth=1 AND b.ground_truth=1), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY separation,session_1_second,session_2_second) AS rn FROM pairs) SELECT session_1_second,session_2_second FROM ranked WHERE rn=3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-063",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all recordings, when and where did the rate of change in ten-second mean three-axis acceleration spread shift most sharply?",
+      "gold_query": "with s as (select subject, session, time_seconds, (case when acc_x_m_s2 >= acc_y_m_s2 and acc_x_m_s2 >= acc_z_m_s2 then acc_x_m_s2 when acc_y_m_s2 >= acc_z_m_s2 then acc_y_m_s2 else acc_z_m_s2 end) - (case when acc_x_m_s2 <= acc_y_m_s2 and acc_x_m_s2 <= acc_z_m_s2 then acc_x_m_s2 when acc_y_m_s2 <= acc_z_m_s2 then acc_y_m_s2 else acc_z_m_s2 end) as axis_spread from imu_samples), w as (select subject, session, floor(time_seconds / 10.0) * 10.0 as window_start_s, avg(axis_spread) as spread from s group by subject, session, window_start_s), x as (select subject, session, window_start_s, spread - lag(spread) over (partition by subject, session order by window_start_s) as move from w), d as (select subject, session, window_start_s, move - lag(move) over (partition by subject, session order by window_start_s) as rate_shift from x) select subject, session, window_start_s from d where rate_shift is not null order by abs(rate_shift) desc, cast(subject as int), cast(session as int), window_start_s limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which twenty-second window did any recording's mean X-to-Z angular-velocity ratio reverse most sharply?",
+      "gold_query": "with w as (select subject, session, floor(time_seconds / 20.0) * 20.0 as window_start_s, avg(gyr_x_rad_s) / nullif(avg(gyr_z_rad_s),0) as ratio from imu_samples group by subject, session, window_start_s), x as (select subject, session, window_start_s, ratio - lag(ratio) over (partition by subject, session order by window_start_s) as move from w), d as (select subject, session, window_start_s, move, lag(move) over (partition by subject, session order by window_start_s) as prior_move from x) select subject, session, window_start_s from d where move * prior_move < 0 order by abs(move-prior_move) desc, cast(subject as int), cast(session as int), window_start_s limit 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "cnos_smartwatch-qa-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During participant 8's shared first four minutes, when did the largest period-to-period increase occur in the gap between the sessions' 10-second mean three-axis acceleration magnitudes, each calculated as the square root of the summed squared axis readings, during annotated puff cycles?",
+      "gold_query": "WITH buckets AS (SELECT session,FLOOR(time_seconds/10.0)*10.0 AS bucket_start,AVG(SQRT(acc_x_m_s2*acc_x_m_s2+acc_y_m_s2*acc_y_m_s2+acc_z_m_s2*acc_z_m_s2)) AS mean_magnitude FROM imu_samples WHERE subject='8' AND session IN ('1','2') AND time_seconds<240 AND ground_truth=1 GROUP BY session,FLOOR(time_seconds/10.0)), gaps AS (SELECT a.bucket_start,ABS(a.mean_magnitude-b.mean_magnitude) AS gap FROM buckets a JOIN buckets b ON a.bucket_start=b.bucket_start WHERE a.session='1' AND b.session='2'), d AS (SELECT bucket_start,gap-LAG(gap) OVER (ORDER BY bucket_start) AS gap_increase FROM gaps), ranked AS (SELECT *,ROW_NUMBER() OVER (ORDER BY gap_increase DESC,bucket_start) AS rn FROM d WHERE gap_increase IS NOT NULL) SELECT bucket_start FROM ranked WHERE rn=1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "database_id": "dolphin_orderbook",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/DolphinDB/dolphin_orderbook",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "build_input_count": 8,
+    "build_input_bytes": 33050663,
+    "checksum_algorithm": "SHA-256",
+    "authorized_rejection": {
+      "path": "data/raw/SHorderTrans.zip!/SHorderTrans.csv",
+      "physical_line": 219202,
+      "actual_fields": 3,
+      "expected_fields": 12,
+      "policy": "Reject only when archive, member, line number, field count, and raw field values exactly match the audited upstream truncation."
+    }
+  },
+  "target": {"tsdb": "DolphinDB", "version": "3.00.6", "database": "dfs://dolphin_orderbook", "engine": "TSDB", "container": "dolphindb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/dolphindb/docker-compose.yml", "service": "dolphindb-final", "container": "dolphindb-final", "wait_seconds": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_dolphindb.py", "health", "--base-url", "http://127.0.0.1:25848", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_dolphindb.py", "load", "--package", "dolphin_orderbook", "--base-url", "http://127.0.0.1:25848", "--timeout", "1200"]}
+  ]
+}

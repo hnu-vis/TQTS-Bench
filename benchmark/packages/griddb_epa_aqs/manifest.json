@@ -1,0 +1,1325 @@
+{
+  "package": {
+    "id": "griddb_epa_aqs",
+    "domain": "Environment",
+    "schema_model": "relational_table",
+    "query_language": "GridDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "GridDB EPA AQS Los Angeles CO and NO2",
+      "description": "Six years of Los Angeles County hourly CO and NO2 measurements with AQS site and monitor metadata.",
+      "engine": {
+        "name": "griddb",
+        "version": "5.6.0"
+      },
+      "query_language": "GridDB SQL: GridDB SQL executed through JDBC over the declared collections.",
+      "time": {
+        "current_time": "2026-01-01T07:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2020-01-01T08:00:00Z",
+            "end": "2026-01-01T07:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "griddb_epa_aqs_sites",
+          "description": "Each row represents one EPA Air Quality System monitoring site in Los Angeles County; the selected site-description file contains all 96 county sites extracted on 2026-06-26.",
+          "kind": "collection",
+          "columns": [
+            {
+              "name": "site_key",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "Loader-constructed GridDB row key state_code|county_code|site_num that uniquely identifies an AQS site.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{2}\\|[0-9]{3}\\|[0-9]{4}$",
+                "description": "State, county, and site codes separated by vertical bars."
+              }
+            },
+            {
+              "name": "state_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Two-digit FIPS code of the state containing the monitoring site.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "06",
+                    "description": "California FIPS state code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "county_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Three-digit FIPS code of the county containing the monitoring site.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "037",
+                    "description": "Los Angeles County FIPS county code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "site_num",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Four-character AQS site number that is unique within the county; leading zeroes are retained.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}$",
+                "description": "Four decimal digits including leading zeroes."
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance of the monitoring site north of the equator.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance of the monitoring site east of the prime meridian; west longitudes are negative.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "datum",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Geodetic datum associated with the latitude and longitude.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "NAD83",
+                    "description": "North American Datum of 1983 used for the latitude and longitude."
+                  },
+                  {
+                    "value": "WGS84",
+                    "description": "World Geodetic System 1984 datum used for the latitude and longitude."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "elevation_m",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ground elevation of the monitoring site above mean sea level.",
+              "nullable": false,
+              "unit": "m above mean sea level"
+            },
+            {
+              "name": "land_use",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "EPA category for the predominant land use within one quarter mile of the monitoring site.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "COMMERCIAL",
+                    "description": "Commercial land is predominant within one quarter mile of the site."
+                  },
+                  {
+                    "value": "DESERT",
+                    "description": "Desert land is predominant within one quarter mile of the site."
+                  },
+                  {
+                    "value": "FOREST",
+                    "description": "Forest land is predominant within one quarter mile of the site."
+                  },
+                  {
+                    "value": "INDUSTRIAL",
+                    "description": "Industrial land is predominant within one quarter mile of the site."
+                  },
+                  {
+                    "value": "MOBILE",
+                    "description": "The source classifies the site's predominant land use as mobile."
+                  },
+                  {
+                    "value": "RESIDENTIAL",
+                    "description": "Residential land is predominant within one quarter mile of the site."
+                  },
+                  {
+                    "value": "UNKNOWN",
+                    "description": "The source does not specify the predominant land use."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "location_setting",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "EPA category describing the environmental setting of the monitoring site, such as rural or urban.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "RURAL",
+                    "description": "The source classifies the site setting as rural."
+                  },
+                  {
+                    "value": "SUBURBAN",
+                    "description": "The source classifies the site setting as suburban."
+                  },
+                  {
+                    "value": "UNKNOWN",
+                    "description": "The source does not specify the site setting."
+                  },
+                  {
+                    "value": "URBAN AND CENTER CITY",
+                    "description": "The source classifies the site setting as urban and center city."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "established_date",
+              "type": "STRING",
+              "role": "time",
+              "description": "Calendar date on which the monitoring site began operating, retained as an ISO date string.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "ISO calendar date YYYY-MM-DD."
+              }
+            },
+            {
+              "name": "closed_date",
+              "type": "STRING",
+              "role": "time",
+              "description": "Calendar date on which the operating agency indicated that all site operations ceased; absent for sites without a closure date.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "ISO calendar date YYYY-MM-DD when present."
+              }
+            },
+            {
+              "name": "gmt_offset_hours",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Difference in hours between local standard time at the site and Greenwich Mean Time; all selected sites use -8.",
+              "nullable": false,
+              "unit": "h"
+            },
+            {
+              "name": "owning_agency",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the agency that owns or controls the land at the monitoring site.",
+              "nullable": false
+            },
+            {
+              "name": "local_site_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Site name assigned by the state, local, or tribal air-pollution-control agency, when supplied.",
+              "nullable": true
+            },
+            {
+              "name": "address",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Approximate street address of the monitoring site.",
+              "nullable": false
+            },
+            {
+              "name": "zip_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Five-digit postal ZIP code containing the site, when supplied.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{5}$",
+                "description": "Five-digit United States postal ZIP code when present."
+              }
+            },
+            {
+              "name": "city_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the legally incorporated city containing the site, rather than the broader urban area.",
+              "nullable": false
+            },
+            {
+              "name": "cbsa_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the core-based statistical area, or metropolitan area, containing the site.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Los Angeles-Long Beach-Anaheim, CA",
+                    "description": "Core-based statistical area containing every selected site."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "site_key"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "state_code"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "county_code"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "city_name"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "griddb_epa_aqs_monitors",
+          "description": "Each row represents one EPA AQS monitor definition in Los Angeles County, where a monitor means one parameter measured at a site and POC distinguishes concurrent instruments; 135 selected definitions are stored.",
+          "kind": "collection",
+          "columns": [
+            {
+              "name": "monitor_key",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "Loader-constructed GridDB row key state_code|county_code|site_num|parameter_code|poc that uniquely identifies an AQS monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{2}\\|[0-9]{3}\\|[0-9]{4}\\|[0-9]{5}\\|[0-9]+$",
+                "description": "State, county, site, parameter, and POC codes separated by vertical bars."
+              }
+            },
+            {
+              "name": "state_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Two-digit FIPS code of the state containing the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "06",
+                    "description": "California FIPS state code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "county_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Three-digit FIPS code of the county containing the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "037",
+                    "description": "Los Angeles County FIPS county code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "site_num",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Four-character AQS number of the site containing the monitor; leading zeroes are retained.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}$",
+                "description": "Four decimal digits including leading zeroes."
+              }
+            },
+            {
+              "name": "parameter_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Five-character AQS code for the pollutant or other parameter measured by the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "42101",
+                    "description": "AQS parameter code for carbon monoxide, reported here in parts per million."
+                  },
+                  {
+                    "value": "42602",
+                    "description": "AQS parameter code for nitrogen dioxide (NO2), reported here in parts per billion."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "poc",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Parameter Occurrence Code that distinguishes instruments measuring the same parameter at the same site.",
+              "nullable": false
+            },
+            {
+              "name": "parameter_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS name of the pollutant measured by the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Carbon monoxide",
+                    "description": "AQS parameter 42101, carbon monoxide."
+                  },
+                  {
+                    "value": "Nitrogen dioxide (NO2)",
+                    "description": "AQS parameter 42602, nitrogen dioxide."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance of the monitoring site north of the equator.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance of the monitoring site east of the prime meridian; west longitudes are negative.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "datum",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Geodetic datum associated with the monitor latitude and longitude.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "NAD83",
+                    "description": "North American Datum of 1983 used for the latitude and longitude."
+                  },
+                  {
+                    "value": "WGS84",
+                    "description": "World Geodetic System 1984 datum used for the latitude and longitude."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "first_year",
+              "type": "INTEGER",
+              "role": "time",
+              "description": "Year in which the earliest sample for this monitor is available in AQS.",
+              "nullable": false
+            },
+            {
+              "name": "last_sample_date",
+              "type": "STRING",
+              "role": "time",
+              "description": "Date of the most recent sample available for the monitor in the source extraction; it is an indicator of whether the monitor remains active.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "ISO calendar date YYYY-MM-DD."
+              }
+            },
+            {
+              "name": "monitor_type",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Administrative or regulatory AQS classification assigned to the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "OTHER",
+                    "description": "AQS monitor type for a parameter not addressed by 40 CFR Part 58."
+                  },
+                  {
+                    "value": "SLAMS",
+                    "description": "State or Local Air Monitoring Station for parameters addressed by 40 CFR Part 58."
+                  },
+                  {
+                    "value": "UNKNOWN",
+                    "description": "The source does not specify an administrative or regulatory monitor classification."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "networks",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS monitoring network affiliation; multiple affiliations would be separated by semicolons.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "NCORE",
+                    "description": "The source assigns the monitor to the NCore multipollutant network."
+                  },
+                  {
+                    "value": "NEAR ROAD",
+                    "description": "The source assigns the monitor to the near-road monitoring network."
+                  },
+                  {
+                    "value": "PAMS",
+                    "description": "The source assigns the monitor to the Photochemical Assessment Monitoring Stations network."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "reporting_agency",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the agency responsible for reporting the monitor's data to AQS, when present.",
+              "nullable": true
+            },
+            {
+              "name": "collecting_agency",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the agency responsible for collecting data from the monitor, when present.",
+              "nullable": true
+            },
+            {
+              "name": "monitoring_objective",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS identification of the reason for measuring air quality with the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "HIGHEST CONCENTRATION",
+                    "description": "The monitor targets locations expected to have the highest concentration."
+                  },
+                  {
+                    "value": "HIGHEST CONCENTRATION; MAX PRECURSOR EMISSIONS IMPACT",
+                    "description": "The monitor has both highest-concentration and maximum-precursor-emissions-impact objectives."
+                  },
+                  {
+                    "value": "HIGHEST CONCENTRATION; POPULATION EXPOSURE",
+                    "description": "The monitor has both highest-concentration and population-exposure objectives."
+                  },
+                  {
+                    "value": "MAX PRECURSOR EMISSIONS IMPACT",
+                    "description": "The monitor targets maximum impact from precursor emissions."
+                  },
+                  {
+                    "value": "POPULATION EXPOSURE",
+                    "description": "The monitor characterizes population exposure."
+                  },
+                  {
+                    "value": "POPULATION EXPOSURE; SOURCE ORIENTED",
+                    "description": "The monitor has both population-exposure and source-oriented objectives."
+                  },
+                  {
+                    "value": "POPULATION EXPOSURE; UPWIND BACKGROUND",
+                    "description": "The monitor has both population-exposure and upwind-background objectives."
+                  },
+                  {
+                    "value": "SOURCE ORIENTED",
+                    "description": "The monitor characterizes the effect of a nearby emissions source."
+                  },
+                  {
+                    "value": "UNKNOWN",
+                    "description": "The source does not specify a monitoring objective."
+                  },
+                  {
+                    "value": "UPWIND BACKGROUND",
+                    "description": "The monitor characterizes upwind background air quality."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "last_method_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Three-character AQS code for the measurement method used for the monitor's most recent sample; a code is only unique within a parameter.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "011",
+                    "description": "For parameter 42101 this code denotes nondispersive infrared; for 42602 it denotes modified Lyshkow colorimetry."
+                  },
+                  {
+                    "value": "014",
+                    "description": "Latest-method code observed for nitrogen dioxide chemiluminescence."
+                  },
+                  {
+                    "value": "021",
+                    "description": "Latest-method code observed for carbon monoxide gas chromatography."
+                  },
+                  {
+                    "value": "035",
+                    "description": "Latest-method code observed for nitrogen dioxide chemiluminescence."
+                  },
+                  {
+                    "value": "067",
+                    "description": "Latest-method code observed for carbon monoxide nondispersive infrared."
+                  },
+                  {
+                    "value": "074",
+                    "description": "Latest-method code observed for nitrogen dioxide chemiluminescence."
+                  },
+                  {
+                    "value": "082",
+                    "description": "Latest-method code observed for nitrogen dioxide chemiluminescence."
+                  },
+                  {
+                    "value": "084",
+                    "description": "Latest-method code observed for nitrogen dioxide using a NASN sodium-arsenite orifice gas bubbler."
+                  },
+                  {
+                    "value": "093",
+                    "description": "Latest-method code observed for a carbon monoxide gas-filter-correlation analyzer."
+                  },
+                  {
+                    "value": "094",
+                    "description": "Latest-method code observed for nitrogen dioxide using a NASN sodium-arsenite frit gas bubbler."
+                  },
+                  {
+                    "value": "099",
+                    "description": "Latest-method code observed for nitrogen dioxide gas-phase chemiluminescence."
+                  },
+                  {
+                    "value": "106",
+                    "description": "Latest-method code observed for carbon monoxide nondispersive infrared photometry."
+                  },
+                  {
+                    "value": "111",
+                    "description": "Latest-method code observed for nitrogen dioxide chemiluminescence."
+                  },
+                  {
+                    "value": "158",
+                    "description": "Latest-method code observed for carbon monoxide nondispersive infrared photometry."
+                  },
+                  {
+                    "value": "212",
+                    "description": "Latest-method code observed for nitrogen dioxide measured by a Teledyne T500U cavity-attenuated phase-shift instrument."
+                  },
+                  {
+                    "value": "593",
+                    "description": "Latest-method code observed for carbon monoxide measured by a Teledyne API 300 EU/T300U gas-filter-correlation instrument."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "last_method",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Full AQS description of the measurement method used for the monitor's most recent sample.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "GAS-BUBBLER - NASN SODIUM ARSENITE - FRIT",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "GAS-BUBBLER - NASN SODIUM ARSENITE-ORIFICE",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - CHEMILUMINESCENCE",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - COLORIMETRIC-LYSHKOW (MOD)",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - GAS CHROMATOGRAPHIC",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - GAS FILTER CORRELATION CO ANALYZER",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - GAS PHASE CHEMILUMINESCENCE",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - Gas Filter Correlation Teledyne API 300 EU / T300U",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - NONDISPERSIVE INFRARED",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - NONDISPERSIVE INFRARED PHOTOMETRY",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  },
+                  {
+                    "value": "Teledyne Model T500U - Cavity Attenuated Phase Shift Spectroscopy",
+                    "description": "Full AQS latest-method description retained verbatim from the monitor-description source file."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "measurement_scale",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Geographic scale represented by the monitor's air-quality measurements, when supplied.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "MICROSCALE",
+                    "description": "The source scale definition is 0 to 100 metres."
+                  },
+                  {
+                    "value": "MIDDLE SCALE",
+                    "description": "The source scale definition is 100 to 500 metres."
+                  },
+                  {
+                    "value": "NEIGHBORHOOD",
+                    "description": "The source scale definition is 500 metres to 4 kilometres."
+                  },
+                  {
+                    "value": "URBAN SCALE",
+                    "description": "The source scale definition is 4 to 50 kilometres."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "local_site_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name assigned to the site by the state, local, or tribal operating agency, when supplied.",
+              "nullable": true
+            },
+            {
+              "name": "address",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Approximate street address of the monitoring site.",
+              "nullable": false
+            },
+            {
+              "name": "city_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the legally incorporated city containing the monitor's site.",
+              "nullable": false
+            },
+            {
+              "name": "cbsa_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Name of the core-based statistical area containing the monitor's site.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Los Angeles-Long Beach-Anaheim, CA",
+                    "description": "Core-based statistical area containing every selected monitor."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "monitor_key"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "site_num"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "parameter_code"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "parameter_name"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "griddb_epa_aqs_measurements",
+          "description": "Each row represents one EPA AQS hourly carbon-monoxide or nitrogen-dioxide observation from a Los Angeles County monitor during 2020 through 2025; all 1,261,803 selected hourly records are stored.",
+          "kind": "collection",
+          "columns": [
+            {
+              "name": "row_key",
+              "type": "STRING",
+              "role": "primary_key",
+              "description": "Loader-constructed GridDB row key combining the selected hourly source filename and its one-based CSV line number.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^hourly_(co|no2)_[0-9]{4}_la_county\\.csv\\.gz\\|[0-9]+$",
+                "description": "Selected source filename followed by a vertical bar and CSV line number."
+              }
+            },
+            {
+              "name": "observed_at",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC sample start timestamp constructed without loss from the source Date GMT and Time GMT fields.",
+              "nullable": false
+            },
+            {
+              "name": "state_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Two-digit FIPS code of the state containing the monitor that produced the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "06",
+                    "description": "California FIPS state code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "county_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Three-digit FIPS code of the county containing the monitor that produced the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "037",
+                    "description": "Los Angeles County FIPS county code; leading zero is part of the physical string value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "site_num",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Four-character AQS site number, unique within the county, for the monitor that produced the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}$",
+                "description": "Four decimal digits including leading zeroes."
+              }
+            },
+            {
+              "name": "parameter_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Five-character AQS code for the pollutant measured in the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "42101",
+                    "description": "AQS parameter code for carbon monoxide, reported here in parts per million."
+                  },
+                  {
+                    "value": "42602",
+                    "description": "AQS parameter code for nitrogen dioxide (NO2), reported here in parts per billion."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "poc",
+              "type": "INTEGER",
+              "role": "dimension",
+              "description": "Parameter Occurrence Code distinguishing instruments that measure the same parameter at the same site.",
+              "nullable": false
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance north of the equator for the monitor site at the time represented by the source row.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Angular distance east of the prime meridian for the monitor site; west longitudes are negative.",
+              "nullable": false,
+              "unit": "decimal degrees"
+            },
+            {
+              "name": "datum",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Geodetic datum associated with the observation's latitude and longitude.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "NAD83",
+                    "description": "North American Datum of 1983 used for the latitude and longitude."
+                  },
+                  {
+                    "value": "WGS84",
+                    "description": "World Geodetic System 1984 datum used for the latitude and longitude."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "parameter_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS name of the pollutant measured in the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Carbon monoxide",
+                    "description": "AQS parameter 42101, carbon monoxide."
+                  },
+                  {
+                    "value": "Nitrogen dioxide (NO2)",
+                    "description": "AQS parameter 42602, nitrogen dioxide."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "date_local",
+              "type": "STRING",
+              "role": "time",
+              "description": "Calendar date on which sampling began in local standard time at the monitor, retained as an ISO date string.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "description": "ISO calendar date YYYY-MM-DD in local standard time."
+              }
+            },
+            {
+              "name": "time_local",
+              "type": "STRING",
+              "role": "time",
+              "description": "Hour at which sampling began on a 24-hour clock in local standard time at the monitor.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{2}:[0-9]{2}$",
+                "description": "Twenty-four-hour local clock time HH:MM; selected hourly rows use minute 00."
+              }
+            },
+            {
+              "name": "sample_measurement",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Measured pollutant value in the standard AQS unit named by the same row's units column: ppm for CO and ppb for NO2.",
+              "nullable": false
+            },
+            {
+              "name": "units",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Standard AQS unit of measure for sample_measurement, after EPA conversion from any submitter-specific unit.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Parts per billion",
+                    "description": "Standard AQS unit used by parameter 42602, nitrogen dioxide."
+                  },
+                  {
+                    "value": "Parts per million",
+                    "description": "Standard AQS unit used by parameter 42101, carbon monoxide."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mdl",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Method detection limit for the monitor and method, in the same unit as sample_measurement; reported values below it may have been replaced by one half of the limit.",
+              "nullable": false
+            },
+            {
+              "name": "uncertainty",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Total measurement uncertainty reported by the agency, in the same unit as sample_measurement; every selected source row leaves this field blank and the loader stores NULL.",
+              "nullable": true
+            },
+            {
+              "name": "qualifier",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Highest-ranking AQS qualifier attached to the sample, indicating validation, unusual conditions, or an informational event; NULL means no qualifier was supplied.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1V",
+                    "description": "EPA quality-assurance qualifier: data reviewed and validated."
+                  },
+                  {
+                    "value": "IJ",
+                    "description": "EPA informational qualifier: high winds."
+                  },
+                  {
+                    "value": "J",
+                    "description": "EPA informational qualifier: construction."
+                  },
+                  {
+                    "value": "V",
+                    "description": "EPA quality-assurance qualifier: validated value."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "method_type",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS classification of whether the observation method is a federal reference method or a federal equivalent method.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "FEM",
+                    "description": "Federal equivalent method."
+                  },
+                  {
+                    "value": "FRM",
+                    "description": "Federal reference method."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "method_code",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Internal three-character AQS code for the processes, equipment, and protocols used for the observation; it is interpreted within parameter_code.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "074",
+                    "description": "For nitrogen dioxide, AQS method code 074 denotes instrumental chemiluminescence."
+                  },
+                  {
+                    "value": "093",
+                    "description": "For carbon monoxide, AQS method code 093 denotes a gas-filter-correlation CO analyzer."
+                  },
+                  {
+                    "value": "099",
+                    "description": "For nitrogen dioxide, AQS method code 099 denotes gas-phase chemiluminescence."
+                  },
+                  {
+                    "value": "106",
+                    "description": "For carbon monoxide, AQS method code 106 denotes nondispersive infrared photometry."
+                  },
+                  {
+                    "value": "157",
+                    "description": "For nitrogen dioxide, AQS method code 157 denotes instrumental chemiluminescence."
+                  },
+                  {
+                    "value": "158",
+                    "description": "For carbon monoxide, AQS method code 158 denotes nondispersive infrared photometry."
+                  },
+                  {
+                    "value": "212",
+                    "description": "For nitrogen dioxide, AQS method code 212 denotes a Teledyne T500U cavity-attenuated phase-shift instrument."
+                  },
+                  {
+                    "value": "554",
+                    "description": "For carbon monoxide, AQS method code 554 denotes a Thermo Electron 48i-TLE gas-filter-correlation instrument."
+                  },
+                  {
+                    "value": "593",
+                    "description": "For carbon monoxide, AQS method code 593 denotes a Teledyne API 300 EU/T300U gas-filter-correlation instrument."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "method_name",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "AQS description of the processes, equipment, and protocols used to gather and measure the observation.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "INSTRUMENTAL - CHEMILUMINESCENCE",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - GAS FILTER CORRELATION CO ANALYZER",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - GAS PHASE CHEMILUMINESCENCE",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - Gas Filter Correlation Teledyne API 300 EU / T300U",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - Gas Filter Correlation Thermo Electron 48i-TLE",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "INSTRUMENTAL - NONDISPERSIVE INFRARED PHOTOMETRY",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "Instrumental - Chemiluminescence",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  },
+                  {
+                    "value": "Teledyne Model T500U - Cavity Attenuated Phase Shift Spectroscopy",
+                    "description": "Full AQS method description retained verbatim from the hourly source files."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "row_key"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "observed_at"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "site_num"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "parameter_code"
+              ]
+            },
+            {
+              "kind": "index",
+              "columns": [
+                "parameter_name"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "observed_at"
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "measurements_site",
+          "kind": "logical_join",
+          "from": {
+            "object": "griddb_epa_aqs_measurements",
+            "fields": [
+              "state_code",
+              "county_code",
+              "site_num"
+            ]
+          },
+          "to": {
+            "object": "griddb_epa_aqs_sites",
+            "fields": [
+              "state_code",
+              "county_code",
+              "site_num"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "Associates each hourly observation with its AQS site using the source-declared state, county, and site identity."
+        },
+        {
+          "name": "measurements_monitor",
+          "kind": "logical_join",
+          "from": {
+            "object": "griddb_epa_aqs_measurements",
+            "fields": [
+              "state_code",
+              "county_code",
+              "site_num",
+              "parameter_code",
+              "poc"
+            ]
+          },
+          "to": {
+            "object": "griddb_epa_aqs_monitors",
+            "fields": [
+              "state_code",
+              "county_code",
+              "site_num",
+              "parameter_code",
+              "poc"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "Associates each hourly observation with its AQS monitor using the official site, parameter, and POC identity."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "U.S. EPA Air Quality System AirData",
+      "uri": "https://aqs.epa.gov/aqsweb/airdata/download_files.html",
+      "version": "Extracted 2026-06-26; complete 2020-2025 hourly files for AQS parameters 42101 and 42602",
+      "license": null
+    },
+    {
+      "name": "Official GridDB EPA AQS usage article",
+      "uri": "https://www.griddb.net/en/blog/tracking-air-quality-in-los-angeles-with-griddb-tableau/",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "griddb_jdbc_sql",
+    "config": {
+      "container": "griddb-final",
+      "database": "public",
+      "tables": [
+        "griddb_epa_aqs_sites",
+        "griddb_epa_aqs_monitors",
+        "griddb_epa_aqs_measurements"
+      ]
+    }
+  }
+}

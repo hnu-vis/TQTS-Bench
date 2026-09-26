@@ -1,0 +1,2825 @@
+{
+  "database_id": "influx2_rmpd",
+  "qa": [
+    {
+      "id": "tsdb-influx2-rmpd-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How did the six sampled RMPD trajectories rank from highest to lowest peak actual TCP speed, measured in millimetres per second?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> max(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"trajectory_id\", \"_value\"])\n  |> rename(columns: {_value: \"max_velocity_mm_s\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "max_velocity_mm_s",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "According to the SIDTW summaries, which three numbered subsegments had the greatest maximum TCP position deviation, ranked from greatest to smallest?",
+      "gold_query": "summaries = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r._field == \"maximum_deviation_mm\" and r.method == \"sidtw\" and r.segment_id =~ /_/)\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"_value\"])\n  |> rename(columns: {_value: \"maximum_deviation_mm\"})\n\nmetadata = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"segment_metadata\" and r._field == \"length_mm\" and r.segment_id =~ /_/ )\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"movement_type\", \"_value\"])\n  |> rename(columns: {_value: \"segment_length_mm\"})\n\njoin(tables: {summaries: summaries, metadata: metadata}, on: [\"trajectory_id\", \"segment_id\"])\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"movement_type\", \"maximum_deviation_mm\", \"segment_length_mm\"])\n  |> group()\n  |> sort(columns: [\"maximum_deviation_mm\"], desc: true)\n  |> limit(n: 3)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "maximum_deviation_mm",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-003",
+      "difficulty": "easy",
+      "intents": [
+        "C6"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "When did each of the six recorded robot trajectories begin?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"trajectory_info\" and r._field == \"number_setpoints\") |> keep(columns: [\"_time\", \"trajectory_id\"]) |> group() |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "For each trajectory, what percentage of the commanded position sample count was covered by the measured pose sample count?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"trajectory_info\" and (r._field == \"actual_pose_samples\" or r._field == \"commanded_position_samples\")) |> pivot(rowKey: [\"_time\", \"trajectory_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({r with coverage_percent: 100.0 * float(v: r.actual_pose_samples) / float(v: r.commanded_position_samples)})) |> keep(columns: [\"trajectory_id\", \"coverage_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the recorded actual TCP speed stream, by how much did the mean speed in each nonempty 200-millisecond interval rise or fall from the preceding nonempty interval?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"mean_speed_change_mm_s\"})\n  |> keep(columns: [\"_time\", \"mean_speed_change_mm_s\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-006",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "At what times, and by how much, did the robot’s actual TCP acceleration change from one sample to the next?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\" and r._field == \"value\") |> group(columns: [\"trajectory_id\", \"segment_id\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-007",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What kinds of robot-motion measurements are available in the snapshot? List their names alphabetically.",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> first() |> keep(columns: [\"_measurement\"]) |> group() |> distinct(column: \"_measurement\") |> sort(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During trajectory 1769770498's first second, how did its 100-millisecond mean actual speed change between intervals?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:54:59.777341696Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r.trajectory_id == \"1769770498\")\n  |> group()\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Over the middle second of trajectory 1769772609, how did joint 5's 250-millisecond average move from one interval to the next?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:30:10Z, stop: 2026-01-30T11:30:11Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_5\" and r.trajectory_id == \"1769772609\")\n  |> group()\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Within the first subsegment of trajectory 1765989370, what were the actual and commanded TCP speeds averaged over each aligned 200-millisecond interval?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:36:10.293119744Z, stop: 2025-12-17T16:36:11.212119744Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r.segment_id == \"1765989370_1\")\n  |> group()\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"actual_mean_mm_s\"})\n\ncommanded = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:36:10.293119744Z, stop: 2025-12-17T16:36:11.212119744Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\" and r.segment_id == \"1765989370_1\")\n  |> group()\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"commanded_mean_mm_s\"})\n\njoin(tables: {a: actual, c: commanded}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"actual_mean_mm_s\", \"commanded_mean_mm_s\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "signal_source"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "actual": "actual_mean_mm_s",
+              "commanded": "commanded_mean_mm_s"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the final second of trajectory 1769773928, what were the 200-millisecond average readings for robot axes 2 and 3?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:52:09.736341504Z, stop: 2026-01-30T11:52:10.736341504Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and (r._field == \"joint_2\" or r._field == \"joint_3\") and r.trajectory_id == \"1769773928\")\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_field\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "joint_2": "joint_2",
+              "joint_3": "joint_3"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During trajectory 1765991190, when did actual TCP speed rise by more than 50 millimetres per second between consecutive samples?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.trajectory_id == \"1765991190\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group(columns: [\"segment_id\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 50.0) |> keep(columns: [\"_time\", \"segment_id\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "In trajectory 1769773928, when did commanded TCP acceleration drop by more than 500 millimetres per second squared from the preceding sample?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.trajectory_id == \"1769773928\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\" and r._field == \"value\") |> group(columns: [\"segment_id\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value < -500.0) |> keep(columns: [\"_time\", \"segment_id\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During trajectory 1769770498, at which exact instants were actual and commanded TCP velocity readings recorded simultaneously?",
+      "gold_query": "base = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:55:01.492841473Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.trajectory_id == \"1769770498\" and r.quantity == \"velocity\")\na = base |> filter(fn: (r) => r.signal_source == \"actual\") |> rename(columns: {_value: \"actual\"})\nc = base |> filter(fn: (r) => r.signal_source == \"commanded\") |> rename(columns: {_value: \"commanded\"})\njoin(tables: {a: a, c: c}, on: [\"_time\", \"trajectory_id\", \"segment_id\", \"quantity\"])\n  |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\"] )",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-015",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the absolute gap between actual and commanded mean TCP speed in each 300-millisecond interval?",
+      "gold_query": "a = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group() |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"a\"})\nc = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\" and r._field == \"value\") |> group() |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"c\"})\njoin(tables: {a: a, c: c}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, absolute_gap_mm_s: if r.a >= r.c then r.a - r.c else r.c - r.a}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-016",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For each 400-millisecond interval, what fraction of all velocity readings came from the measured stream rather than the commanded stream?",
+      "gold_query": "a = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group() |> aggregateWindow(every: 400ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"a\"})\nc = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\" and r._field == \"value\") |> group() |> aggregateWindow(every: 400ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"c\"})\njoin(tables: {a: a, c: c}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, actual_fraction: float(v: r.a) / float(v: r.a + r.c)}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the trajectories by the absolute difference between their actual and commanded acceleration sample counts.",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"trajectory_info\" and (r._field == \"actual_acceleration_samples\" or r._field == \"commanded_acceleration_samples\")) |> pivot(rowKey: [\"_time\", \"trajectory_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({trajectory_id: r.trajectory_id, count_gap: if r.actual_acceleration_samples >= r.commanded_acceleration_samples then r.actual_acceleration_samples - r.commanded_acceleration_samples else r.commanded_acceleration_samples - r.actual_acceleration_samples})) |> group() |> sort(columns: [\"count_gap\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "count_gap",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank all motion summaries by how much their average scale-invariant warping position error exceeds their average Euclidean point-alignment error.",
+      "gold_query": "ed=from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r._field == \"average_deviation_mm\" and r.method == \"ed\") |> rename(columns:{_value:\"ed\"})\nsidtw=from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r._field == \"average_deviation_mm\" and r.method == \"sidtw\") |> rename(columns:{_value:\"sidtw\"})\njoin(tables:{ed:ed,sidtw:sidtw},on:[\"trajectory_id\",\"segment_id\"]) |> map(fn:(r)=>({segment:r.segment_id,gap:r.sidtw-r.ed})) |> sort(columns:[\"gap\"],desc:true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "gap",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Order the six trajectories by the ratio of actual velocity samples to commanded velocity samples.",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"trajectory_info\" and (r._field == \"actual_velocity_samples\" or r._field == \"commanded_velocity_samples\")) |> pivot(rowKey: [\"_time\", \"trajectory_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({trajectory_id: r.trajectory_id, sample_ratio: float(v: r.actual_velocity_samples) / float(v: r.commanded_velocity_samples)})) |> group() |> sort(columns: [\"sample_ratio\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "sample_ratio",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During trajectory 1765990630, when did a 200-millisecond mean actual TCP velocity exceed 1,000 millimetres per second, and by what margin?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T16:57:10.555120128Z, stop: 2025-12-17T16:57:12.292120065Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.trajectory_id == \"1765990630\" and r.quantity == \"velocity\" and r.signal_source == \"actual\") |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> filter(fn: (r) => r._value > 1000.0) |> map(fn: (r) => ({_time: r._time, trajectory_id: r.trajectory_id, segment_id: r.segment_id, margin_mm_s: r._value - 1000.0}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In each 300-millisecond interval during the final 1.2 seconds of trajectory 1769773928, by how much did mean absolute actual acceleration exceed or fall below mean absolute commanded acceleration?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:52:09.536341504Z, stop: 2026-01-30T11:52:10.736341504Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\")\n  |> group() |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"actual_mean_abs\"})\ncommanded = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:52:09.536341504Z, stop: 2026-01-30T11:52:10.736341504Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\")\n  |> group() |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"commanded_mean_abs\"})\n\njoin(tables: {a: actual, c: commanded}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, actual_mean_abs: r.actual_mean_abs, commanded_mean_abs: r.commanded_mean_abs, magnitude_gap_mm_s2: r.actual_mean_abs - r.commanded_mean_abs}))\n  |> keep(columns: [\"_time\", \"magnitude_gap_mm_s2\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On January 30, when did actual tool-center-point speed rise by more than 50 millimetres per second from the preceding sample, and what was the percentage increase?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> sort(columns: [\"_time\"])\n      |> duplicate(column: \"_value\", as: \"current_speed\")\n      |> difference(columns: [\"_value\"], nonNegative: false)\n      |> filter(fn: (r) => r._value > 50.0)\n      |> map(fn: (r) => ({_time: r._time, trajectory_id: r.trajectory_id, segment_id: r.segment_id, percentage_increase: 100.0 * r._value / (r.current_speed - r._value)}))\n      |> group()\n      |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among the January 30 trajectories, rank the actual-pose sampling rate as a percentage of the commanded-position sampling rate.",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z) |> filter(fn: (r) => r._measurement == \"trajectory_info\" and (r._field == \"actual_pose_frequency_hz\" or r._field == \"commanded_position_frequency_hz\")) |> pivot(rowKey: [\"_time\", \"trajectory_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> map(fn: (r) => ({trajectory_id: r.trajectory_id, rate_percent: 100.0 * r.actual_pose_frequency_hz / r.commanded_position_frequency_hz})) |> group() |> sort(columns: [\"rate_percent\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "rate_percent",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the first January trajectory, when did each discoverable TCP quantity and source first appear, and how many readings did that series contain?",
+      "gold_query": "firsts = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:55:01.493Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\") |> group(columns: [\"quantity\", \"signal_source\"]) |> first() |> rename(columns: {_time: \"first_time\"}) counts = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:55:01.493Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\") |> group(columns: [\"quantity\", \"signal_source\"]) |> count() |> rename(columns: {_value: \"sample_count\"}) join(tables: {firsts: firsts, counts: counts}, on: [\"quantity\", \"signal_source\"]) |> keep(columns: [\"quantity\", \"signal_source\", \"first_time\", \"sample_count\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For segment 1765989370_1, when was each reported attribute of each Cartesian signal type last observed, and how many observations were recorded for that attribute?",
+      "gold_query": "lasts = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T16:36:10.293119744Z, stop: 2025-12-17T16:36:11.213Z) |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r.segment_id == \"1765989370_1\") |> group(columns: [\"signal_kind\", \"_field\"]) |> last() |> rename(columns: {_time: \"last_time\"}) counts = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T16:36:10.293119744Z, stop: 2025-12-17T16:36:11.213Z) |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r.segment_id == \"1765989370_1\") |> group(columns: [\"signal_kind\", \"_field\"]) |> count() |> rename(columns: {_value: \"sample_count\"}) join(tables: {lasts: lasts, counts: counts}, on: [\"signal_kind\", \"_field\"]) |> keep(columns: [\"signal_kind\", \"_field\", \"last_time\", \"sample_count\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "signal_kind"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "last_time": "{field}_last_time",
+              "sample_count": "{field}_sample_count"
+            },
+            "fields": {
+              "record_present": "record_present",
+              "x_mm": "x_mm",
+              "y_mm": "y_mm",
+              "z_mm": "z_mm",
+              "qx": "qx",
+              "qy": "qy",
+              "qz": "qz",
+              "qw": "qw"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within each numbered subsegment of trajectory 1769770498, when did the 100-millisecond mean actual TCP velocity fall below that of the preceding interval, and by how much?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:55:01.492841473Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.trajectory_id == \"1769770498\" and r.quantity == \"velocity\" and r.signal_source == \"actual\") |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> filter(fn: (r) => r._value < 0.0) |> keep(columns: [\"_time\", \"segment_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In trajectory 1765991190, at which 100-millisecond interval ends was the standard deviation of commanded TCP acceleration higher than in the preceding interval, and by how much did it increase?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T17:06:30.315120128Z, stop: 2025-12-17T17:06:32.380120065Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.trajectory_id == \"1765991190\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\") |> group() |> aggregateWindow(every: 100ms, fn: stddev, createEmpty: false) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 0.0) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within the third January trajectory, when was the 100-millisecond mean commanded X position lower than in the preceding interval, and by how much did it decrease?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:52:08.796341504Z, stop: 2026-01-30T11:52:10.737Z) |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r._field == \"x_mm\" and r.signal_kind == \"commanded_position\") |> group() |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within subsegment 1769772609_2, when did the longest uninterrupted period of positive actual TCP acceleration end?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\" and r.segment_id == \"1769772609_2\")\n      |> group()\n      |> sort(columns: [\"_time\"])\n      |> stateCount(fn: (r) => r._value > 0.0, column: \"positive_run\")\n      |> filter(fn: (r) => r.positive_run > 0)\n      |> sort(columns: [\"positive_run\"], desc: true)\n      |> limit(n: 1)\n      |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Within subsegment 1769773928_3, when did commanded TCP acceleration reverse direction for the last time?",
+      "gold_query": "from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:52:10.137341440Z, stop: 2026-01-30T11:52:10.736341505Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.segment_id == \"1769773928_3\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\") |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then 1.0 else -1.0})) |> difference(nonNegative: false) |> filter(fn: (r) => r._value == 2.0 or r._value == -2.0) |> group() |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the three numbered segments of trajectory 1765989370 from the steepest to the gentlest actual TCP-speed decline.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\") |> filter(fn:(r)=>r.segment_id == \"1765989370_1\" or r.segment_id == \"1765989370_2\" or r.segment_id == \"1765989370_3\") |> group(columns:[\"segment_id\"]) |> difference(nonNegative:false) |> min() |> group() |> sort(columns:[\"_value\"]) |> keep(columns:[\"segment_id\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For trajectory 1769770498, rank its numbered segments by the largest upward movement of robot axis 4.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_4\" and r.trajectory_id == \"1769770498\") |> group(columns:[\"segment_id\"]) |> difference(nonNegative:true) |> max() |> group() |> sort(columns:[\"_value\"],desc:true) |> keep(columns:[\"segment_id\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-033",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which five 200-millisecond intervals had the largest absolute change in mean actual acceleration across the sample?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with signed_change_mm_s2: r._value, _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\", \"signed_change_mm_s2\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-034",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the trajectories by the variability of their 250-millisecond mean actual speeds, measured by standard deviation.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> stddev()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"trajectory_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Treating acceleration as signed but comparing workload by magnitude, which five 300-millisecond intervals had the highest mean absolute actual acceleration?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the five largest drops between consecutive 200-millisecond mean actual speeds occur?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> map(fn: (r) => ({r with drop_magnitude_mm_s: -r._value}))\n  |> group()\n  |> sort(columns: [\"drop_magnitude_mm_s\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\", \"drop_magnitude_mm_s\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-037",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Using evaluation point order rather than its timestamp token, at which five ED points did position error rise most sharply from the preceding aligned point?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation\" and (r._field == \"deviation_mm\" or r._field == \"points_order\") and r.method == \"ed\")\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\", \"method\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group(columns: [\"segment_id\"])\n  |> sort(columns: [\"points_order\"])\n  |> difference(columns: [\"deviation_mm\"], nonNegative: false)\n  |> filter(fn: (r) => r.deviation_mm > 0.0)\n  |> group()\n  |> sort(columns: [\"deviation_mm\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"points_order\", \"deviation_mm\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-038",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For QDTW orientation alignment, at which four point orders did orientation distance fall most from the preceding point?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"orientation_evaluation\" and (r._field == \"deviation\" or r._field == \"points_order\") and r.method == \"qdtw\")\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\", \"method\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group(columns: [\"segment_id\"])\n  |> sort(columns: [\"points_order\"])\n  |> difference(columns: [\"deviation\"], nonNegative: false)\n  |> filter(fn: (r) => r.deviation < 0.0)\n  |> map(fn: (r) => ({r with fall_magnitude: -r.deviation}))\n  |> group()\n  |> sort(columns: [\"fall_magnitude\"], desc: true)\n  |> limit(n: 4)\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"points_order\", \"deviation\", \"fall_magnitude\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During segment 1769773928_2, when did the running total of 50-millisecond mean actual acceleration move into nonnegative territory?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\" and r.segment_id == \"1769773928_2\")\n      |> group()\n      |> aggregateWindow(every: 50ms, fn: mean, createEmpty: false)\n      |> cumulativeSum()\n      |> stateCount(fn: (r) => r._value >= 0.0, column: \"nonnegative_run\")\n      |> filter(fn: (r) => r.nonnegative_run == 1)\n      |> keep(columns: [\"_time\", \"_value\"])\n      |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each circular subsegment, how much did the ratio of mean absolute actual acceleration to mean absolute commanded acceleration rise or fall from one 200-millisecond interval to the next?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and (r.segment_id == \"1769770498_2\" or r.segment_id == \"1769772609_2\" or r.segment_id == \"1769773928_1\"))\n      |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then r._value else -r._value}))\n      |> group(columns: [\"trajectory_id\", \"segment_id\", \"signal_source\"])\n      |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\"], columnKey: [\"signal_source\"], valueColumn: \"_value\")\n      |> map(fn: (r) => ({_time: r._time, trajectory_id: r.trajectory_id, segment_id: r.segment_id, _value: r.actual / r.commanded}))\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> difference(nonNegative: false)\n      |> group()\n      |> sort(columns: [\"trajectory_id\", \"segment_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the second January trajectory, how many transitions between consecutive 200-millisecond intervals had the actual and commanded mean acceleration both rise or both fall?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:30:09.612341760Z, stop: 2026-01-30T11:30:11.913Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\") |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"actual_change\"}) commanded = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:30:09.612341760Z, stop: 2026-01-30T11:30:11.913Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\") |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"commanded_change\"}) join(tables: {actual: actual, commanded: commanded}, on: [\"_time\"]) |> filter(fn: (r) => r.actual_change * r.commanded_change > 0.0) |> map(fn: (r) => ({_value: 1})) |> group() |> sum()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the January 30 recordings, what was the ratio of actual to commanded velocity-reading counts in each nonempty half-second interval, and by how much did it rise or fall from the preceding nonempty interval?",
+      "gold_query": "a = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group() |> aggregateWindow(every: 500ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"a\"})\nc = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\" and r._field == \"value\") |> group() |> aggregateWindow(every: 500ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"c\"})\njoin(tables: {a: a, c: c}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, ratio: float(v: r.a) / float(v: r.c)})) |> sort(columns: [\"_time\"]) |> duplicate(column: \"ratio\", as: \"ratio_change\") |> difference(columns: [\"ratio_change\"], nonNegative: false, keepFirst: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "ratio": "ratio",
+              "ratio_change": "ratio_change"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did subsegment 1769773928_3 reach its highest 25-millisecond average actual tool-center-point speed?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:52:08.796341504Z, stop: 2026-01-30T11:52:10.736341504Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.segment_id == \"1769773928_3\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\")\n  |> group(columns: [\"trajectory_id\", \"segment_id\"])\n  |> aggregateWindow(every: 25ms, fn: mean, createEmpty: false)\n  |> max(column: \"_value\")\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"_time\", \"_value\"])\n  |> rename(columns: {_time: \"peak_interval_end\", _value: \"highest_25ms_mean_speed\"})\n  |> keep(columns: [\"peak_interval_end\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did subsegment 1765989370_1 have its lowest 40-millisecond average commanded acceleration?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:36:10.293119744Z, stop: 2025-12-17T16:36:12.556119808Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.segment_id == \"1765989370_1\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\" and r._field == \"value\")\n  |> group(columns: [\"trajectory_id\", \"segment_id\"])\n  |> aggregateWindow(every: 40ms, fn: mean, createEmpty: false)\n  |> min(column: \"_value\")\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"_time\", \"_value\"])\n  |> rename(columns: {_time: \"lowest_interval_end\", _value: \"lowest_40ms_mean_commanded_acceleration\"})\n  |> keep(columns: [\"lowest_interval_end\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the 200-millisecond interval with the highest standard deviation of measured TCP acceleration begin during the second January trajectory?",
+      "gold_query": "candidates = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:30:09.612341760Z, stop: 2026-01-30T11:30:11.913Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\") |> group() |> aggregateWindow(every: 200ms, fn: stddev, createEmpty: false, timeSrc: \"_start\")\nranked = candidates |> keep(columns: [\"_value\"]) |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which actual or commanded TCP-speed sources are present on January 30, and what was each source's mean speed in every 300-millisecond interval for each trajectory?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nknown = schema.tagValues(bucket: \"influx2_rmpd\", tag: \"signal_source\", predicate: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\", start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> rename(columns: {_value: \"signal_source\"})\n\nanalysis = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\")\n  |> group(columns: [\"trajectory_id\", \"signal_source\"])\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false)\n\njoin(tables: {k: known, a: analysis}, on: [\"signal_source\"])\n  |> keep(columns: [\"trajectory_id\", \"signal_source\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "trajectory_id"
+            ],
+            "field_columns": [
+              "signal_source"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "actual": "actual",
+              "commanded": "commanded"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within subsegment 1765990630_2, when was actual TCP speed furthest below its starting level?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r.segment_id == \"1765990630_2\")\n      |> group()\n      |> sort(columns: [\"_time\"])\n      |> difference(nonNegative: false)\n      |> cumulativeSum()\n      |> sort(columns: [\"_value\"])\n      |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within the numbered subsegments of trajectory 1765989370, when did the time gap between consecutive joint-state readings increase the most relative to the preceding gap?",
+      "gold_query": "candidates = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_1\" and r.trajectory_id == \"1765989370\")\n      |> group(columns: [\"segment_id\"])\n      |> sort(columns: [\"_time\"])\n      |> elapsed(unit: 1ns, columnName: \"interval_nanoseconds\")\n      |> difference(columns: [\"interval_nanoseconds\"], nonNegative: false)\n      |> filter(fn: (r) => r.interval_nanoseconds > 0)\n      |> group()\nranked = candidates |> keep(columns: [\"interval_nanoseconds\"]) |> distinct(column: \"interval_nanoseconds\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.interval_nanoseconds == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During trajectory 1765990630, when did the commanded TCP position make its four largest changes in horizontal distance from the robot base?",
+      "gold_query": "import \"math\"\n\nfrom(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and (r._field == \"x_mm\" or r._field == \"y_mm\") and r.trajectory_id == \"1765990630\" and r.signal_kind == \"commanded_position\")\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with planar_distance_mm: math.sqrt(x: r.x_mm * r.x_mm + r.y_mm * r.y_mm)}))\n  |> group()\n  |> difference(columns: [\"planar_distance_mm\"], nonNegative: false)\n  |> map(fn: (r) => ({r with signed_change_mm: r.planar_distance_mm, change_magnitude_mm: if r.planar_distance_mm < 0.0 then -r.planar_distance_mm else r.planar_distance_mm}))\n  |> sort(columns: [\"change_magnitude_mm\"], desc: true)\n  |> limit(n: 4)\n  |> keep(columns: [\"_time\", \"signed_change_mm\", \"change_magnitude_mm\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the December 17 trajectories, rank the absolute mismatch between the actual and commanded net speed changes from start to finish.",
+      "gold_query": "actual_base = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\nactual_first = actual_base |> first() |> rename(columns: {_value: \"actual_first\"}) |> keep(columns: [\"trajectory_id\", \"actual_first\"])\nactual_last = actual_base |> last() |> rename(columns: {_value: \"actual_last\"}) |> keep(columns: [\"trajectory_id\", \"actual_last\"])\nactual_change = join(tables: {f: actual_first, l: actual_last}, on: [\"trajectory_id\"])\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, actual_net_change: r.actual_last - r.actual_first}))\n\ncommanded_base = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\")\n  |> group(columns: [\"trajectory_id\"])\ncommanded_first = commanded_base |> first() |> rename(columns: {_value: \"commanded_first\"}) |> keep(columns: [\"trajectory_id\", \"commanded_first\"])\ncommanded_last = commanded_base |> last() |> rename(columns: {_value: \"commanded_last\"}) |> keep(columns: [\"trajectory_id\", \"commanded_last\"])\ncommanded_change = join(tables: {f: commanded_first, l: commanded_last}, on: [\"trajectory_id\"])\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, commanded_net_change: r.commanded_last - r.commanded_first}))\n\njoin(tables: {a: actual_change, c: commanded_change}, on: [\"trajectory_id\"])\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, actual_net_change: r.actual_net_change, commanded_net_change: r.commanded_net_change, mismatch: if r.actual_net_change >= r.commanded_net_change then r.actual_net_change - r.commanded_net_change else r.commanded_net_change - r.actual_net_change}))\n  |> group()\n  |> sort(columns: [\"mismatch\"], desc: true)\n  |> keep(columns: [\"trajectory_id\", \"mismatch\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mismatch",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the January 30 trajectories, rank their highest 250-millisecond mean actual-speed intervals and report when each peak occurred.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each December 17 trajectory, when did its first 300-millisecond interval with mean actual acceleration below −1,500 mm/s² occur? List the trajectories in chronological order of those first qualifying intervals.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._value < -1500.0)\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\"])\n  |> keep(columns: [\"trajectory_id\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_time",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-053",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the six trajectories by the share of 100-millisecond intervals in which actual and commanded TCP velocity moved in the same direction, highest share first and then by trajectory identifier in ascending order when tied.",
+      "gold_query": "base = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\")\na = base\n  |> filter(fn: (r) => r.signal_source == \"actual\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"actual_change\"})\nc = base\n  |> filter(fn: (r) => r.signal_source == \"commanded\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"commanded_change\"})\njoin(tables: {a: a, c: c}, on: [\"_time\", \"trajectory_id\"])\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, _value: if r.actual_change * r.commanded_change >= 0.0 then 1.0 else 0.0}))\n  |> group(columns: [\"trajectory_id\"])\n  |> mean()\n  |> group()\n  |> map(fn: (r) => ({r with order_share: -r._value}))\n  |> sort(columns: [\"order_share\", \"trajectory_id\"])\n  |> rename(columns: {_value: \"same_direction_share\"})\n  |> keep(columns: [\"trajectory_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within trajectory 1769772609, when did the longest uninterrupted run of rising 100-millisecond mean actual TCP speed end?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r.trajectory_id == \"1769772609\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> stateCount(fn: (r) => r._value > 0.0, column: \"rising_run\")\n  |> filter(fn: (r) => r.rising_run > 0)\n  |> group()\n  |> sort(columns: [\"rising_run\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"trajectory_id\", \"rising_run\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among the January 30 subsegments, which had the most 100-millisecond intervals in which actual and commanded TCP speed moved in opposite directions?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"actual\")\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"actual_change\"})\n    commanded = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\")\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n      |> difference(nonNegative: false)\n      |> rename(columns: {_value: \"commanded_change\"})\n    join(tables: {actual: actual, commanded: commanded}, on: [\"trajectory_id\", \"segment_id\", \"_time\"])\n      |> map(fn: (r) => ({trajectory_id: r.trajectory_id, segment_id: r.segment_id, _value: if (r.actual_change > 0.0 and r.commanded_change < 0.0) or (r.actual_change < 0.0 and r.commanded_change > 0.0) then 1 else 0}))\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> sum()\n      |> group()\n      |> sort(columns: [\"_value\"], desc: true)\n      |> limit(n: 1)\n  |> keep(columns: [\"segment_id\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the December 17 trajectories, calculate the actual-minus-commanded mean TCP-speed gap in each 200-millisecond interval. Rank the trajectories by how often the direction of change in this gap reversed between consecutive intervals.",
+      "gold_query": "base = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\")\n  |> group(columns: [\"trajectory_id\", \"signal_source\"])\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> group(columns: [\"trajectory_id\"])\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"signal_source\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.actual and exists r.commanded)\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, _time: r._time, gap: r.actual - r.commanded}))\nbase\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"gap\"], nonNegative: false)\n  |> map(fn: (r) => ({r with direction: if r.gap > 0.0 then 1 else if r.gap < 0.0 then -1 else 0}))\n  |> duplicate(column: \"direction\", as: \"direction_change\")\n  |> difference(columns: [\"direction_change\"], nonNegative: false)\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, reversals: if r.direction * (r.direction-r.direction_change) < 0 then 1 else 0}))\n  |> sum(column: \"reversals\")\n  |> group()\n  |> sort(columns: [\"reversals\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "reversals",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Within subsegment 1769770498_1, for each velocity stream, calculate the changes between successive 100-millisecond mean speeds and then take the root mean square of those changes. Which stream had the larger value?",
+      "gold_query": "import \"math\"\ncandidates = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:54:59.317341440Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.segment_id == \"1769770498_1\" and r.quantity == \"velocity\") |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: r._value * r._value})) |> mean() |> map(fn: (r) => ({signal_source: r.signal_source, rms_window_change: math.sqrt(x: r._value)})) |> group()\nranked = candidates |> keep(columns: [\"rms_window_change\"]) |> distinct(column: \"rms_window_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.rms_window_change == ranked._value) |> keep(columns: [\"signal_source\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During trajectory 1769773928, when did the difference between the 200-millisecond mean readings of robot axes 1 and 6 change by the largest absolute amount from the preceding interval?",
+      "gold_query": "j1 = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_1\" and r.trajectory_id == \"1769773928\")\n  |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"joint_1_mean\"})\nj6 = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_6\" and r.trajectory_id == \"1769773928\")\n  |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"joint_6_mean\"})\n\n\ncandidates = join(tables: {a: j1, b: j6}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, joint_gap: r.joint_1_mean - r.joint_6_mean}))\n  |> group()\n  |> difference(columns: [\"joint_gap\"], nonNegative: false)\n  |> map(fn: (r) => ({r with signed_gap_change: r.joint_gap, gap_change_magnitude: if r.joint_gap < 0.0 then -r.joint_gap else r.joint_gap}))\nranked = candidates |> keep(columns: [\"gap_change_magnitude\"]) |> distinct(column: \"gap_change_magnitude\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.gap_change_magnitude == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 30, for each recorded motion data category, which 250-millisecond intervals had a different number of numbered subsegments containing at least one record than the preceding interval, and what were those intervals’ end times and the size and direction of each change?",
+      "gold_query": "occupied = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => (r._measurement == \"cartesian_motion\" and r._field == \"record_present\") or (r._measurement == \"tcp_dynamics\" and r._field == \"value\") or (r._measurement == \"joint_states\" and r._field == \"joint_1\") or (r._measurement == \"position_evaluation\" and r._field == \"deviation_mm\") or (r._measurement == \"orientation_evaluation\" and r._field == \"deviation\"))\n      |> group(columns: [\"_measurement\", \"segment_id\"])\n      |> aggregateWindow(every: 250ms, fn: count, createEmpty: false)\n\n      |> filter(fn: (r) => r._value > 0)\n      |> group(columns: [\"_measurement\", \"_time\"])\n      |> count(column: \"segment_id\")\n      |> map(fn: (r) => ({_time: r._time, _measurement: r._measurement, _value: r.segment_id}))\nprevious = occupied |> map(fn: (r) => ({_time: time(v: int(v: r._time) + 250000000), _measurement: r._measurement, _value: -r._value}))\nunion(tables: [occupied, previous])\n  |> group(columns: [\"_measurement\", \"_time\"])\n  |> sum()\n  |> filter(fn: (r) => r._value != 0 and r._time <= 2026-01-31T00:00:00Z)\n  |> keep(columns: [\"_measurement\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each TCP-speed source reported on December 17, when did its 250-millisecond mean first decline, and by how much?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nknown = schema.tagValues(bucket: \"influx2_rmpd\", tag: \"signal_source\", predicate: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\", start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> rename(columns: {_value: \"signal_source\"})\nanalysis = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\")\n  |> group(columns: [\"signal_source\"])\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> first()\n\njoin(tables: {k: known, a: analysis}, on: [\"signal_source\"])\n  |> keep(columns: [\"signal_source\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For speed and acceleration separately on December 17, what was the mean absolute change from one 250-millisecond interval average to the next in the actual and commanded streams, and what was the difference between the two (actual minus commanded)?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nknown = schema.tagValues(bucket: \"influx2_rmpd\", tag: \"quantity\", predicate: (r) => r._measurement == \"tcp_dynamics\", start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> rename(columns: {_value: \"quantity\"})\nbase = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\")\nactual = base\n  |> filter(fn: (r) => r.signal_source == \"actual\")\n  |> group(columns: [\"quantity\"])\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> mean()\n  |> rename(columns: {_value: \"actual_mean_absolute_change\"})\ncommanded = base\n  |> filter(fn: (r) => r.signal_source == \"commanded\")\n  |> group(columns: [\"quantity\"])\n  |> aggregateWindow(every: 250ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> mean()\n  |> rename(columns: {_value: \"commanded_mean_absolute_change\"})\ncomparison = join(tables: {a: actual, c: commanded}, on: [\"quantity\"])\n  |> map(fn: (r) => ({quantity: r.quantity, actual_mean_absolute_change: r.actual_mean_absolute_change, commanded_mean_absolute_change: r.commanded_mean_absolute_change, change_gap: r.actual_mean_absolute_change - r.commanded_mean_absolute_change}))\njoin(tables: {k: known, x: comparison}, on: [\"quantity\"])\n  |> group()\n  |> sort(columns: [\"quantity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "quantity"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "actual_mean_absolute_change": "actual_mean_absolute_change",
+              "commanded_mean_absolute_change": "commanded_mean_absolute_change",
+              "change_gap": "change_gap"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each January 30 trajectory and subsegment, how much did mean position deviation change from one 200-point block to the next under ED and under SIDTW, and what was the ED change minus the corresponding SIDTW change?",
+      "gold_query": "import \"internal/debug\"\nimport \"influxdata/influxdb/schema\"\n\nknown = schema.tagValues(bucket: \"influx2_rmpd\", tag: \"method\", predicate: (r) => r._measurement == \"position_evaluation\", start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> rename(columns: {_value: \"method\"})\npoints = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation\" and (r._field == \"deviation_mm\" or r._field == \"points_order\"))\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\", \"method\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\"])\n  |> sort(columns: [\"points_order\"])\n  |> map(fn: (r) => ({r with local_order: 1}))\n  |> cumulativeSum(columns: [\"local_order\"])\n  |> map(fn: (r) => ({r with order_block: (r.local_order - 1) / 200}))\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\", \"order_block\"])\n  |> mean(column: \"deviation_mm\")\n  |> keep(columns: [\"trajectory_id\", \"segment_id\", \"method\", \"order_block\", \"deviation_mm\"])\n\npoints\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\"])\n  |> sort(columns: [\"order_block\"])\n  |> difference(columns: [\"deviation_mm\"], nonNegative: false)\n  |> group(columns: [\"trajectory_id\", \"segment_id\"])\n  |> pivot(rowKey: [\"order_block\"], columnKey: [\"method\"], valueColumn: \"deviation_mm\")\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, segment_id: r.segment_id, order_block: r.order_block, ed_change: if exists r.ed then r.ed else debug.null(type: \"float\"), sidtw_change: if exists r.sidtw then r.sidtw else debug.null(type: \"float\"), change_divergence: if exists r.ed and exists r.sidtw then r.ed-r.sidtw else debug.null(type: \"float\")}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "trajectory_id",
+              "segment_id",
+              "order_block"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "ed_change": "ed_change",
+              "sidtw_change": "sidtw_change",
+              "change_divergence": "change_divergence"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-063",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For trajectory 1765991190, pool blocks at the same 150-point position across its numbered subsegments. For GD and QDTW separately, by how much did mean orientation distance in each block rise or fall from the preceding block?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"orientation_evaluation\" and (r._field == \"deviation\" or r._field == \"points_order\") and r.trajectory_id == \"1765991190\")\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\", \"method\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\"])\n  |> sort(columns: [\"points_order\"])\n  |> map(fn: (r) => ({r with local_order: 1}))\n  |> cumulativeSum(columns: [\"local_order\"])\n  |> map(fn: (r) => ({r with order_block: (r.local_order - 1) / 150}))\n  |> group(columns: [\"method\", \"order_block\"])\n  |> mean(column: \"deviation\")\n  |> group(columns: [\"method\"])\n  |> sort(columns: [\"order_block\"])\n  |> difference(columns: [\"deviation\"], nonNegative: false)\n  |> keep(columns: [\"method\", \"order_block\", \"deviation\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "order_block"
+            ],
+            "field_columns": [
+              "method"
+            ],
+            "value_columns": {
+              "deviation": "{field}"
+            },
+            "fields": {
+              "gd": "gd",
+              "qdtw": "qdtw"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the December 17 recordings, when did the half-second interval with the highest ratio of actual to commanded velocity samples end?",
+      "gold_query": "a = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"actual\" and r._field == \"value\") |> group() |> aggregateWindow(every: 500ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"a\"})\nc = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T00:00:00Z, stop: 2025-12-18T00:00:00Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r.quantity == \"velocity\" and r.signal_source == \"commanded\" and r._field == \"value\") |> group() |> aggregateWindow(every: 500ms, fn: count, createEmpty: false) |> rename(columns: {_value: \"c\"})\njoin(tables: {a: a, c: c}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, ratio: float(v: r.a) / float(v: r.c)})) |> sort(columns: [\"ratio\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the third December trajectory, which 200-millisecond interval had the highest ratio of the standard deviation of measured acceleration to the standard deviation of commanded acceleration?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T17:06:30.315120128Z, stop: 2025-12-17T17:06:32.381Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\") |> group() |> aggregateWindow(every: 200ms, fn: stddev, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"actual_sd\"}) commanded = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T17:06:30.315120128Z, stop: 2025-12-17T17:06:32.381Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\") |> group() |> aggregateWindow(every: 200ms, fn: stddev, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"commanded_sd\"}) \ncandidates = join(tables: {actual: actual, commanded: commanded}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, _value: r.actual_sd/r.commanded_sd}))\nranked = candidates |> keep(columns: [\"_value\"]) |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the January 30 trajectories, rank their lowest 200-millisecond mean transformed Z positions and report the corresponding interval end times.",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r._field == \"z_mm\" and r.signal_kind == \"actual_transformed_pose\")\n  |> group(columns: [\"trajectory_id\"])\n  |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false)\n  |> min()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"trajectory_id\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Within segment 1769773928_1, at which 250-point block starts did mean GD and QDTW orientation distance differ by more than 0.02?",
+      "gold_query": "blocks = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T11:52:08.796341504Z, stop: 2026-01-30T11:52:10.736341504Z)\n  |> filter(fn: (r) => r._measurement == \"orientation_evaluation\" and r.segment_id == \"1769773928_1\" and (r._field == \"deviation\" or r._field == \"points_order\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with block_start: ((r.points_order - 1) / 250) * 250 + 1}))\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\", \"block_start\"])\n  |> mean(column: \"deviation\")\ngd = blocks |> filter(fn: (r) => r.method == \"gd\") |> group(columns: [\"trajectory_id\", \"segment_id\"]) |> rename(columns: {deviation: \"gd_mean\"})\nqdtw = blocks |> filter(fn: (r) => r.method == \"qdtw\") |> group(columns: [\"trajectory_id\", \"segment_id\"]) |> rename(columns: {deviation: \"qdtw_mean\"})\njoin(tables: {g: gd, q: qdtw}, on: [\"trajectory_id\", \"segment_id\", \"block_start\"])\n  |> map(fn: (r) => ({trajectory_id: r.trajectory_id, segment_id: r.segment_id, block_start: r.block_start, gd_mean: r.gd_mean, qdtw_mean: r.qdtw_mean, absolute_difference: if r.gd_mean - r.qdtw_mean < 0.0 then r.qdtw_mean - r.gd_mean else r.gd_mean - r.qdtw_mean}))\n  |> filter(fn: (r) => r.absolute_difference > 0.02)\n  |> group()\n  |> sort(columns: [\"block_start\"])\n  |> keep(columns: [\"block_start\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "block_start": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 30, when did the first segment begin for which the two recorded position-alignment methods changed average position discrepancy by more than 0.005 millimetres differently?",
+      "gold_query": "import \"strings\"\nimport \"math\"\nfrom(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z) |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r._field == \"average_deviation_mm\" and strings.containsStr(v: r.segment_id, substr: \"_\")) |> group(columns: [\"trajectory_id\", \"method\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> group(columns: [\"trajectory_id\"]) |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\"], columnKey: [\"method\"], valueColumn: \"_value\") |> map(fn: (r) => ({r with divergence: math.abs(x: r.ed - r.sidtw)})) |> filter(fn: (r) => r.divergence > 0.005) |> group() |> sort(columns: [\"_time\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\", \"divergence\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-069",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 30, when did the mean-acceleration gap between actual and commanded motion make its strongest sign reversal from one subsegment to the next?",
+      "gold_query": "dynamics = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\")\n      |> group(columns: [\"trajectory_id\", \"segment_id\", \"signal_source\"])\n      |> mean()\n      |> group(columns: [\"trajectory_id\", \"segment_id\"])\n      |> pivot(rowKey: [\"trajectory_id\", \"segment_id\"], columnKey: [\"signal_source\"], valueColumn: \"_value\")\n      |> map(fn: (r) => ({trajectory_id: r.trajectory_id, segment_id: r.segment_id, current_gap: r.actual - r.commanded, _value: r.actual - r.commanded}))\n    starts = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"segment_metadata\" and r._field == \"duration_seconds\" and r.segment_id != r.trajectory_id)\n      |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\"])\n    join(tables: {dynamics: dynamics, starts: starts}, on: [\"trajectory_id\", \"segment_id\"])\n      |> group(columns: [\"trajectory_id\"])\n      |> sort(columns: [\"_time\"])\n      |> difference(columns: [\"_value\"], nonNegative: false)\n      |> filter(fn: (r) => (r.current_gap > 0.0 and r.current_gap - r._value < 0.0) or (r.current_gap < 0.0 and r.current_gap - r._value > 0.0))\n      |> map(fn: (r) => ({_time: r._time, trajectory_id: r.trajectory_id, segment_id: r.segment_id, reversal_magnitude: if r._value >= 0.0 then r._value else -r._value}))\n      |> group()\n      |> sort(columns: [\"reversal_magnitude\"], desc: true)\n      |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-070",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During trajectory 1769773928, when did the separation between robot axes 1 and 6 change the most?",
+      "gold_query": "import \"math\"\na=from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_1\" and r.trajectory_id == \"1769773928\") |> rename(columns:{_value:\"j1\"})\nb=from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T16:00:00Z, stop: 2026-01-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\" and r._field == \"joint_6\" and r.trajectory_id == \"1769773928\") |> rename(columns:{_value:\"j6\"})\njoin(tables:{a:a,b:b},on:[\"_time\",\"segment_id\"]) |> map(fn:(r)=>({_time:r._time,segment_id:r.segment_id,_value:r.j6-r.j1})) |> difference(nonNegative:false) |> map(fn:(r)=>({r with _value:math.abs(x:r._value)})) |> group() |> max()\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within trajectory 1765989370, which Cartesian signal type had the highest ratio of source-record count to the number of distinct attributes recorded for that type, and when was its final record?",
+      "gold_query": "records = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r.trajectory_id == \"1765989370\" and r._field == \"record_present\")\n    record_counts = records\n      |> group(columns: [\"signal_kind\"])\n      |> count()\n      |> rename(columns: {_value: \"record_count\"})\n    record_ends = records\n      |> group(columns: [\"signal_kind\"])\n      |> last()\n      |> rename(columns: {_time: \"final_record\"})\n      |> keep(columns: [\"signal_kind\", \"final_record\"])\n    field_counts = from(bucket: \"influx2_rmpd\")\n      |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n      |> filter(fn: (r) => r._measurement == \"cartesian_motion\" and r.trajectory_id == \"1765989370\")\n      |> map(fn: (r) => ({_time: r._time, signal_kind: r.signal_kind, _field: r._field, _value: 1.0}))\n      |> group(columns: [\"signal_kind\", \"_field\"])\n      |> first()\n      |> group(columns: [\"signal_kind\"])\n      |> count(column: \"_field\")\n      |> map(fn: (r) => ({signal_kind: r.signal_kind, field_count: r._field}))\n    counts_and_fields = join(tables: {record_counts: record_counts, field_counts: field_counts}, on: [\"signal_kind\"])\n    \ncandidates = join(tables: {counts_and_fields: counts_and_fields, record_ends: record_ends}, on: [\"signal_kind\"])\n      |> map(fn: (r) => ({signal_kind: r.signal_kind, final_record: r.final_record, records_per_field: float(v: r.record_count) / float(v: r.field_count)}))\n      |> group()\nranked = candidates |> keep(columns: [\"records_per_field\"]) |> distinct(column: \"records_per_field\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.records_per_field == ranked._value) |> keep(columns: [\"signal_kind\", \"final_record\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each movement type present on January 30, what was the mean path length, and which recorded motion of that type had the longest path and when did it begin? Rank the movement types from highest to lowest mean length.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nknown = schema.tagValues(bucket: \"influx2_rmpd\", tag: \"movement_type\", predicate: (r) => r._measurement == \"segment_metadata\", start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> rename(columns: {_value: \"movement_type\"})\ndata = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2026-01-30T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"segment_metadata\" and r._field == \"length_mm\")\n  |> group(columns: [\"movement_type\"])\nmeans = data |> mean() |> rename(columns: {_value: \"mean_length_mm\"})\nlongest = data |> max() |> rename(columns: {_value: \"longest_length_mm\", _time: \"longest_start_anchor\"})\nstats = join(tables: {m: means, x: longest}, on: [\"movement_type\"])\n\njoin(tables: {k: known, s: stats}, on: [\"movement_type\"])\n  |> group()\n  |> sort(columns: [\"mean_length_mm\"], desc: true)\n  |> keep(columns: [\"movement_type\", \"mean_length_mm\", \"longest_length_mm\", \"longest_start_anchor\", \"segment_id\", \"trajectory_id\"])\n  |> keep(columns: [\"movement_type\", \"mean_length_mm\", \"segment_id\", \"longest_start_anchor\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_length_mm",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-073",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the January numbered segment with the largest SIDTW-versus-ED difference in average position error begin?",
+      "gold_query": "import \"strings\"\ne = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-01T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r.method == \"ed\" and r._field == \"average_deviation_mm\" and strings.containsStr(v: r.segment_id, substr: \"_\")) |> rename(columns: {_value: \"e\"})\ns = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-01T00:00:00Z, stop: 2026-02-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"position_evaluation_summaries\" and r.method == \"sidtw\" and r._field == \"average_deviation_mm\" and strings.containsStr(v: r.segment_id, substr: \"_\")) |> rename(columns: {_value: \"s\"})\njoin(tables: {e: e, s: s}, on: [\"_time\", \"trajectory_id\", \"segment_id\"]) |> map(fn: (r) => ({_time: r._time, segment_id: r.segment_id, difference_mm: r.s - r.e})) |> group() |> sort(columns: [\"difference_mm\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across all trajectories, at which three 100-millisecond interval ends did the actual and commanded mean TCP speeds change in opposite directions with the largest sum of their absolute changes?",
+      "gold_query": "import \"math\"\nbase = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"velocity\") |> group(columns: [\"trajectory_id\", \"signal_source\"])\na = base\n  |> filter(fn: (r) => r.signal_source == \"actual\")\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"actual_change\"})\nc = base\n  |> filter(fn: (r) => r.signal_source == \"commanded\")\n  |> aggregateWindow(every: 100ms, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"commanded_change\"})\njoin(tables: {a: a, c: c}, on: [\"_time\", \"trajectory_id\"])\n  |> filter(fn: (r) => r.actual_change * r.commanded_change < 0.0)\n  |> map(fn: (r) => ({r with combined_magnitude: math.abs(x: r.actual_change) + math.abs(x: r.commanded_change)}))\n  |> group()\n  |> sort(columns: [\"combined_magnitude\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"trajectory_id\", \"segment_id\", \"combined_magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each discoverable robot joint, when did its 300-millisecond average first shift by more than one unit?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nknown = schema.measurementFieldKeys(bucket: \"influx2_rmpd\", measurement: \"joint_states\", start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n  |> rename(columns: {_value: \"_field\"})\nanalysis = from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-02-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"joint_states\")\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 300ms, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 1.0 or r._value < -1.0)\n  |> sort(columns: [\"_time\"])\n  |> first()\n\njoin(tables: {k: known, a: analysis}, on: [\"_field\"])\n  |> group()\n  |> sort(columns: [\"_field\"])\n  |> keep(columns: [\"_field\", \"_time\", \"_value\"])\n  |> keep(columns: [\"_field\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During trajectory 1769770498, calculate the absolute difference between actual and commanded RMS speed in each 200-millisecond interval. When did this discrepancy change by the largest absolute amount from the preceding interval?",
+      "gold_query": "import \"math\"\nbase = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T10:54:58.777341696Z, stop: 2026-01-30T10:55:01.492841473Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.trajectory_id == \"1769770498\" and r.quantity == \"velocity\") |> group(columns: [\"trajectory_id\", \"signal_source\"])\nrms = (tables=<-) => tables |> map(fn: (r) => ({r with _value: r._value * r._value})) |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> map(fn: (r) => ({r with _value: math.sqrt(x: r._value)}))\na = base |> filter(fn: (r) => r.signal_source == \"actual\") |> rms() |> rename(columns: {_value: \"actual_rms\"})\nc = base |> filter(fn: (r) => r.signal_source == \"commanded\") |> rms() |> rename(columns: {_value: \"commanded_rms\"})\n\ncandidates = join(tables: {a: a, c: c}, on: [\"_time\", \"trajectory_id\"]) |> map(fn: (r) => ({r with discrepancy: math.abs(x: r.actual_rms - r.commanded_rms)})) |> sort(columns: [\"_time\"]) |> difference(columns: [\"discrepancy\"], nonNegative: false) |> map(fn: (r) => ({r with absolute_change: math.abs(x: r.discrepancy)})) |> group()\nranked = candidates |> keep(columns: [\"absolute_change\"]) |> distinct(column: \"absolute_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.absolute_change == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the third January trajectory, when did the measured and commanded mean acceleration change in opposite directions between consecutive 200-millisecond intervals with the largest sum of absolute changes?",
+      "gold_query": "actual = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:52:08.796341504Z, stop: 2026-01-30T11:52:10.737Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"actual\") |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"actual_change\"}) commanded = from(bucket: \"influx2_rmpd\") |> range(start: 2026-01-30T11:52:08.796341504Z, stop: 2026-01-30T11:52:10.737Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.quantity == \"acceleration\" and r.signal_source == \"commanded\") |> group() |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> rename(columns: {_value: \"commanded_change\"}) \ncandidates = join(tables: {actual: actual, commanded: commanded}, on: [\"_time\"]) |> filter(fn: (r) => r.actual_change * r.commanded_change < 0.0) |> map(fn: (r) => ({_time: r._time, actual_change: r.actual_change, commanded_change: r.commanded_change, _value: (if r.actual_change < 0.0 then -r.actual_change else r.actual_change) + (if r.commanded_change < 0.0 then -r.commanded_change else r.commanded_change)}))\nranked = candidates |> keep(columns: [\"_value\"]) |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-078",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Within segment 1765991190_1, calculate the acceleration tracking gap for each 200-millisecond interval as 100 × (mean actual acceleration − mean commanded acceleration) / mean commanded acceleration. At which interval did this percentage show the third-largest absolute change from the preceding interval?",
+      "gold_query": "import \"math\"\nbase = from(bucket: \"influx2_rmpd\") |> range(start: 2025-12-17T17:06:30.315120128Z, stop: 2025-12-17T17:06:30.962120192Z) |> filter(fn: (r) => r._measurement == \"tcp_dynamics\" and r._field == \"value\" and r.segment_id == \"1765991190_1\" and r.quantity == \"acceleration\")\na = base |> filter(fn: (r) => r.signal_source == \"actual\") |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"actual\"})\nc = base |> filter(fn: (r) => r.signal_source == \"commanded\") |> aggregateWindow(every: 200ms, fn: mean, createEmpty: false) |> rename(columns: {_value: \"commanded\"})\n\ncandidates = join(tables: {a: a, c: c}, on: [\"_time\", \"trajectory_id\", \"segment_id\", \"quantity\"]) |> filter(fn: (r) => r.commanded != 0.0) |> map(fn: (r) => ({r with gap_percent: 100.0 * (r.actual - r.commanded) / r.commanded})) |> difference(columns: [\"gap_percent\"], nonNegative: false) |> map(fn: (r) => ({r with absolute_change: math.abs(x: r.gap_percent)})) |> group()\nranked = candidates |> keep(columns: [\"absolute_change\"]) |> distinct(column: \"absolute_change\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 2)\ncandidates |> filter(fn: (r) => r.absolute_change == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-rmpd-079",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For trajectory 1769770498, divide each numbered subsegment’s ED and SIDTW evaluation points into consecutive 100-point blocks, then pool blocks at the same position across subsegments. Which five method-and-block combinations show the largest absolute changes in mean position deviation from the preceding block, and what are their block positions and signed changes?",
+      "gold_query": "from(bucket: \"influx2_rmpd\")\n  |> range(start: 2025-12-17T00:00:00Z, stop: 2026-01-31T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"position_evaluation\" and (r._field == \"deviation_mm\" or r._field == \"points_order\") and r.trajectory_id == \"1769770498\")\n  |> pivot(rowKey: [\"_time\", \"trajectory_id\", \"segment_id\", \"method\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group(columns: [\"trajectory_id\", \"segment_id\", \"method\"])\n  |> sort(columns: [\"points_order\"])\n  |> map(fn: (r) => ({r with local_order: 1}))\n  |> cumulativeSum(columns: [\"local_order\"])\n  |> map(fn: (r) => ({r with order_block: (r.local_order - 1) / 100}))\n  |> group(columns: [\"method\", \"order_block\"])\n  |> mean(column: \"deviation_mm\")\n  |> group(columns: [\"method\"])\n  |> sort(columns: [\"order_block\"])\n  |> difference(columns: [\"deviation_mm\"], nonNegative: false)\n  |> map(fn: (r) => ({r with signed_block_change_mm: r.deviation_mm, change_magnitude_mm: if r.deviation_mm < 0.0 then -r.deviation_mm else r.deviation_mm}))\n  |> group()\n  |> sort(columns: [\"change_magnitude_mm\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"method\", \"order_block\", \"signed_block_change_mm\", \"change_magnitude_mm\"])\n  |> keep(columns: [\"method\", \"order_block\", \"signed_block_change_mm\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

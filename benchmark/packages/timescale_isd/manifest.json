@@ -1,0 +1,895 @@
+{
+  "package": {
+    "id": "timescale_isd",
+    "domain": "Environment",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB NOAA ISD 2024 weather observations",
+      "description": "NOAA Integrated Surface Database hourly and synoptic observations from the complete selected 2024 station-year files for Australia, India, Japan, and the United Kingdom.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL-dialect SQL with TimescaleDB functions such as `time_bucket` and PostgreSQL JSONB operators available; use half-open UTC time predicates (`>= start AND < end`) for bounded intervals.",
+      "time": {
+        "current_time": "2024-12-31T23:59:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2024-01-01T00:00:00Z",
+            "end": "2024-12-31T23:59:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "isd_observations",
+          "description": "Each row is one NOAA ISD geophysical surface observation reported for a station at a UTC timestamp; stations can have hourly, sub-hourly, and summary reports.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "station_id",
+              "type": "TEXT",
+              "role": "foreign_key",
+              "description": "Eleven-character NOAA station identifier formed from the six-character USAF identifier followed by the five-character WBAN identifier; it joins to `stations.station_id`.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{11}$",
+                "description": "All station identifiers in this fixed 2024 subset are eleven decimal digits: six USAF digits followed by five WBAN digits."
+              }
+            },
+            {
+              "name": "time",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "UTC date and time of the geophysical surface observation.",
+              "nullable": false
+            },
+            {
+              "name": "country_code",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NCEI legacy country code assigned to the selected station-year file; `JA` is NCEI's code for Japan rather than ISO `JP`.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AU",
+                    "description": "Australia."
+                  },
+                  {
+                    "value": "IN",
+                    "description": "India."
+                  },
+                  {
+                    "value": "JA",
+                    "description": "Japan, represented by NCEI's legacy `JA` country code."
+                  },
+                  {
+                    "value": "UK",
+                    "description": "United Kingdom."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "source_code",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NOAA data-source flag identifying the source or combination of sources used to create the observation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "4",
+                    "description": "USAF Surface Hourly observation."
+                  },
+                  {
+                    "value": "O",
+                    "description": "Summary observation created by NCEI from hourly observations that may not share the same source flag."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Latitude of the observation location in angular degrees, with Southern Hemisphere coordinates negative.",
+              "unit": "degrees",
+              "nullable": true,
+              "source_range": {
+                "minimum": -90,
+                "maximum": 90
+              }
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Longitude of the observation location in angular degrees, with coordinates west of Greenwich negative.",
+              "unit": "degrees",
+              "nullable": true,
+              "source_range": {
+                "minimum": -179.999,
+                "maximum": 180
+              }
+            },
+            {
+              "name": "elevation_m",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Elevation of the observation location relative to mean sea level; the physical value `-999.9` is the missing-elevation sentinel retained by the NOAA CSV conversion.",
+              "unit": "m",
+              "nullable": true,
+              "source_range": {
+                "minimum": -400,
+                "maximum": 8850
+              },
+              "value_semantics": "Valid elevations use the source-declared range; exclude `-999.9` when computing elevation statistics because it denotes missing metadata."
+            },
+            {
+              "name": "station_name",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NOAA station name carried on the individual observation record; metadata can vary between source observations for the same station identifier.",
+              "nullable": true
+            },
+            {
+              "name": "report_type",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NOAA geophysical report-type code describing the kind of surface observation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "FM-12",
+                    "description": "SYNOP surface observation from a fixed land station."
+                  },
+                  {
+                    "value": "FM-13",
+                    "description": "SHIP surface observation from a sea station."
+                  },
+                  {
+                    "value": "FM-15",
+                    "description": "METAR aviation routine weather report."
+                  },
+                  {
+                    "value": "FM-16",
+                    "description": "SPECI aviation selected special weather report."
+                  },
+                  {
+                    "value": "SOD  ",
+                    "description": "Summary-of-day report from a U.S. ASOS or AWOS station; the physical value retains two trailing spaces."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "call_sign",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Call-letter identifier assigned to the station; every row in this fixed subset contains NOAA's `99999` missing-value sentinel.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "99999",
+                    "description": "NOAA sentinel meaning that the station call-letter identifier is missing."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "quality_control",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Name/code of the NOAA quality-control process applied to the observation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "V020",
+                    "description": "Four-character process code in the V02 Automated Quality Control family; it is the only process value in the fixed source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "wind_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `WND` compound value: direction angle, direction quality code, wind type code, speed in tenths of m/s, and speed quality code; `999` direction and `9999` speed are missing sentinels.",
+              "nullable": true
+            },
+            {
+              "name": "ceiling_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `CIG` compound value: ceiling height above ground level in meters, height quality code, determination method, and CAVOK code; `99999` height is missing and `22000` means unlimited.",
+              "nullable": true
+            },
+            {
+              "name": "visibility_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `VIS` compound value: horizontal visibility distance in meters, distance quality code, variability code, and variability quality code; `999999` distance is missing.",
+              "nullable": true
+            },
+            {
+              "name": "temperature_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `TMP` compound value containing signed air temperature in tenths of degrees Celsius and its quality code; `+9999` is missing.",
+              "nullable": true
+            },
+            {
+              "name": "dew_point_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `DEW` compound value containing signed dew-point temperature in tenths of degrees Celsius and its quality code; `+9999` is missing.",
+              "nullable": true
+            },
+            {
+              "name": "sea_level_pressure_raw",
+              "type": "TEXT",
+              "role": "metadata",
+              "description": "Original NOAA `SLP` compound value containing sea-level pressure in tenths of hectopascals and its quality code; `99999` is missing.",
+              "nullable": true
+            },
+            {
+              "name": "air_temperature_c",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Air temperature parsed from the numeric component of `temperature_raw` and divided by the NOAA scaling factor of 10; the `+9999` sentinel becomes NULL.",
+              "nullable": true,
+              "unit": "°C",
+              "source_range": {
+                "minimum": -93.2,
+                "maximum": 61.8
+              }
+            },
+            {
+              "name": "dew_point_c",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Dew-point temperature parsed from the numeric component of `dew_point_raw` and divided by the NOAA scaling factor of 10; the `+9999` sentinel becomes NULL.",
+              "nullable": true,
+              "unit": "°C",
+              "source_range": {
+                "minimum": -98.2,
+                "maximum": 36.8
+              }
+            },
+            {
+              "name": "sea_level_pressure_hpa",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Air pressure relative to mean sea level parsed from `sea_level_pressure_raw` and divided by the NOAA scaling factor of 10; the `99999` sentinel becomes NULL.",
+              "nullable": true,
+              "unit": "hPa",
+              "source_range": {
+                "minimum": 860,
+                "maximum": 1090
+              }
+            },
+            {
+              "name": "wind_direction_degrees",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Wind direction parsed from the first component of `wind_raw`, measured clockwise from true north as the direction from which wind blows; the `999` missing or variable-direction code becomes NULL.",
+              "nullable": true,
+              "unit": "degrees",
+              "source_range": {
+                "minimum": 1,
+                "maximum": 360
+              }
+            },
+            {
+              "name": "wind_speed_m_per_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Horizontal wind speed parsed from the fourth component of `wind_raw` and divided by the NOAA scaling factor of 10; the `9999` sentinel becomes NULL.",
+              "nullable": true,
+              "unit": "m/s",
+              "source_range": {
+                "minimum": 0,
+                "maximum": 90
+              }
+            },
+            {
+              "name": "additional_fields",
+              "type": "JSONB",
+              "role": "metadata",
+              "description": "JSONB object containing every nonempty NOAA CSV field beyond the 16 stable source columns, keyed by its exact occurrence identifier; query a listed child with PostgreSQL syntax such as `additional_fields ->> 'AA1'`.",
+              "nullable": false,
+              "children": [
+                {
+                  "name": "AA1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA liquid-precipitation compound occurrence: period quantity, depth, condition code, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AA2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA liquid-precipitation compound occurrence: period quantity, depth, condition code, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AA3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third NOAA liquid-precipitation compound occurrence: period quantity, depth, condition code, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AJ1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA snow-depth compound group containing depth, condition code, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AL1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA snow-accumulation compound occurrence containing period, depth, condition code, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AT1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First ASOS/AWOS daily present-weather compound occurrence: source element, weather type, abbreviation, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AT2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second ASOS/AWOS daily present-weather compound occurrence: source element, weather type, abbreviation, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AT3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third ASOS/AWOS daily present-weather compound occurrence: source element, weather type, abbreviation, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AT4",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fourth ASOS/AWOS daily present-weather compound occurrence: source element, weather type, abbreviation, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AT5",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fifth ASOS/AWOS daily present-weather compound occurrence: source element, weather type, abbreviation, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "AW1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA automated present-weather report, retaining the atmospheric condition and quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "AW2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA automated present-weather report, retaining the atmospheric condition and quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "AW3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third NOAA automated present-weather report, retaining the atmospheric condition and quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "AY1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA manual past-weather compound occurrence containing atmospheric condition, quality, and period information.",
+                  "nullable": true
+                },
+                {
+                  "name": "AY2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA manual past-weather compound occurrence containing atmospheric condition, quality, and period information.",
+                  "nullable": true
+                },
+                {
+                  "name": "AZ1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA automated past-weather compound occurrence containing atmospheric condition, quality, and period information.",
+                  "nullable": true
+                },
+                {
+                  "name": "AZ2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA automated past-weather compound occurrence containing atmospheric condition, quality, and period information.",
+                  "nullable": true
+                },
+                {
+                  "name": "ED1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA runway visual-range compound report containing direction, runway designator, visibility, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "EQD",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA element-quality data section retaining flags for original elements that failed or received quality checks.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA4",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fourth discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA5",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fifth discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GA6",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Sixth discrete NOAA sky-cover-layer compound occurrence with coverage, quality, base height, and cloud-type information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GD1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA sky-cover-summation-state compound occurrence with summed coverage and height information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GD2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA sky-cover-summation-state compound occurrence with summed coverage and height information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GD3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third NOAA sky-cover-summation-state compound occurrence with summed coverage and height information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GD4",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fourth NOAA sky-cover-summation-state compound occurrence with summed coverage and height information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GE1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA sky-condition compound group with convective-cloud attribute, vertical datum, and related height information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GF1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA total sky-condition compound group with total/opaque coverage, ceiling, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GG1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA below-station cloud-layer compound occurrence with coverage, top height, type, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "GG2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA below-station cloud-layer compound occurrence with coverage, top height, type, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "IA1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA ground-surface-observation compound occurrence containing surface condition and quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "IA2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA ground-surface minimum-temperature compound group containing period quantity, minimum temperature, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "KA1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA extreme-air-temperature compound occurrence containing period, min/max code, temperature, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "KA2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA extreme-air-temperature compound occurrence containing period, min/max code, temperature, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "KA3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third NOAA extreme-air-temperature compound occurrence containing period, min/max code, temperature, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "KA4",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fourth NOAA extreme-air-temperature compound occurrence containing period, min/max code, temperature, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MA1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA atmospheric-pressure compound group containing altimeter setting and station pressure in tenths of hPa with quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "MD1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA atmospheric-pressure-change compound group containing tendency, three-hour change, twenty-four-hour change, and quality codes.",
+                  "nullable": true
+                },
+                {
+                  "name": "ME1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA geopotential-height isobaric-level compound group containing pressure-level code, height in geopotential meters, and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MW1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First manually reported NOAA present-weather code and its quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MW2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second manually reported NOAA present-weather code and its quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MW3",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Third manually reported NOAA present-weather code and its quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MW4",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fourth manually reported NOAA present-weather code and its quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "MW5",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Fifth manually reported NOAA present-weather code and its quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "OC1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA wind-gust compound observation containing gust speed and quality code.",
+                  "nullable": true
+                },
+                {
+                  "name": "OD1",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "First NOAA supplementary-wind compound occurrence containing type, period, speed/direction, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "OD2",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "Second NOAA supplementary-wind compound occurrence containing type, period, speed/direction, and quality information.",
+                  "nullable": true
+                },
+                {
+                  "name": "REM",
+                  "type": "TEXT",
+                  "role": "metadata",
+                  "description": "NOAA remarks data section retaining the source report's encoded and plain-language remarks.",
+                  "nullable": true
+                }
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "time"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "TimescaleDB partitions the hypertable into chunks on the `time` column."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "name": "isd_observations_time_idx",
+              "columns": [
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "isd_observations_station_time_idx",
+              "columns": [
+                "station_id",
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "isd_observations_country_time_idx",
+              "columns": [
+                "country_code",
+                "time"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "stations",
+          "description": "One row per station identifier, derived from that station's earliest imported observation and carrying its country, location, elevation, name, and call-sign metadata.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "station_id",
+              "type": "TEXT",
+              "role": "primary_key",
+              "description": "Eleven-character NOAA station identifier formed from the six-character USAF identifier followed by the five-character WBAN identifier.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{11}$",
+                "description": "All station identifiers in this fixed 2024 subset are eleven decimal digits: six USAF digits followed by five WBAN digits."
+              }
+            },
+            {
+              "name": "country_code",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NCEI legacy country code of the station's selected station-year file; `JA` is NCEI's code for Japan rather than ISO `JP`.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AU",
+                    "description": "Australia."
+                  },
+                  {
+                    "value": "IN",
+                    "description": "India."
+                  },
+                  {
+                    "value": "JA",
+                    "description": "Japan, represented by NCEI's legacy `JA` country code."
+                  },
+                  {
+                    "value": "UK",
+                    "description": "United Kingdom."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Latitude copied from the station's earliest imported observation, in angular degrees with Southern Hemisphere coordinates negative.",
+              "unit": "degrees",
+              "nullable": true,
+              "source_range": {
+                "minimum": -90,
+                "maximum": 90
+              }
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Longitude copied from the station's earliest imported observation, in angular degrees with coordinates west of Greenwich negative.",
+              "unit": "degrees",
+              "nullable": true,
+              "source_range": {
+                "minimum": -179.999,
+                "maximum": 180
+              }
+            },
+            {
+              "name": "elevation_m",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Mean-sea-level elevation copied from the station's earliest imported observation; physical value `-999.9` denotes missing elevation metadata.",
+              "unit": "m",
+              "nullable": true,
+              "source_range": {
+                "minimum": -400,
+                "maximum": 8850
+              },
+              "value_semantics": "Valid elevations use the source-declared range; exclude `-999.9` from elevation statistics because it is a retained missing-value sentinel."
+            },
+            {
+              "name": "station_name",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "NOAA station name copied from the station's earliest imported observation; source metadata can vary between observations for the same station identifier.",
+              "nullable": true
+            },
+            {
+              "name": "call_sign",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Station call-letter identifier copied from the earliest imported observation; every station in this fixed subset has NOAA's `99999` missing-value sentinel.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "99999",
+                    "description": "NOAA sentinel meaning that the station call-letter identifier is missing."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "station_id"
+              ]
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "name": "isd_observations_station",
+          "kind": "logical_join",
+          "from": {
+            "object": "isd_observations",
+            "fields": [
+              "station_id"
+            ]
+          },
+          "to": {
+            "object": "stations",
+            "fields": [
+              "station_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "Associates each NOAA ISD observation with the station dimension row derived from the earliest observation carrying the same station identifier; the loader verifies zero orphans although no physical foreign key is declared."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "NOAA NCEI Global Hourly Integrated Surface Database",
+      "uri": "https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database",
+      "version": "2024 station-year CSV files",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c TimeZone=UTC",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_isd",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

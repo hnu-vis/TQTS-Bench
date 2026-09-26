@@ -1,0 +1,1447 @@
+{
+  "package": {
+    "id": "timescale_verdify",
+    "domain": "IoT",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB Verdify greenhouse production replay",
+      "description": "Pinned production-derived greenhouse replay view from Verdify, retaining chronological climate, controller configuration, operating state, and equipment-state observations.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: TimescaleDB SQL using the PostgreSQL dialect, with TimescaleDB functions available. Guidance: The query language is PostgreSQL SQL running on TimescaleDB. The physical database is tsbench_timescale_verdify.",
+      "time": {
+        "current_time": "2026-07-10T02:16:52Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2025-08-05T09:26:00Z",
+            "end": "2026-07-10T02:16:51.308068Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "greenhouse_replay",
+          "description": "Each row is one chronological greenhouse replay snapshot combining a source climate observation with as-of controller setpoints, system state and nine equipment relay states.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "ts",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "UTC timestamp of the source climate row used as the chronological key for this production replay snapshot.",
+              "nullable": false
+            },
+            {
+              "name": "temp_avg",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "House-average indoor air temperature from the source climate row.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "vpd_avg",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "House-average indoor vapor-pressure deficit from the source climate row.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "rh_avg",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "House-average indoor relative humidity from the source climate row.",
+              "nullable": true,
+              "unit": "percent"
+            },
+            {
+              "name": "outdoor_rh_pct",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Outdoor relative humidity from the most recent source climate observation, with the export's documented fallback applied when absent.",
+              "nullable": true,
+              "unit": "percent"
+            },
+            {
+              "name": "enthalpy_delta",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Source-computed indoor/outdoor enthalpy difference used by the greenhouse controller; the export applies its documented fallback when absent.",
+              "nullable": true
+            },
+            {
+              "name": "outdoor_temp_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Outdoor air temperature from the source climate row.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "outdoor_dewpoint_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Outdoor dew point computed by the export from outdoor temperature and relative humidity.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "indoor_dew_point",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Indoor dew point copied from the source climate.dew_point value.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "solar_irradiance_w_m2",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Outdoor solar irradiance from the source Tempest observation, used by sunrise-ramp controller invariants.",
+              "nullable": true,
+              "unit": "W/m²"
+            },
+            {
+              "name": "outdoor_data_age_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Elapsed seconds since the last persisted change in outdoor temperature or relative humidity, as conservatively derived by the export.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_temp_high",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the upper indoor-temperature control threshold; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_temp_low",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the lower indoor-temperature control threshold; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_vpd_high",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the upper vapor-pressure-deficit control threshold; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_vpd_low",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the lower vapor-pressure-deficit control threshold; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_bias_cool",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the cooling control bias; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_vpd_hysteresis",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the vapor-pressure-deficit hysteresis; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_watch_dwell_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the VPD watch-state dwell duration; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_bias_heat",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the heating control bias; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_temp_hysteresis",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the temperature hysteresis; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_safety_max",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum safety temperature; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_safety_min",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum safety temperature; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_vpd_max_safe",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum safe vapor-pressure deficit; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_vpd_min_safe",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum safe vapor-pressure deficit; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_fog_escalation_kpa",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the VPD threshold for fog escalation; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_sw_fsm_controller_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the finite-state-machine climate controller feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The finite-state-machine climate controller feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The finite-state-machine climate controller feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_mist_backoff_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the mist backoff duration; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_mist_s2_delay_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the delay before enabling all mister channels; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_heat_hysteresis",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the heating hysteresis; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_sealed_max_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum duration for misting with the vent closed; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_relief_duration_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the mist thermal-relief duration; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_max_relief_cycles",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum number of thermal-relief cycles; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "cycles"
+            },
+            {
+              "name": "sp_fog_rh_ceiling",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the relative-humidity ceiling for fogging; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "percent"
+            },
+            {
+              "name": "sp_fog_min_temp",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum temperature for fogging; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_fog_window_start",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the start of the configured fogging time window; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_fog_window_end",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the end of the configured fogging time window; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_dehum_aggressive_kpa",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the VPD threshold for aggressive dehumidification; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_occupancy_inhibit",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the source numeric snapshot of the occupancy-inhibit switch; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_vent_latch_timeout_ms",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the post-relief ventilation latch timeout; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "ms"
+            },
+            {
+              "name": "sp_safety_max_seal_margin_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the margin below the maximum safety temperature allowed for sealed operation; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_econ_heat_margin_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the temperature margin used by economizer heating logic; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_sw_summer_vent_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the summer-ventilation feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The summer-ventilation feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The summer-ventilation feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_vent_prefer_temp_delta_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the outdoor/indoor temperature delta for preferring ventilation; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_vent_prefer_dp_delta_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the dew-point delta for preferring ventilation; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_outdoor_staleness_max_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum allowed age of outdoor observations; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_summer_vent_min_runtime_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum summer-ventilation runtime; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_sw_dwell_gate_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the controller dwell-gate feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The controller dwell-gate feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The controller dwell-gate feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_dwell_gate_ms",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum controller dwell-gate interval; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "ms"
+            },
+            {
+              "name": "sp_cool_stage2_over_high_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the temperature excess above the high threshold that requests cooling stage 2; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_cool_exit_hysteresis_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the cooling exit hysteresis; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_cold_vent_guard_delta_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the temperature delta used to guard against cold ventilation; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_cool_all_fans_at_high_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the switch that enables all fans at the high cooling threshold; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The switch that enables all fans at the high cooling threshold is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The switch that enables all fans at the high cooling threshold is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_direct_wet_stress_override_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the direct wet-stress override feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The direct wet-stress override feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The direct wet-stress override feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_direct_wet_stress_vpd_margin_kpa",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the VPD margin required by the direct wet-stress override; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_direct_wet_stress_min_dew_margin_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum dew-point margin required by the direct wet-stress override; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_direct_wet_stress_latest_hour",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the latest configured hour for the direct wet-stress override; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_fog_stress_window_extend_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the fog stress-window extension feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The fog stress-window extension feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The fog stress-window extension feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_fog_stress_window_latest_hour",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the latest configured hour for the extended fog stress window; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_fog_stress_min_dew_margin_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum dew-point margin required in the fog stress window; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "sp_sw_dawn_rehydrate_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the dawn rehydration feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The dawn rehydration feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The dawn rehydration feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_dawn_rehydrate_start_minute",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the dawn rehydration start minute; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "minutes"
+            },
+            {
+              "name": "sp_dawn_rehydrate_window_min",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the dawn rehydration window duration; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "minutes"
+            },
+            {
+              "name": "sp_dawn_rehydrate_on_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the on-time of each dawn rehydration pulse; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_dawn_rehydrate_gap_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the gap between dawn rehydration pulses; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_sw_midday_drench_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the midday drench feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The midday drench feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The midday drench feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_midday_drench_hour",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the configured hour for midday drench; exported from the mapped source configuration parameter.",
+              "nullable": true
+            },
+            {
+              "name": "sp_midday_drench_start_minute",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the start minute within the configured midday-drench hour; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "minutes"
+            },
+            {
+              "name": "sp_midday_drench_window_min",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the midday drench window duration; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "minutes"
+            },
+            {
+              "name": "sp_midday_drench_on_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the on-time of each midday drench pulse; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_midday_drench_gap_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the gap between midday drench pulses; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_sw_overnight_micropulse_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the overnight micropulse feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The overnight micropulse feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The overnight micropulse feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_sw_night_humidity_source_present",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the switch indicating that a night-humidity source is present; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The switch indicating that a night-humidity source is present is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The switch indicating that a night-humidity source is present is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "sp_micropulse_vpd_ceiling",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the VPD ceiling for overnight micropulses; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "kPa"
+            },
+            {
+              "name": "sp_micropulse_max_on_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the maximum on-time of an overnight micropulse; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_micropulse_min_gap_s",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum gap between overnight micropulses; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "s"
+            },
+            {
+              "name": "sp_micropulse_min_dew_margin_f",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "As-of controller setpoint snapshot for the minimum dew-point margin required for an overnight micropulse; exported from the mapped source configuration parameter.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "occupied",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether the as-of system-state value for occupancy equals the source literal `occupied`.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The as-of occupancy system state is not `occupied`."
+                  },
+                  {
+                    "value": true,
+                    "description": "The as-of occupancy system state is `occupied`."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "greenhouse_state",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "As-of composite greenhouse controller state from system_state; each code combines the active temperature and humidity-control stages.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "COOL_S1_HUMID_S1",
+                    "description": "Composite controller state combining cooling stage 1 with humidification stage 1."
+                  },
+                  {
+                    "value": "COOL_S1_HUMID_S2",
+                    "description": "Composite controller state combining cooling stage 1 with humidification stage 2."
+                  },
+                  {
+                    "value": "COOL_S1_HUMID_S3",
+                    "description": "Composite controller state combining cooling stage 1 with humidification stage 3."
+                  },
+                  {
+                    "value": "COOL_S1_HUM_IDLE",
+                    "description": "Composite controller state combining cooling stage 1 with humidity control idle."
+                  },
+                  {
+                    "value": "COOL_S1_VPD_WATCH",
+                    "description": "Composite controller state combining cooling stage 1 with VPD watch."
+                  },
+                  {
+                    "value": "COOL_S2_HUMID_S1",
+                    "description": "Composite controller state combining cooling stage 2 with humidification stage 1."
+                  },
+                  {
+                    "value": "COOL_S2_HUMID_S2",
+                    "description": "Composite controller state combining cooling stage 2 with humidification stage 2."
+                  },
+                  {
+                    "value": "COOL_S2_HUMID_S3",
+                    "description": "Composite controller state combining cooling stage 2 with humidification stage 3."
+                  },
+                  {
+                    "value": "COOL_S2_HUM_IDLE",
+                    "description": "Composite controller state combining cooling stage 2 with humidity control idle."
+                  },
+                  {
+                    "value": "COOL_S3_HUMID_S1",
+                    "description": "Composite controller state combining cooling stage 3 with humidification stage 1."
+                  },
+                  {
+                    "value": "COOL_S3_HUMID_S2",
+                    "description": "Composite controller state combining cooling stage 3 with humidification stage 2."
+                  },
+                  {
+                    "value": "COOL_S3_HUM_IDLE",
+                    "description": "Composite controller state combining cooling stage 3 with humidity control idle."
+                  },
+                  {
+                    "value": "DEHUM_VENT",
+                    "description": "Controller state using ventilation for dehumidification."
+                  },
+                  {
+                    "value": "HEAT_S1_DEHUM_HEAT",
+                    "description": "Composite controller state combining heating stage 1 with heat-assisted dehumidification."
+                  },
+                  {
+                    "value": "HEAT_S1_DEHUM_V1",
+                    "description": "Composite controller state combining heating stage 1 with dehumidification ventilation stage 1."
+                  },
+                  {
+                    "value": "HEAT_S1_DEHUM_V2",
+                    "description": "Composite controller state combining heating stage 1 with dehumidification ventilation stage 2."
+                  },
+                  {
+                    "value": "HEAT_S1_HUMID_S1",
+                    "description": "Composite controller state combining heating stage 1 with humidification stage 1."
+                  },
+                  {
+                    "value": "HEAT_S1_HUM_IDLE",
+                    "description": "Composite controller state combining heating stage 1 with humidity control idle."
+                  },
+                  {
+                    "value": "HEAT_S1_VPD_WATCH",
+                    "description": "Composite controller state combining heating stage 1 with VPD watch."
+                  },
+                  {
+                    "value": "HEAT_S2_DEHUM_HEAT",
+                    "description": "Composite controller state combining heating stage 2 with heat-assisted dehumidification."
+                  },
+                  {
+                    "value": "HEAT_S2_DEHUM_V1",
+                    "description": "Composite controller state combining heating stage 2 with dehumidification ventilation stage 1."
+                  },
+                  {
+                    "value": "HEAT_S2_DEHUM_V2",
+                    "description": "Composite controller state combining heating stage 2 with dehumidification ventilation stage 2."
+                  },
+                  {
+                    "value": "HEAT_S2_HUMID_S1",
+                    "description": "Composite controller state combining heating stage 2 with humidification stage 1."
+                  },
+                  {
+                    "value": "HEAT_S2_HUM_IDLE",
+                    "description": "Composite controller state combining heating stage 2 with humidity control idle."
+                  },
+                  {
+                    "value": "HEAT_S2_VPD_WATCH",
+                    "description": "Composite controller state combining heating stage 2 with VPD watch."
+                  },
+                  {
+                    "value": "IDLE",
+                    "description": "Controller state with both temperature and humidity control idle."
+                  },
+                  {
+                    "value": "SAFETY_COOL",
+                    "description": "Controller state performing safety cooling."
+                  },
+                  {
+                    "value": "SEALED_MIST_FOG",
+                    "description": "Sealed-misting controller state using fog."
+                  },
+                  {
+                    "value": "SEALED_MIST_S1",
+                    "description": "Sealed-misting controller state at stage 1."
+                  },
+                  {
+                    "value": "SEALED_MIST_S2",
+                    "description": "Sealed-misting controller state at stage 2."
+                  },
+                  {
+                    "value": "SEALED_MIST_WATCH",
+                    "description": "Sealed-misting controller watch state."
+                  },
+                  {
+                    "value": "TEMP_IDLE_DEHUM_HEAT",
+                    "description": "Composite controller state combining temperature control idle with heat-assisted dehumidification."
+                  },
+                  {
+                    "value": "TEMP_IDLE_DEHUM_V1",
+                    "description": "Composite controller state combining temperature control idle with dehumidification ventilation stage 1."
+                  },
+                  {
+                    "value": "TEMP_IDLE_DEHUM_V2",
+                    "description": "Composite controller state combining temperature control idle with dehumidification ventilation stage 2."
+                  },
+                  {
+                    "value": "TEMP_IDLE_HUMID_S1",
+                    "description": "Composite controller state combining temperature control idle with humidification stage 1."
+                  },
+                  {
+                    "value": "TEMP_IDLE_HUMID_S2",
+                    "description": "Composite controller state combining temperature control idle with humidification stage 2."
+                  },
+                  {
+                    "value": "TEMP_IDLE_HUM_IDLE",
+                    "description": "Composite controller state combining temperature control idle with humidity control idle."
+                  },
+                  {
+                    "value": "TEMP_IDLE_VPD_WATCH",
+                    "description": "Composite controller state combining temperature control idle with VPD watch."
+                  },
+                  {
+                    "value": "THERMAL_RELIEF",
+                    "description": "Controller state performing thermal relief."
+                  },
+                  {
+                    "value": "VENTILATE",
+                    "description": "Controller state actively ventilating the greenhouse."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mode_reason",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "As-of source controller diagnostic reason code explaining the selected operating mode.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "dehum_continue",
+                    "description": "Controller diagnostic reason for continuing dehumidification."
+                  },
+                  {
+                    "value": "dehum_vent_heat",
+                    "description": "Controller diagnostic reason for heating while venting for dehumidification."
+                  },
+                  {
+                    "value": "dry_override",
+                    "description": "Controller diagnostic reason for applying the dry-condition override."
+                  },
+                  {
+                    "value": "dwell_hold",
+                    "description": "Controller diagnostic reason for holding the current action for the dwell gate."
+                  },
+                  {
+                    "value": "fog_continue",
+                    "description": "Controller diagnostic reason for continuing fog operation."
+                  },
+                  {
+                    "value": "fog_enter",
+                    "description": "Controller diagnostic reason for entering fog operation."
+                  },
+                  {
+                    "value": "heat_stage1",
+                    "description": "Controller diagnostic reason for requesting heating stage 1."
+                  },
+                  {
+                    "value": "heat_stage2",
+                    "description": "Controller diagnostic reason for requesting heating stage 2."
+                  },
+                  {
+                    "value": "humidify_continue",
+                    "description": "Controller diagnostic reason for continuing humidification."
+                  },
+                  {
+                    "value": "humidify_enter",
+                    "description": "Controller diagnostic reason for entering humidification."
+                  },
+                  {
+                    "value": "humidify_resolved",
+                    "description": "Controller diagnostic reason for ending humidification after the condition resolved."
+                  },
+                  {
+                    "value": "idle",
+                    "description": "Controller diagnostic reason for selecting idle operation."
+                  },
+                  {
+                    "value": "idle_default",
+                    "description": "Controller diagnostic reason for selecting the default idle path."
+                  },
+                  {
+                    "value": "mist_backoff",
+                    "description": "Controller diagnostic reason for backing off mist operation."
+                  },
+                  {
+                    "value": "moisture_blocked",
+                    "description": "Controller diagnostic reason for blocking wet operation because of the moisture guard."
+                  },
+                  {
+                    "value": "relief_cycle_breaker",
+                    "description": "Controller diagnostic reason for stopping thermal-relief cycling at the cycle limit."
+                  },
+                  {
+                    "value": "seal_continue",
+                    "description": "Controller diagnostic reason for continuing sealed operation."
+                  },
+                  {
+                    "value": "seal_enter",
+                    "description": "Controller diagnostic reason for entering sealed operation."
+                  },
+                  {
+                    "value": "seal_exit",
+                    "description": "Controller diagnostic reason for leaving sealed operation."
+                  },
+                  {
+                    "value": "summer_vent",
+                    "description": "Controller diagnostic reason for selecting summer ventilation."
+                  },
+                  {
+                    "value": "summer_vent_preempt",
+                    "description": "Controller diagnostic reason for preempting the current action for summer ventilation."
+                  },
+                  {
+                    "value": "temp_high",
+                    "description": "Controller diagnostic reason for responding to temperature above the high threshold."
+                  },
+                  {
+                    "value": "temp_vent",
+                    "description": "Controller diagnostic reason for using ventilation for temperature control."
+                  },
+                  {
+                    "value": "thermal_relief",
+                    "description": "Controller diagnostic reason for performing thermal relief."
+                  },
+                  {
+                    "value": "thermal_relief_forced",
+                    "description": "Controller diagnostic reason for forcing thermal relief."
+                  },
+                  {
+                    "value": "v2_dehum_continue",
+                    "description": "Controller diagnostic reason for version-2 controller continuing dehumidification."
+                  },
+                  {
+                    "value": "v2_dwell_hold",
+                    "description": "Controller diagnostic reason for version-2 controller holding for the dwell gate."
+                  },
+                  {
+                    "value": "v2_heat_stage1",
+                    "description": "Controller diagnostic reason for version-2 controller requesting heating stage 1."
+                  },
+                  {
+                    "value": "v2_heat_stage2",
+                    "description": "Controller diagnostic reason for version-2 controller requesting heating stage 2."
+                  },
+                  {
+                    "value": "v2_humidify_continue",
+                    "description": "Controller diagnostic reason for version-2 controller continuing humidification."
+                  },
+                  {
+                    "value": "v2_humidify_enter",
+                    "description": "Controller diagnostic reason for version-2 controller entering humidification."
+                  },
+                  {
+                    "value": "v2_humidify_resolved",
+                    "description": "Controller diagnostic reason for version-2 controller ending humidification after resolution."
+                  },
+                  {
+                    "value": "v2_idle",
+                    "description": "Controller diagnostic reason for version-2 controller selecting idle operation."
+                  },
+                  {
+                    "value": "v2_mist_backoff",
+                    "description": "Controller diagnostic reason for version-2 controller backing off mist operation."
+                  },
+                  {
+                    "value": "v2_summer_vent",
+                    "description": "Controller diagnostic reason for version-2 controller selecting summer ventilation."
+                  },
+                  {
+                    "value": "v2_temp_high",
+                    "description": "Controller diagnostic reason for version-2 controller responding to temperature above the high threshold."
+                  },
+                  {
+                    "value": "v2_temp_low_idle_heat",
+                    "description": "Controller diagnostic reason for version-2 controller observing low temperature while leaving heat idle."
+                  },
+                  {
+                    "value": "v2_vpd_low",
+                    "description": "Controller diagnostic reason for version-2 controller responding to low VPD."
+                  },
+                  {
+                    "value": "vent_fog_assist",
+                    "description": "Controller diagnostic reason for using fog assistance while ventilating."
+                  },
+                  {
+                    "value": "vent_mist_assist",
+                    "description": "Controller diagnostic reason for using mist assistance while ventilating."
+                  },
+                  {
+                    "value": "vpd_low",
+                    "description": "Controller diagnostic reason for responding to low VPD."
+                  },
+                  {
+                    "value": "vpd_min_safe_rescue",
+                    "description": "Controller diagnostic reason for performing the minimum-safe-VPD rescue action."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "eq_fog",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the fog relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The fog relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The fog relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_vent",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the vent relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The vent relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The vent relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_fan1",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the fan 1 relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The fan 1 relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The fan 1 relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_fan2",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the fan 2 relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The fan 2 relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The fan 2 relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_heat1",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the heater 1 relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The heater 1 relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The heater 1 relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_heat2",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the heater 2 relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The heater 2 relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The heater 2 relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_mister_south",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the south mister relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The south mister relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The south mister relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_mister_west",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the west mister relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The west mister relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The west mister relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "eq_mister_center",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of state of the center mister relay, forward-filled from source equipment_state transitions.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The center mister relay is off."
+                  },
+                  {
+                    "value": true,
+                    "description": "The center mister relay is on."
+                  }
+                ]
+              },
+              "nullable": true
+            },
+            {
+              "name": "outdoor_observation_ts",
+              "type": "TIMESTAMPTZ",
+              "role": "dimension",
+              "description": "Timestamp of the latest persisted outdoor temperature or humidity change at or before this replay row.",
+              "nullable": true
+            },
+            {
+              "name": "outdoor_freshness_basis",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Provenance rule used to derive outdoor_observation_ts and outdoor_data_age_s.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "conservative_change_observation",
+                    "description": "Treats the timestamp of the latest persisted outdoor temperature or humidity change as the observation timestamp."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sp_dehum_vent_hold_enabled",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "As-of controller setpoint snapshot for the dehumidification ventilation-hold feature switch; exported from the mapped source configuration parameter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The dehumidification ventilation-hold feature switch is disabled."
+                  },
+                  {
+                    "value": true,
+                    "description": "The dehumidification ventilation-hold feature switch is enabled."
+                  }
+                ]
+              },
+              "nullable": true
+            }
+          ],
+          "time_index": {
+            "column": "ts"
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "name": "greenhouse_replay_ts_idx",
+              "columns": [
+                "ts"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "greenhouse_replay_state_ts_idx",
+              "columns": [
+                "greenhouse_state",
+                "ts"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "greenhouse_replay_mode_ts_idx",
+              "columns": [
+                "mode_reason",
+                "ts"
+              ]
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "ts"
+            ],
+            "description": "TimescaleDB partitions the greenhouse_replay hypertable into time chunks on ts."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Loader-selected source `verdify-production-replay.tsv.gz`",
+      "uri": null,
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c TimeZone=UTC",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_verdify",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

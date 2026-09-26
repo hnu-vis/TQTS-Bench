@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_bidmc",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_bidmc",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/bidmc-ppg-respiration-v2.zip",
+        "role": "build input",
+        "bytes": 95833348,
+        "sha256": "3c582f204124ecfc60960e80725d331597ba64038733c80b8a41d02a13fff232"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "TimescaleDB",
+    "version": "TimescaleDB 2.27.0 on PostgreSQL 18.4",
+    "database": "tsbench_timescale_bidmc",
+    "container": "timescaledb-local"
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/timescaledb/docker-compose.yml",
+      "container": "timescaledb-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "timescaledb-local",
+      "command": ["pg_isready", "-U", "postgres", "-d", "postgres"],
+      "retries": 12,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": ["python3", "scripts/import_final_timescaledb.py", "load", "--package", "timescale_bidmc"]
+    }
+  ]
+}

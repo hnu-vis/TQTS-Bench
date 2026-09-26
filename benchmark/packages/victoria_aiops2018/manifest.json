@@ -1,0 +1,123 @@
+{
+  "package": {
+    "id": "victoria_aiops2018",
+    "domain": "AIOps",
+    "schema_model": "metric_label",
+    "query_language": "MetricsQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "VictoriaMetrics AIOps Challenge 2018 KPI series",
+      "description": "Anonymized KPI time series from the preliminary and final datasets of the first AIOps Challenge in 2018.",
+      "engine": {
+        "name": "victoriametrics",
+        "version": "1.149.0"
+      },
+      "query_language": "MetricsQL: VictoriaMetrics' PromQL-compatible query language with VictoriaMetrics extensions. Query labeled series with metric{label=\"value\"} selectors, PromQL duration and range-vector syntax, and MetricsQL rollup functions.",
+      "time": {
+        "current_time": "2017-10-30T17:10:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2016-06-30T16:00:00Z",
+            "end": "2017-10-30T17:09:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "metrics": [
+        {
+          "name": "aiops_kpi_value",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Numeric observations for anonymized KPI series in the preliminary and final datasets of the 2018 AIOps Challenge; the source does not disclose the business meaning or unit of each KPI.",
+          "unit": null,
+          "labels": [
+            {
+              "name": "dataset",
+              "type": "STRING",
+              "role": "label",
+              "description": "Archive section from which the KPI sample was imported.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "preliminary",
+                    "description": "The sample came from the source archive's Preliminary_dataset section."
+                  },
+                  {
+                    "value": "finals",
+                    "description": "The sample came from the source archive's Finals_dataset section."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "split",
+              "type": "STRING",
+              "role": "label",
+              "description": "Source partition within the archive section; valid dataset/split pairs are preliminary/train, preliminary/test, finals/phase2_train, and finals/phase2_ground_truth.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "train",
+                    "description": "The preliminary training CSV; its source anomaly-label column was audited but is not stored in VictoriaMetrics."
+                  },
+                  {
+                    "value": "test",
+                    "description": "The preliminary test CSV, which has no source anomaly-label column."
+                  },
+                  {
+                    "value": "phase2_train",
+                    "description": "The final-stage phase-two training CSV; its source anomaly-label column was audited but is not stored in VictoriaMetrics."
+                  },
+                  {
+                    "value": "phase2_ground_truth",
+                    "description": "The final-stage phase-two ground-truth HDF partition; its source anomaly-label column was audited but is not stored in VictoriaMetrics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "kpi_id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Anonymized identifier of the KPI series; it preserves the exact source KPI ID and does not disclose the KPI's business meaning.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:[0-9a-f]{16}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$",
+                "description": "A preliminary KPI uses a 16-character lowercase hexadecimal identifier; a final-stage KPI uses a lowercase hyphenated UUID-shaped identifier."
+              }
+            }
+          ],
+          "value_semantics": "Each finite floating-point sample is the source value of one anonymized KPI and may increase or decrease over time; it is a gauge, not a cumulative counter. KPI scales and units are undisclosed and may differ by kpi_id, and the source anomaly label is not queryable."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "NetManAIOps_KAD 2018 KPI dataset",
+      "uri": "https://github.com/NetManAIOps/KPI-Anomaly-Detection",
+      "version": "d06bda15d511d930cbf4e6a6de14bd94d790f0f2",
+      "license": "MIT"
+    }
+  ],
+  "runner": {
+    "type": "prometheus_http",
+    "config": {
+      "base_url": "http://127.0.0.1:28429",
+      "endpoint": "/prometheus/api/v1/query",
+      "time": 1509383400,
+      "query_timeout": "170s"
+    }
+  }
+}

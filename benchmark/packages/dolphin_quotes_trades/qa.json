@@ -1,0 +1,2186 @@
+{
+  "database_id": "dolphin_quotes_trades",
+  "qa": [
+    {
+      "id": "dolphin_quotes_trades-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many quote records are stored in the dataset?",
+      "gold_query": "select count(*) as quote_count from loadTable(\"dfs://dolphin_quotes_trades\", `quotes)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the average price across all recorded trades?",
+      "gold_query": "select avg(Trade_Price) as avg_trade_price from loadTable(\"dfs://dolphin_quotes_trades\", `trades)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many trade records are stored in the dataset?",
+      "gold_query": "select count(*) as trade_count from loadTable(\"dfs://dolphin_quotes_trades\", `trades)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across AAPL and FB, which symbol supplied the latest known trade in each one-minute interval, and what was its price, carrying the previous trade forward when an interval had no trades?",
+      "gold_query": "select last(Symbol) as Symbol, last(Trade_Price) as Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) group by interval(Time, 1m, \"prev\")",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Between 10:00 and 10:30, for each symbol, what fraction of traded notional did the volume-weighted absolute gap between trade prices and the prevailing bid-ask midpoint represent?",
+      "gold_query": "select sum(abs(Trade_Price - (Bid_Price+Offer_Price)/2.0)*Trade_Volume)/sum(Trade_Price*Trade_Volume) as cost_ratio from aj(loadTable(\"dfs://dolphin_quotes_trades\", `trades), loadTable(\"dfs://dolphin_quotes_trades\", `quotes), `Symbol`Time) where Time between 10:00:00.000000000 : 10:30:00.000000000 group by Symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "Symbol"
+            ],
+            "value_columns": {
+              "cost_ratio": "{field}"
+            },
+            "fields": {
+              "AAPL": "aapl_cost_ratio",
+              "FB": "fb_cost_ratio"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 10:00 and 10:05, which AAPL trades had a larger reported volume than the average AAPL trade during that period?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_quotes_trades\", `trades) as t where Symbol=`AAPL and Time between 10:00:00.000000000 : 10:05:00.000000000 and Trade_Volume > (select avg(Trade_Volume) from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 10:00:00.000000000 : 10:05:00.000000000)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Using only AAPL trades from 10:00 through 10:01, what was the combined traded notional, meaning price times reported volume, of up to the three largest trades by reported volume in the trailing one-minute window ending at each trade? Favor more recent trades when volumes tie and follow the trades chronologically.",
+      "gold_query": "select Time as event_time, tmwsumTopN(Time, Trade_Price, Trade_Volume, Trade_Volume, 1m, 3, false, \"latest\") as top3_price_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 10:00:00.000000000 : 10:01:00.000000000 order by Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "List the AAPL trades recorded between 10:00 and 10:05 from the lowest trade price to the highest, ordering equal-priced trades chronologically.",
+      "gold_query": "select Time as event_time, Trade_Volume as trade_volume, Trade_Price as trade_price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 10:00:00.000000000 : 10:05:00.000000000 order by Trade_Price, Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "trade_price",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "event_time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "Using only the AAPL trades recorded between 10:00 and 10:05, how did the price return relative to the trade five observations earlier, the population standard deviation of successive one-trade returns over the latest ten trades, and reported volume's proportional deviation from its ten-trade moving average evolve over successive trades?",
+      "gold_query": "select  Time, Trade_Price \\ move(Trade_Price, 5) - 1 as ret5, mstdp(Trade_Price \\ prev(Trade_Price) - 1, 10) as vol10, Trade_Volume \\ mavg(Trade_Volume, 10) - 1 as volChg from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 10:00:00.000000000 : 10:05:00.000000000 context by Symbol csort Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "At each trade between 10:00 and 10:00:30, for each symbol, what was the average adjacent trade-price ratio among up to the ten highest-volume trades in the latest 100 observations from that interval through the current trade, favoring more recent trades when volumes tied?",
+      "gold_query": "select Symbol as symbol_key, Time as event_time, mavgTopN(ratios(Trade_Price), Trade_Volume, 100, 10, false, \"latest\") as avg_top10_price_ratio from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 10:00:00.000000000 : 10:00:30.000000000 context by Symbol csort Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Between 10:00 and 10:00:30, which trades belonged to symbols that displayed a reported offer size of at least 100 in a quote during the same period?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 10:00:00.000000000 : 10:00:30.000000000 and Symbol in (select Symbol from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time between 10:00:00.000000000 : 10:00:30.000000000 and Offer_Size >= 100 group by Symbol)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which quote updates between 10:00:00 and 10:00:01 had no trade for the same symbol at exactly the same time?",
+      "gold_query": "select Time, Symbol, Bid_Price, Bid_Size, Offer_Price, Offer_Size from lj((select * from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time between 10:00:00.000000000 : 10:00:01.000000000) as q, (select Symbol, Time, Trade_Volume as matched_trade_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 10:00:00.000000000 : 10:00:01.000000000) as t, `Symbol`Time) where isNull(matched_trade_volume)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which trades between 10:00:00 and 10:00:01 had no quote for the same symbol at exactly the same time?",
+      "gold_query": "select Time, Symbol, Trade_Volume, Trade_Price from lj((select * from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 10:00:00.000000000 : 10:00:01.000000000) as t, (select Symbol, Time, Bid_Price as matched_bid_price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time between 10:00:00.000000000 : 10:00:01.000000000) as q, `Symbol`Time) where isNull(matched_bid_price)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 10:00 and 10:00:30, which trades belonged to symbols that never showed a bid-ask spread of at least one price unit during that period?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 10:00:00.000000000 : 10:00:30.000000000 and Symbol notIn (select Symbol from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time between 10:00:00.000000000 : 10:00:30.000000000 and Offer_Price-Bid_Price >= 1 group by Symbol)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 10:00 and 11:00, how did the latest AAPL and FB trade prices line up in each 10-minute interval?",
+      "gold_query": "SELECT A.window_start, A.latest_price AS aapl_price, F.latest_price AS fb_price FROM (SELECT bar(Time,10m) AS window_start, last(Trade_Price) AS latest_price FROM loadTable(\"dfs://dolphin_quotes_trades\", `trades) WHERE Symbol=`AAPL AND Time>=10:00:00.000000000 AND Time<11:00:00.000000000 GROUP BY window_start=bar(Time,10m)) A INNER JOIN (SELECT bar(Time,10m) AS window_start, last(Trade_Price) AS latest_price FROM loadTable(\"dfs://dolphin_quotes_trades\", `trades) WHERE Symbol=`FB AND Time>=10:00:00.000000000 AND Time<11:00:00.000000000 GROUP BY window_start=bar(Time,10m)) F ON A.window_start=F.window_start ORDER BY A.window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "Symbol"
+            ],
+            "fields": {
+              "AAPL": "aapl_price",
+              "FB": "fb_price"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "window_start"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "latest_price": "{field}"
+            }
+          }
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 10:00 and 10:05, at what times did AAPL's trade price rise from the preceding trade?",
+      "gold_query": "select  Time from (select Symbol, Time, Trade_Price, prev(Trade_Price) as prior_price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol==\"AAPL\" and Time>=10:00:00.000000000 and Time<10:05:00.000000000 context by Symbol csort Time) where isNull(prior_price)=false and Trade_Price>prior_price order by Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For AAPL, how did the last trade price change from the 9:30–10:00 period to the 15:30–16:00 period?",
+      "gold_query": "select late_price-early_price as price_change from (select last(Trade_Price) as early_price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol==\"AAPL\" and Time>=09:30:00.000000000 and Time<10:00:00.000000000) e cross join (select last(Trade_Price) as late_price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol==\"AAPL\" and Time>=15:30:00.000000000 and Time<16:00:00.000000000) l",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "Which columns in the quote and trade catalogs store the event times and the bid, offer, and execution prices, and what are their data types?",
+      "gold_query": "select table_name,name,typeString from ((select `quotes as table_name,name,typeString from schema(loadTable(\"dfs://dolphin_quotes_trades\", `quotes)).colDefs where name in [`Time,`Bid_Price,`Offer_Price]) union all (select `trades as table_name,name,typeString from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Time,`Trade_Price])) order by table_name,name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the two-stock quote feed, which three 15-minute periods had the highest bid on their final quote update?",
+      "gold_query": "select top 3 window_start from (select last(Bid_Price) as last_bid from (select Time,Bid_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) order by Time) group by window_start=bar(Time,15m)) order by last_bid desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each ticker, when did its two lowest ten-minute representative bid-price marks occur?",
+      "gold_query": "select top 2 Symbol, bucket from (select Symbol, bucket, last(Bid_Price) as sampled_bid from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) group by Symbol, bucket=bar(Time, 600000000000)) context by Symbol order by sampled_bid",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across both stocks, when did the largest increase in price from one trade to the next first occur?",
+      "gold_query": "select top 1 Time from (select Symbol,Time,Trade_Price-prev(Trade_Price) as price_change from loadTable(\"dfs://dolphin_quotes_trades\", `trades) context by Symbol csort Time) order by price_change desc,Time,Symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For which stock and at what time did the longest wait between consecutive trades end?",
+      "gold_query": "select top 1 Symbol,Time from (select Symbol,Time,long(Time)-long(prev(Time)) as wait_ns from loadTable(\"dfs://dolphin_quotes_trades\", `trades) context by Symbol csort Time) where not isNull(wait_ns) order by wait_ns desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For AAPL from noon to 1 p.m., which ten-minute periods averaged more than 150 units per trade?",
+      "gold_query": "select  window_start from (select sum(Trade_Volume)*1.0/count(*) as average_trade_size from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 12:00:00.000000000 : 13:00:00.000000000 group by window_start=bar(Time,10m)) where average_trade_size>150 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For FB, when did trade volume jump by more than 10,000 from the previous trade, and what percentage increase did each jump represent?",
+      "gold_query": "select  Time, 100.0*volume_change/prior_volume as percent_increase from (select Time,Trade_Volume-prev(Trade_Volume) as volume_change,prev(Trade_Volume) as prior_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB order by Time) where volume_change>10000 and prior_volume>0 order by Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For AAPL from 11:00 to noon, when did reported trade size change by more than 500% from the preceding trade?",
+      "gold_query": "SELECT  Time FROM (SELECT Time, Trade_Volume, prev(Trade_Volume) AS previous_volume FROM loadTable(\"dfs://dolphin_quotes_trades\", `trades) WHERE Symbol=`AAPL AND Time>=11:00:00.000000000 AND Time<12:00:00.000000000 ORDER BY Time) WHERE previous_volume>0 AND abs(100*(Trade_Volume-previous_volume)*1.0/previous_volume)>500 ORDER BY Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the gap between AAPL and FB executed monetary value change from the first half-hour after 9:30 to the final half-hour before 4 p.m.?",
+      "gold_query": "select (late_aapl-late_fb)-(early_aapl-early_fb) as value_gap_change from cj((select sum(iif(Symbol==`AAPL,Trade_Price*Trade_Volume,0)) as early_aapl,sum(iif(Symbol==`FB,Trade_Price*Trade_Volume,0)) as early_fb from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time>=09:30:00.000000000 and Time<10:00:00.000000000),(select sum(iif(Symbol==`AAPL,Trade_Price*Trade_Volume,0)) as late_aapl,sum(iif(Symbol==`FB,Trade_Price*Trade_Volume,0)) as late_fb from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time>=15:30:00.000000000 and Time<16:00:00.000000000))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For FB between 9:30 a.m. and 4 p.m., what was the third-largest downward change in closing offer from one 20-minute period to the next?",
+      "gold_query": "select top 1 offer_change from (select top 3 window_start,offer_change from (select window_start,closing_offer-prev(closing_offer) as offer_change from (select last(Offer_Price) as closing_offer from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time between 09:30:00.000000000 : 16:00:00.999999999 group by window_start=bar(Time,20m) order by window_start)) where offer_change<0 order by offer_change,window_start) order by offer_change desc,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For AAPL between 10 a.m. and noon, which ten-minute periods marked at least the second consecutive decline in the final quoted bid compared with the preceding period?",
+      "gold_query": "select window_start from (select window_start,bid_change,prev(bid_change) as prior_change from (select window_start,closing_bid-prev(closing_bid) as bid_change from (select last(Bid_Price) as closing_bid from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL and Time between 10:00:00.000000000 : 12:00:00.000000000 group by window_start=bar(Time,10m) order by window_start))) where isNull(bid_change)=false and isNull(prior_change)=false and bid_change<0 and prior_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the second-largest absolute acceleration in total executed monetary value across consecutive half-hour periods?",
+      "gold_query": "select top 1 value_acceleration from (select top 2 window_start,value_change-prev(value_change) as value_acceleration from (select window_start,executed_value-prev(executed_value) as value_change from (select sum(Trade_Price*Trade_Volume) as executed_value from loadTable(\"dfs://dolphin_quotes_trades\", `trades) group by window_start=bar(Time,30m) order by window_start)) order by abs(value_acceleration) desc,window_start) order by abs(value_acceleration),window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-030",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each stock, how did its 20-minute average execution price, weighted by trade volume, change from one period to the next?",
+      "gold_query": "select Symbol,window_start,vwap-prev(vwap) as vwap_change from (select Symbol,sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) group by Symbol,window_start=bar(Time,20m) order by Symbol,window_start) context by Symbol csort window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "Symbol"
+            ],
+            "fields": {
+              "AAPL": "aapl_vwap_change",
+              "FB": "fb_vwap_change"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "window_start"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "vwap_change": "{field}"
+            }
+          }
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did AAPL's and FB's shares of all quote updates shift from one half-hour period to the next?",
+      "gold_query": "select window_start,aapl_share-prev(aapl_share) as aapl_share_change,fb_share-prev(fb_share) as fb_share_change from (select window_start,aapl_quotes*1.0/(aapl_quotes+fb_quotes) as aapl_share,fb_quotes*1.0/(aapl_quotes+fb_quotes) as fb_share from (select sum(iif(Symbol==`AAPL,1,0)) as aapl_quotes,sum(iif(Symbol==`FB,1,0)) as fb_quotes from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) group by window_start=bar(Time,30m)) order by window_start) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "Symbol"
+            ],
+            "value_columns": {
+              "share_change": "{field}"
+            },
+            "fields": {
+              "AAPL": "aapl_share_change",
+              "FB": "fb_share_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each stock, how did the 15-minute average difference between execution price and the midpoint of the prevailing bid and offer change from the preceding period?",
+      "gold_query": "select Symbol,window_start,average_deviation-prev(average_deviation) as deviation_change from (select Symbol,avg(Trade_Price-(Bid_Price+Offer_Price)/2.0) as average_deviation from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) order by Symbol,Time),`Symbol`Time) group by Symbol,window_start=bar(Time,15m) order by Symbol,window_start) context by Symbol csort window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "Symbol"
+            ],
+            "value_columns": {
+              "deviation_change": "{field}"
+            },
+            "fields": {
+              "AAPL": "aapl_deviation_change",
+              "FB": "fb_deviation_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three half-hour periods had the greatest total executed monetary value?",
+      "gold_query": "select top 3 window_start from (select sum(Trade_Price*Trade_Volume) as executed_value from loadTable(\"dfs://dolphin_quotes_trades\", `trades) group by window_start=bar(Time,30m)) order by executed_value desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which 15-minute period had the second-smallest root-mean-square difference between offer and bid prices?",
+      "gold_query": "select top 1 window_start from (select top 2 window_start,sqrt(avg((Offer_Price-Bid_Price)*(Offer_Price-Bid_Price))) as rms_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) group by window_start=bar(Time,15m) order by rms_spread,window_start) order by rms_spread desc,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do AAPL and FB rank by their average five-minute executed volume per quote update?",
+      "gold_query": "select Symbol,avg(trade_volume*1.0/quote_count) as volume_per_quote from ej((select Symbol,sum(Trade_Volume) as trade_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) group by Symbol,window_start=bar(Time,5m)),(select Symbol,count(*) as quote_count from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) group by Symbol,window_start=bar(Time,5m)),`Symbol`window_start) group by Symbol order by volume_per_quote desc,Symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "volume_per_quote",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For AAPL from 1 to 2 p.m., which five-minute periods saw its average execution price, weighted by volume, rise by more than 0.02 percent from the previous period?",
+      "gold_query": "select  window_start from (select window_start,100.0*(vwap-prev(vwap))/prev(vwap) as vwap_change_pct from (select sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 13:00:00.000000000 : 14:00:00.000000000 group by window_start=bar(Time,5m) order by window_start)) where vwap_change_pct>0.02 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 9:30 and 11 a.m., how did AAPL's and FB's shares of combined executed volume change every 15 minutes?",
+      "gold_query": "select window_start,aapl_share-prev(aapl_share) as aapl_share_change,fb_share-prev(fb_share) as fb_share_change from (select window_start,aapl_volume*1.0/(aapl_volume+fb_volume) as aapl_share,fb_volume*1.0/(aapl_volume+fb_volume) as fb_share from (select sum(iif(Symbol==`AAPL,Trade_Volume,0)) as aapl_volume,sum(iif(Symbol==`FB,Trade_Volume,0)) as fb_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 09:30:00.000000000 : 11:00:00.000000000 group by window_start=bar(Time,15m)) order by window_start) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "Symbol"
+            ],
+            "value_columns": {
+              "share_change": "{field}"
+            },
+            "fields": {
+              "AAPL": "aapl_share_change",
+              "FB": "fb_share_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For FB from 2 to 3 p.m., how did the average offer-minus-bid difference and the average absolute distance from execution price to the bid-offer midpoint move together every ten minutes?",
+      "gold_query": "select window_start,quoted_spread-prev(quoted_spread) as spread_change,execution_distance-prev(execution_distance) as distance_change from (select avg(Offer_Price-Bid_Price) as quoted_spread,avg(abs(Trade_Price-(Bid_Price+Offer_Price)/2.0)) as execution_distance from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 14:00:00.000000000 : 15:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time<=15:00:00.000000000 order by Symbol,Time),`Symbol`Time) group by window_start=bar(Time,10m) order by window_start) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "change": "{field}"
+            },
+            "fields": {
+              "spread_change": "spread_change",
+              "distance_change": "distance_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 9:30 and 10:30 a.m., what was the largest absolute gap between AAPL's and FB's ten-minute average execution prices after weighting them by volume?",
+      "gold_query": "select top 1 abs(aapl_vwap-fb_vwap) as largest_vwap_gap from ej((select sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as aapl_vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 09:30:00.000000000 : 10:30:00.000000000 group by window_start=bar(Time,10m)),(select sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as fb_vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 09:30:00.000000000 : 10:30:00.000000000 group by window_start=bar(Time,10m)),`window_start) order by largest_vwap_gap desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For AAPL, when did the second-largest distinct increase in monetary value from one trade to the next first occur?",
+      "gold_query": "select top 1 first_time from (select top 2 min(Time) as first_time,value_change from (select Time,trade_value-prev(trade_value) as value_change from (select Time,Trade_Price*Trade_Volume as trade_value from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL order by Time)) where value_change>0 group by value_change order by value_change desc,first_time) order by value_change,first_time desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For FB, when did its execution price first reach the deepest percentage drawdown from the running high?",
+      "gold_query": "select top 1 Time from (select Time,Trade_Price,cummax(Trade_Price) as running_high from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB order by Time) order by (100.0*(Trade_Price-running_high)/running_high),Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 10 a.m. and noon, which first three 15-minute periods ended with AAPL's bid above 117.30 and FB's bid above 132.00?",
+      "gold_query": "select top 3 window_start from ej((select last(Bid_Price) as aapl_bid from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL and Time between 10:00:00.000000000 : 12:00:00.000000000 group by window_start=bar(Time,15m)),(select last(Bid_Price) as fb_bid from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time between 10:00:00.000000000 : 12:00:00.000000000 group by window_start=bar(Time,15m)),`window_start) where aapl_bid>117.30 and fb_bid>132.00 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After 1 p.m., which last two half-hour periods ended with AAPL's offer below 117.70 and FB's below 133.30?",
+      "gold_query": "select window_start from (select top 2 window_start from ej((select last(Offer_Price) as aapl_offer from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL and Time>=13:00:00.000000000 group by window_start=bar(Time,30m)),(select last(Offer_Price) as fb_offer from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time>=13:00:00.000000000 group by window_start=bar(Time,30m)),`window_start) where aapl_offer<117.70 and fb_offer<133.30 order by window_start desc) order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For FB from 9:30 to 11 a.m., which five-minute period had the third-largest percentage drop in trade count from the preceding period?",
+      "gold_query": "select top 1 window_start from (select top 3 window_start,100.0*(trade_count-prev(trade_count))/prev(trade_count) as count_change_pct from (select count(*) as trade_count from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 09:30:00.000000000 : 11:00:00.000000000 group by window_start=bar(Time,5m) order by window_start) order by count_change_pct,window_start) order by count_change_pct desc,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 9:30 a.m. and noon, which stock posted the larger of their maximum 15-minute trade-volume rebounds immediately after a decline?",
+      "gold_query": "select Symbol from (select top 1 Symbol,max(volume_change) as largest_rebound from (select Symbol,window_start,volume_change,prev(volume_change) as prior_change from (select Symbol,window_start,trade_volume-prev(trade_volume) as volume_change from (select Symbol,sum(Trade_Volume) as trade_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 09:30:00.000000000 : 12:00:00.000000000 group by Symbol,window_start=bar(Time,15m) order by Symbol,window_start) context by Symbol csort window_start) context by Symbol csort window_start) where volume_change>0 and prior_change<0 group by Symbol order by largest_rebound desc,Symbol) order by largest_rebound desc,Symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 10 a.m. and noon, which ten-minute periods had an average quoted offer-minus-bid spread that fell from the preceding period for AAPL and rose for FB, or vice versa?",
+      "gold_query": "select window_start from (select window_start,aapl_spread-prev(aapl_spread) as aapl_spread_change,fb_spread-prev(fb_spread) as fb_spread_change from ej((select avg(Offer_Price-Bid_Price) as aapl_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL and Time between 10:00:00.000000000 : 12:00:00.000000000 group by window_start=bar(Time,10m)),(select avg(Offer_Price-Bid_Price) as fb_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time between 10:00:00.000000000 : 12:00:00.000000000 group by window_start=bar(Time,10m)),`window_start) order by window_start) where isNull(aapl_spread_change)=false and isNull(fb_spread_change)=false and aapl_spread_change*fb_spread_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the trade catalog includes trade times, stock identifiers, and reported volumes, which ten-minute periods from 11 a.m. to 1 p.m. had a higher average AAPL trade volume but fewer AAPL trades than the preceding period?",
+      "gold_query": "select window_start from cj((select window_start,average_size-prev(average_size) as average_size_change,trade_count-prev(trade_count) as count_change from (select avg(Trade_Volume) as average_size,count(*) as trade_count from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 11:00:00.000000000 : 13:00:00.000000000 group by window_start=bar(Time,10m) order by window_start)),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Time,`Symbol,`Trade_Volume])) where required_fields=3 and average_size_change>0 and count_change<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between 10:00 and 12:00, which three five-minute windows had the largest difference between AAPL's and FB's average quoted spreads?",
+      "gold_query": "select bucket from (select top 3 bucket, max(average_spread)-min(average_spread) as spread_gap from (select Symbol, bucket, avg(Offer_Price-Bid_Price) as average_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time>=10:00:00.000000000 and Time<12:00:00.000000000 group by Symbol, bucket=bar(Time, 300000000000)) group by bucket order by spread_gap desc) order by spread_gap desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the trade and quote catalogs contain stock identifiers, event times, and trade and quote prices needed to match each trade to its prevailing quote, how do AAPL and FB rank from highest to lowest by the equally weighted mean of their 15-minute average absolute gaps between trade prices and prevailing bid-offer midpoints during the first hour after 9:30?",
+      "gold_query": "select Symbol,mean_period_distance from cj((select Symbol,avg(average_distance) as mean_period_distance from (select Symbol,avg(abs(Trade_Price-(Bid_Price+Offer_Price)/2.0)) as average_distance from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 09:30:00.000000000 : 10:30:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time<=10:30:00.000000000 order by Symbol,Time),`Symbol`Time) group by Symbol,window_start=bar(Time,15m)) group by Symbol order by mean_period_distance desc,Symbol),(select count(*) as required_fields from ((select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Symbol,`Time,`Trade_Price]) union all (select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `quotes)).colDefs where name in [`Symbol,`Time,`Bid_Price,`Offer_Price])))) where required_fields=7 order by mean_period_distance desc,Symbol",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_period_distance",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the catalogs contain the stock identifiers, event times, and trade and quote prices needed to match each trade to its prevailing quote, which ten-minute periods from 1 to 2 p.m. had a positive average difference between trade price and prevailing bid-offer midpoint for AAPL and a negative one for FB, measuring each difference as trade price minus midpoint?",
+      "gold_query": "select  window_start from cj((select window_start,max(iif(Symbol==`AAPL,average_deviation,NULL)) as aapl_deviation,max(iif(Symbol==`FB,average_deviation,NULL)) as fb_deviation from (select Symbol,avg(Trade_Price-(Bid_Price+Offer_Price)/2.0) as average_deviation from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 13:00:00.000000000 : 14:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time<=14:00:00.000000000 order by Symbol,Time),`Symbol`Time) group by Symbol,window_start=bar(Time,10m)) group by window_start),(select count(*) as required_fields from ((select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Symbol,`Time,`Trade_Price]) union all (select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `quotes)).colDefs where name in [`Symbol,`Time,`Bid_Price,`Offer_Price])))) where required_fields=7 and aapl_deviation>0 and fb_deviation<0 order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "window_start"
+            ],
+            "field_columns": [
+              "Symbol"
+            ],
+            "value_columns": {
+              "average_deviation": "{field}"
+            },
+            "fields": {
+              "AAPL": "aapl_deviation",
+              "FB": "fb_deviation"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the quote catalog includes stock identifiers, quote times, and bid and offer sizes, which 15-minute periods between 10 a.m. and noon had a larger bid-depth share for AAPL than for FB, defining each stock's share as the period's average bid size divided by the sum of its average bid and offer sizes?",
+      "gold_query": "select window_start from cj((select window_start,max(iif(Symbol==`AAPL,bid_share,NULL)) as aapl_share,max(iif(Symbol==`FB,bid_share,NULL)) as fb_share from (select Symbol,avg(Bid_Size)*1.0/(avg(Bid_Size)+avg(Offer_Size)) as bid_share from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time between 10:00:00.000000000 : 12:00:00.000000000 group by Symbol,window_start=bar(Time,15m)) group by window_start),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_quotes_trades\", `quotes)).colDefs where name in [`Time,`Symbol,`Bid_Size,`Offer_Size])) where required_fields=4 and aapl_share>fb_share order by window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For AAPL between 10 and 11 a.m., when did the third-largest increase in execution-price deviation from the midpoint of the prevailing bid and offer occur?",
+      "gold_query": "select top 1 Time from (select top 3 Time,deviation-prev(deviation) as deviation_change from (select Time,Trade_Price-(Bid_Price+Offer_Price)/2.0 as deviation from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 10:00:00.000000000 : 11:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL and Time<=11:00:00.000000000 order by Symbol,Time),`Symbol`Time) order by Time) order by deviation_change desc,Time) order by deviation_change,Time desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For FB from 1 to 2 p.m., what was the longest run of consecutive trades at or above the prevailing offer, and when did it begin and end?",
+      "gold_query": "select run_start, run_end, run_length from (select top 1 min(Time) as run_start,max(Time) as run_end,count(*) as run_length from (select Time,at_or_above_offer,cumsum(iif(at_or_above_offer,0,1)) as run_group from (select Time,Trade_Price>=Offer_Price as at_or_above_offer from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 13:00:00.000000000 : 14:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time<=14:00:00.000000000 order by Symbol,Time),`Symbol`Time) order by Time) order by Time) where at_or_above_offer=1 group by run_group order by run_length desc,run_start) order by run_length desc,run_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between 2 and 3 p.m., which stock and trade time had the second-largest absolute change in prevailing bid-versus-offer size imbalance?",
+      "gold_query": "select top 1 Symbol, Time from (select top 2 Symbol,Time,imbalance_change from (select Symbol,Time,imbalance-prev(imbalance) as imbalance_change from (select Symbol,Time,(Bid_Size-Offer_Size)*1.0/(Bid_Size+Offer_Size) as imbalance from aj((select Symbol,Time from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 14:00:00.000000000 : 15:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Size,Offer_Size from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time<=15:00:00.000000000 order by Symbol,Time),`Symbol`Time) order by Symbol,Time) context by Symbol csort Time) order by abs(imbalance_change) desc,Symbol,Time) order by abs(imbalance_change),Symbol,Time desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the trade catalog includes trade times, stock identifiers, prices, and reported volumes, when did FB's second-largest distinct drop in individual trade notional first occur, comparing consecutive FB trades recorded from 3 p.m. onward and defining each trade's notional as price times reported volume?",
+      "gold_query": "select first_time from cj((select top 1 first_time,value_change from (select top 2 min(Time) as first_time,value_change from (select Time,trade_value-prev(trade_value) as value_change from (select Time,Trade_Price*Trade_Volume as trade_value from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time>=15:00:00.000000000 order by Time)) where isNull(value_change)=false and value_change<0 group by value_change order by value_change,first_time) order by value_change desc,first_time desc),(select count(*) as required_fields from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Time,`Symbol,`Trade_Price,`Trade_Volume])) where required_fields=4",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For AAPL in the first hour after 9:30, when did the third-largest absolute simple return from the preceding trade occur, expressed in basis points?",
+      "gold_query": "select top 1 Time from (select top 3 Time,10000.0*(Trade_Price/prev(Trade_Price)-1) as return_bps from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 09:30:00.000000000 : 10:30:00.000000000 order by abs(return_bps) desc,Time) order by abs(return_bps),Time desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "If the catalogs include the stock identifiers, event times, and trade and quote prices needed to match trades to prevailing quotes, which four FB trades from noon to 1 p.m. had the largest absolute differences between their prices and prevailing bid-offer midpoints, and how far above or below the midpoint was each?",
+      "gold_query": "select Time,price_deviation from cj((select top 4 Time,Trade_Price-(Bid_Price+Offer_Price)/2.0 as price_deviation from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 12:00:00.000000000 : 13:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time<=13:00:00.000000000 order by Symbol,Time),`Symbol`Time) order by abs(price_deviation) desc,Time),(select count(*) as required_fields from ((select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `trades)).colDefs where name in [`Symbol,`Time,`Trade_Price]) union all (select name from schema(loadTable(\"dfs://dolphin_quotes_trades\", `quotes)).colDefs where name in [`Symbol,`Time,`Bid_Price,`Offer_Price])))) where required_fields=7 order by abs(price_deviation) desc,Time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which 20-minute period had the second-largest increase in the gap between AAPL and FB executed volume?",
+      "gold_query": "select top 1 window_start from (select top 2 window_start,volume_gap-prev(volume_gap) as gap_change from (select window_start,aapl_volume-fb_volume as volume_gap from ej((select sum(Trade_Volume) as aapl_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL group by window_start=bar(Time,20m)),(select sum(Trade_Volume) as fb_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB group by window_start=bar(Time,20m)),`window_start) order by window_start) order by gap_change desc,window_start) order by gap_change,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which half-hour period had the third-largest absolute change in the ratio of AAPL's average offer-minus-bid difference to FB's?",
+      "gold_query": "select top 1 window_start from (select top 3 window_start,spread_ratio-prev(spread_ratio) as ratio_change from (select window_start,aapl_spread/fb_spread as spread_ratio from ej((select avg(Offer_Price-Bid_Price) as aapl_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`AAPL group by window_start=bar(Time,30m)),(select avg(Offer_Price-Bid_Price) as fb_spread from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB group by window_start=bar(Time,30m)),`window_start) order by window_start) order by abs(ratio_change) desc,window_start) order by abs(ratio_change),window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which 30-minute period had the second-largest change in the squared distance between AAPL's and FB's average execution prices after weighting them by volume?",
+      "gold_query": "select top 1 window_start from (select top 2 window_start,squared_distance-prev(squared_distance) as distance_change from (select window_start,(aapl_vwap-fb_vwap)*(aapl_vwap-fb_vwap) as squared_distance from ej((select sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as aapl_vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL group by window_start=bar(Time,30m)),(select sum(Trade_Price*Trade_Volume)/sum(Trade_Volume) as fb_vwap from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB group by window_start=bar(Time,30m)),`window_start) order by window_start) order by distance_change desc,window_start) order by distance_change,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between 9:30 and 11:30 a.m., which ten-minute period had the second-largest increase in AAPL's share of combined AAPL and FB executed volume?",
+      "gold_query": "select top 1 window_start from (select top 2 window_start,aapl_share-prev(aapl_share) as share_change from (select window_start,aapl_volume*1.0/(aapl_volume+fb_volume) as aapl_share from ej((select sum(Trade_Volume) as aapl_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`AAPL and Time between 09:30:00.000000000 : 11:30:00.000000000 group by window_start=bar(Time,10m)),(select sum(Trade_Volume) as fb_volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 09:30:00.000000000 : 11:30:00.000000000 group by window_start=bar(Time,10m)),`window_start) order by window_start) order by share_change desc,window_start) order by share_change,window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For FB from 1 to 3 p.m., which 15-minute period ranked third by the absolute change in its volume-weighted execution-price deviation from the prevailing midpoint?",
+      "gold_query": "select top 1 window_start from (select top 3 window_start,weighted_deviation-prev(weighted_deviation) as deviation_change from (select sum((Trade_Price-(Bid_Price+Offer_Price)/2.0)*Trade_Volume)/sum(Trade_Volume) as weighted_deviation from aj((select Symbol,Time,Trade_Price,Trade_Volume from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Symbol=`FB and Time between 13:00:00.000000000 : 15:00:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Symbol=`FB and Time<=15:00:00.000000000 order by Symbol,Time),`Symbol`Time) group by window_start=bar(Time,15m) order by window_start) order by abs(deviation_change) desc,window_start) order by abs(deviation_change),window_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_quotes_trades-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "During the first hour after 9:30, which ten-minute period had the largest widening in AAPL's effective spread relative to FB's, measured in basis points?",
+      "gold_query": "select top 1 window_start from (select window_start,effective_spread_gap-prev(effective_spread_gap) as effective_spread_gap_change from (select window_start,max(iif(Symbol==`AAPL,effective_spread_bps,NULL))-max(iif(Symbol==`FB,effective_spread_bps,NULL)) as effective_spread_gap from (select Symbol,avg(20000.0*abs(Trade_Price-(Bid_Price+Offer_Price)/2.0)/((Bid_Price+Offer_Price)/2.0)) as effective_spread_bps from aj((select Symbol,Time,Trade_Price from loadTable(\"dfs://dolphin_quotes_trades\", `trades) where Time between 09:30:00.000000000 : 10:30:00.000000000 order by Symbol,Time),(select Symbol,Time,Bid_Price,Offer_Price from loadTable(\"dfs://dolphin_quotes_trades\", `quotes) where Time<=10:30:00.000000000 order by Symbol,Time),`Symbol`Time) group by Symbol,window_start=bar(Time,10m)) group by window_start order by window_start) order by window_start) where effective_spread_gap_change>0 order by effective_spread_gap_change desc,window_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

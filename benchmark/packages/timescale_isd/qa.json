@@ -1,0 +1,1991 @@
+{
+  "database_id": "timescale_isd",
+  "qa": [
+    {
+      "id": "timescale_isd-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How widely spread are the weather stations in latitude? Give the sample standard deviation of their latitudes.",
+      "gold_query": "SELECT stddev_samp(latitude) FROM stations;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show me the full records for weather stations outside the latitude band from 45 degrees south to 60 degrees north.",
+      "gold_query": "SELECT * FROM stations WHERE latitude NOT BETWEEN -45.0 AND 60.0;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many weather stations have no name recorded?",
+      "gold_query": "SELECT count(*) FROM stations WHERE station_name IS NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What is the population variance of the weather stations' longitudes?",
+      "gold_query": "SELECT var_pop(longitude) FROM stations;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 10am up to, but not including, 11am on July 1, 2024, when did observations from the station listed as \"CARDIFF, UK\" record air temperatures above 14 degrees Celsius, and what were those readings?",
+      "gold_query": "SELECT time, air_temperature_c FROM isd_observations WHERE station_name = 'CARDIFF, UK' AND country_code = 'UK' AND time >= '2024-07-01 10:00:00+00' AND time < '2024-07-01 11:00:00+00' AND air_temperature_c > 14.0;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-006",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the last seven days covered by the data, what was each country's average wind speed by hour? Start with the most recent hours.",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 hour', time) AS hour, country_code, AVG(wind_speed_m_per_s) AS avg_wind_speed FROM isd_observations WHERE time > TIMESTAMPTZ '2024-12-31 23:59:01+00' - INTERVAL '7 days' GROUP BY hour, country_code ORDER BY hour DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "hour",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During the last 24 hours covered by the data, what were the median, 95th-percentile, and 99th-percentile air temperatures for each country?",
+      "gold_query": "SELECT country_code, percentile_cont(0.50) WITHIN GROUP (ORDER BY air_temperature_c) AS p50, percentile_cont(0.95) WITHIN GROUP (ORDER BY air_temperature_c) AS p95, percentile_cont(0.99) WITHIN GROUP (ORDER BY air_temperature_c) AS p99 FROM isd_observations WHERE time > TIMESTAMPTZ '2024-12-31 23:59:01+00' - INTERVAL '24 hours' GROUP BY country_code;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "measure": "metric",
+            "statistic": "metric",
+            "reading": "value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "country_code"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "p50": "p50",
+              "p95": "p95",
+              "p99": "p99"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What TimescaleDB-related configuration parameters, including those from its auxiliary modules, are currently available, and what are their settings, units, and descriptions? List them alphabetically.",
+      "gold_query": "SELECT name, setting, unit, short_desc FROM pg_settings WHERE name LIKE 'timescaledb%' ORDER BY name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During the final hour covered by the data, when did each Japanese station issue a routine aviation weather report, and what air temperature, dew point, wind direction, and wind speed did it record?",
+      "gold_query": "SELECT time, air_temperature_c, dew_point_c, wind_direction_degrees, wind_speed_m_per_s, station_id FROM isd_observations WHERE time > TIMESTAMPTZ '2024-12-31 23:59:01+00' - INTERVAL '1 hour' AND country_code = 'JA' AND report_type = 'FM-15';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show me the full weather-observation records captured at the station listed as \"CARDIFF, UK\" after 8pm on December 31, 2024.",
+      "gold_query": "SELECT * FROM isd_observations WHERE station_name = 'CARDIFF, UK' AND time > '2024-12-31 20:00:00+00';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From 1am until just before 5am on July 1, 2024, treat each UK station's hourly temperature as the average of its readings during that hour. Within that window, carry the previous hourly value forward when the station skips a later hour. What was the resulting average across reporting stations for each hour?",
+      "gold_query": "WITH filled_data AS (SELECT time_bucket_gapfill('1h', time) AS bucket, station_id, locf(avg(air_temperature_c)) AS carried_forward_temperature FROM isd_observations WHERE country_code = 'UK' AND time >= '2024-07-01 01:00:00+00' AND time < '2024-07-01 05:00:00+00' GROUP BY bucket, station_id) SELECT bucket AS time, avg(carried_forward_temperature) AS average_temperature FROM filled_data GROUP BY bucket ORDER BY bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each day in the dataset, how were all air-temperature observations distributed? Give the mean, sample standard deviation, and skewness, with the days in chronological order.",
+      "gold_query": "WITH daily_stats AS (SELECT time_bucket('1 day'::interval, time) AS day, stats_agg(air_temperature_c) AS stats FROM isd_observations GROUP BY day) SELECT day, average(stats) AS avg_temp, stddev(stats) AS std_dev, skewness(stats) AS skew FROM daily_stats ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each observation day, what was the average across all air-temperature readings from that day and up to six preceding observation days? List the results chronologically.",
+      "gold_query": "SELECT time_bucket('1 day'::interval, time) AS day, average(rolling(stats_agg(air_temperature_c)) OVER (ORDER BY time_bucket('1 day'::interval, time) ROWS 6 PRECEDING)) AS rolling_avg_7day FROM isd_observations GROUP BY day ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How much storage does the weather-observation hypertable currently use? Include its number of chunks and the space occupied by table data, indexes, and the hypertable overall, reporting the sizes in PostgreSQL's human-readable format.",
+      "gold_query": "SELECT (SELECT count(*) FROM timescaledb_information.chunks WHERE hypertable_schema = 'public' AND hypertable_name = 'isd_observations') AS total_chunks, pg_size_pretty(table_bytes) AS table_size, pg_size_pretty(index_bytes) AS index_size, pg_size_pretty(total_bytes) AS total_size FROM hypertable_detailed_size('isd_observations');",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For NOAA station 03715099999, which location does it represent and what was its latest non-missing air temperature on December 31, 2024?",
+      "gold_query": "SELECT station_name, last(air_temperature_c, time) FILTER (WHERE air_temperature_c IS NOT NULL) AS latest_air_temperature_c FROM isd_observations WHERE station_id = '03715099999' AND time >= '2024-12-31 00:00:00+00' AND time < '2025-01-01 00:00:00+00' GROUP BY station_name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When was the earliest weather observation in the database?",
+      "gold_query": "SELECT min(time) FROM isd_observations;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For NOAA station 03715099999 in Cardiff, among the 15-minute intervals from 8pm until midnight on December 31, 2024 that contain at least one air-temperature observation, what was the linearly time-weighted average temperature when available neighboring observations were used to interpolate the interval boundaries and the nearest reading was extended across any boundary lacking an observation on one side? Show the intervals chronologically.",
+      "gold_query": "SELECT bucket, interpolated_average(summary, bucket, INTERVAL '15 minutes', LAG(summary) OVER (ORDER BY bucket), LEAD(summary) OVER (ORDER BY bucket)) AS interpolated_avg_air_temperature_c FROM (SELECT time_bucket(INTERVAL '15 minutes', time) AS bucket, time_weight('Linear', time, air_temperature_c) AS summary FROM isd_observations WHERE station_id = '03715099999' AND time >= '2024-12-31 20:00:00+00' AND time < '2025-01-01 00:00:00+00' AND air_temperature_c IS NOT NULL GROUP BY time_bucket(INTERVAL '15 minutes', time)) t ORDER BY bucket;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During August 1, when did Narita International's wind cross between no more than 2 m/s and above 2 m/s?",
+      "gold_query": "WITH readings AS (\n  SELECT time, wind_speed_m_per_s,\n         lag(wind_speed_m_per_s) OVER (ORDER BY time, report_type) AS previous_speed\n  FROM isd_observations\n  WHERE station_name = 'NARITA INTERNATIONAL, JA'\n    AND time >= '2024-08-01' AND time < '2024-08-02'\n    AND wind_speed_m_per_s IS NOT NULL\n)\nSELECT  time AS state_changed_at FROM readings\nWHERE (previous_speed <= 2 AND wind_speed_m_per_s > 2)\n   OR (previous_speed > 2 AND wind_speed_m_per_s <= 2)\nORDER BY state_changed_at",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On July 15, at which hourly boundaries did Lerwick's observation volume reverse direction between rising and falling?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour, count(*) AS observations\n  FROM isd_observations\n  WHERE station_name = 'LERWICK, UK'\n    AND time >= '2024-07-15' AND time < '2024-07-16'\n  GROUP BY hour\n), moved AS (\n  SELECT hour, observations,\n         observations - lag(observations) OVER (ORDER BY hour) AS movement\n  FROM hourly\n), directed AS (\n  SELECT *, lag(sign(movement)) OVER (ORDER BY hour) AS previous_direction\n  FROM moved\n)\nSELECT  hour AS reversal_hour FROM directed\nWHERE movement <> 0 AND previous_direction <> 0 AND sign(movement) <> previous_direction\nORDER BY reversal_hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the 2024 data, how closely did pairs of report types track one another in changes in daily average wind speed, measured by Pearson correlation? Each change is that day's average minus the average on the preceding day with wind readings for the same report type. Consider only pairs with a defined correlation and at least three shared dates with changes available for both types.",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, report_type,\n         avg(wind_speed_m_per_s) AS average_wind_speed\n  FROM isd_observations\n  WHERE wind_speed_m_per_s IS NOT NULL\n  GROUP BY day, report_type\n), changed AS (\n  SELECT day, report_type,\n         average_wind_speed - lag(average_wind_speed) OVER (\n           PARTITION BY report_type ORDER BY day\n         ) AS daily_change\n  FROM daily\n), pairs AS (\n  SELECT a.report_type AS type_a, b.report_type AS type_b,\n         a.daily_change AS change_a, b.daily_change AS change_b\n  FROM changed a\n  JOIN changed b ON b.day = a.day AND b.report_type > a.report_type\n  WHERE a.daily_change IS NOT NULL AND b.daily_change IS NOT NULL\n)\nSELECT type_a, type_b, corr(change_a, change_b) AS change_correlation\nFROM pairs\nGROUP BY type_a, type_b\nHAVING count(*) >= 3 AND corr(change_a, change_b) IS NOT NULL\nORDER BY type_a, type_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-021",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During April 2024, in which six-hour periods did the absolute average-temperature gap between India and the United Kingdom narrow from the preceding period with data for both countries, using India’s average less the United Kingdom’s?",
+      "gold_query": "WITH six_hour AS (\n  SELECT time_bucket('6 hours', time) AS period, country_code,\n         avg(air_temperature_c) AS average_temperature\n  FROM isd_observations\n  WHERE country_code IN ('IN', 'UK')\n    AND time < '2024-05-01'\n    AND air_temperature_c IS NOT NULL\n  GROUP BY period, country_code\n), paired AS (\n  SELECT a.period, a.average_temperature - b.average_temperature AS temperature_gap\n  FROM six_hour a\n  JOIN six_hour b ON b.period = a.period\n  WHERE a.country_code = 'IN' AND b.country_code = 'UK'\n), sequenced AS (\n  SELECT period, temperature_gap,\n         lag(temperature_gap) OVER (ORDER BY period) AS previous_gap\n  FROM paired\n)\nSELECT period AS gap_narrowed_at\nFROM sequenced\nWHERE period >= '2024-04-01' AND period < '2024-05-01'\n  AND previous_gap IS NOT NULL AND abs(temperature_gap) < abs(previous_gap)\nORDER BY gap_narrowed_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-022",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During June 2024, which six-hour period or periods had the largest absolute difference in average air temperature for each pair of countries represented in the data?",
+      "gold_query": "WITH six_hour AS (\n  SELECT time_bucket('6 hours', time) AS period, country_code,\n         avg(air_temperature_c) AS average_temperature\n  FROM isd_observations\n  WHERE time >= '2024-06-01' AND time < '2024-07-01'\n    AND air_temperature_c IS NOT NULL\n  GROUP BY period, country_code\n), pairs AS (\n  SELECT a.period, a.country_code AS country_a, b.country_code AS country_b,\n         abs(a.average_temperature - b.average_temperature) AS temperature_gap\n  FROM six_hour a\n  JOIN six_hour b ON b.period = a.period AND b.country_code > a.country_code\n), ranked AS (\n  SELECT *, dense_rank() OVER (\n           PARTITION BY country_a, country_b ORDER BY temperature_gap DESC\n         ) AS gap_rank\n  FROM pairs\n)\nSELECT country_a, country_b, period AS widest_gap_period\nFROM ranked\nWHERE gap_rank = 1\nORDER BY country_a, country_b, widest_gap_period;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-023",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During July 2024, on which day or days was the absolute difference between India’s and the United Kingdom’s daily mean air-temperature-to-dew-point spread greatest?",
+      "gold_query": "WITH daily AS (\n  SELECT time_bucket('1 day', time) AS day, country_code,\n         avg(air_temperature_c - dew_point_c) AS average_spread\n  FROM isd_observations\n  WHERE country_code IN ('IN', 'UK')\n    AND time >= '2024-07-01' AND time < '2024-08-01'\n    AND air_temperature_c IS NOT NULL AND dew_point_c IS NOT NULL\n  GROUP BY day, country_code\n), paired AS (\n  SELECT a.day, a.average_spread AS india_spread, b.average_spread AS uk_spread,\n         abs(a.average_spread - b.average_spread) AS spread_gap\n  FROM daily a\n  JOIN daily b ON b.day = a.day\n  WHERE a.country_code = 'IN' AND b.country_code = 'UK'\n), ranked AS (\n  SELECT *, dense_rank() OVER (ORDER BY spread_gap DESC) AS gap_rank\n  FROM paired\n)\nSELECT day AS greatest_gap_day\nFROM ranked\nWHERE gap_rank = 1\nORDER BY greatest_gap_day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From June 1 through June 3, 2024, for each pair of NOAA liquid-precipitation occurrences present in the reports, how many observations carried each occurrence in each hour when both were reported, and how many more or fewer carried the earlier-numbered occurrence than the later-numbered one?",
+      "gold_query": "WITH discovered_keys AS (\n  SELECT DISTINCT key\n  FROM isd_observations o\n  CROSS JOIN LATERAL jsonb_object_keys(o.additional_fields) AS key\n  WHERE o.time >= '2024-06-01' AND o.time < '2024-06-04'\n    AND key LIKE 'AA%'\n), hourly AS (\n  SELECT time_bucket('1 hour', o.time) AS hour, k.key, count(*) AS reports\n  FROM isd_observations o\n  JOIN discovered_keys k ON o.additional_fields ? k.key\n  WHERE o.time >= '2024-06-01' AND o.time < '2024-06-04'\n  GROUP BY hour, k.key\n), pairs AS (\n  SELECT a.hour, a.key AS key_a, b.key AS key_b,\n         a.reports AS reports_a, b.reports AS reports_b,\n         a.reports - b.reports AS report_difference\n  FROM hourly a\n  JOIN hourly b ON b.hour = a.hour AND b.key > a.key\n)\nSELECT hour AS period_start, hour + interval '1 hour' AS period_end,\n       key_a, key_b, reports_a, reports_b, report_difference\nFROM pairs\nORDER BY period_start, key_a, key_b;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-025",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 15, during which hours did India and the United Kingdom have mean meteorological eastward wind components pointing in opposite directions?",
+      "gold_query": "WITH hourly AS (\n  SELECT time_bucket('1 hour', time) AS hour, country_code,\n         avg(-wind_speed_m_per_s * sin(radians(wind_direction_degrees))) AS eastward_component\n  FROM isd_observations\n  WHERE country_code IN ('IN', 'UK')\n    AND time >= '2024-01-15' AND time < '2024-01-16'\n    AND wind_speed_m_per_s IS NOT NULL AND wind_direction_degrees IS NOT NULL\n  GROUP BY hour, country_code\n), paired AS (\n  SELECT a.hour, a.eastward_component AS india_component,\n         b.eastward_component AS uk_component\n  FROM hourly a\n  JOIN hourly b ON b.hour = a.hour\n  WHERE a.country_code = 'IN' AND b.country_code = 'UK'\n)\nSELECT  hour AS opposite_direction_hour FROM paired\nWHERE india_component * uk_component < 0\nORDER BY opposite_direction_hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For every report type discovered in the observations, which month had its largest increase in reporting volume over the previous month?",
+      "gold_query": "WITH discovered_types AS (\n  SELECT DISTINCT report_type FROM isd_observations\n), monthly AS (\n  SELECT time_bucket('1 month', o.time) AS month_start, d.report_type, count(*) AS observations\n  FROM discovered_types d\n  JOIN isd_observations o USING (report_type)\n  GROUP BY month_start, d.report_type\n), changed AS (\n  SELECT *, observations - lag(observations) OVER (\n           PARTITION BY report_type ORDER BY month_start\n         ) AS monthly_increase\n  FROM monthly\n), ranked AS (\n  SELECT *, dense_rank() OVER (PARTITION BY report_type ORDER BY monthly_increase DESC) AS increase_rank\n  FROM changed\n  WHERE monthly_increase IS NOT NULL\n)\nSELECT  report_type, month_start AS largest_increase_month FROM ranked\nWHERE increase_rank = 1\nORDER BY report_type, largest_increase_month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-027",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the 2024 data, which calendar month or months had the largest increase from the preceding month in mean dew-point depression across all observations, measured in degrees Celsius as air temperature less dew point?",
+      "gold_query": "WITH monthly AS (\n  SELECT time_bucket('1 month', time) AS month_start,\n         avg(air_temperature_c - dew_point_c) AS mean_dew_point_depression\n  FROM isd_observations\n  WHERE air_temperature_c IS NOT NULL AND dew_point_c IS NOT NULL\n  GROUP BY month_start\n), changed AS (\n  SELECT *, mean_dew_point_depression - lag(mean_dew_point_depression) OVER (\n           ORDER BY month_start\n         ) AS monthly_increase\n  FROM monthly\n), ranked AS (\n  SELECT *, dense_rank() OVER (ORDER BY monthly_increase DESC) AS increase_rank\n  FROM changed\n  WHERE monthly_increase IS NOT NULL\n)\nSELECT month_start AS largest_increase_month\nFROM ranked\nWHERE increase_rank = 1\nORDER BY largest_increase_month;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 12–13, 2024, at which three report times did Tibenham Airfield (NOAA station 74900599999) or Pebble Island (NOAA station 88878099999) show the lowest adjacent air-temperature changes from their preceding reports, using the later reading relative to the earlier one at the same station?",
+      "gold_query": "WITH d AS (\n  SELECT time AS period, station_id,\n         air_temperature_c - LAG(air_temperature_c) OVER (\n           PARTITION BY station_id ORDER BY time\n         ) AS movement\n  FROM isd_observations\n  WHERE station_id IN ('88878099999', '74900599999')\n    AND time < TIMESTAMPTZ '2024-01-14 00:00:00+00'\n)\nSELECT period, station_id\nFROM d\nWHERE period >= TIMESTAMPTZ '2024-01-12 00:00:00+00'\n  AND period < TIMESTAMPTZ '2024-01-14 00:00:00+00'\n  AND movement IS NOT NULL\nORDER BY movement ASC\nLIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-029",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 2, at which hourly interval did the United Kingdom's average wind speed change most sharply?",
+      "gold_query": "WITH b AS (SELECT time_bucket(INTERVAL '1 hour',time) AS period_start,avg(wind_speed_m_per_s) AS mean_wind FROM isd_observations WHERE country_code='UK' AND time>=TIMESTAMPTZ '2024-01-02 00:00:00+00' AND time<TIMESTAMPTZ '2024-01-03 00:00:00+00' GROUP BY time_bucket(INTERVAL '1 hour',time)),d AS (SELECT period_start,mean_wind-lag(mean_wind) OVER (ORDER BY period_start) AS wind_change FROM b) SELECT  period_start FROM d WHERE wind_change IS NOT NULL ORDER BY abs(wind_change) DESC,period_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Tokushima experience its largest drop in air temperature between consecutive observations on July 1?",
+      "gold_query": "WITH q AS (SELECT time,air_temperature_c,lag(air_temperature_c) OVER(ORDER BY time) p FROM isd_observations WHERE station_id='47881099999' AND time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-07-02' AND air_temperature_c IS NOT NULL) SELECT  time FROM q WHERE p IS NOT NULL ORDER BY (air_temperature_c-p),time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did Lerwick first cross from winds no stronger than 10 m/s to winds above that level on January 15?",
+      "gold_query": "WITH q AS (SELECT time,wind_speed_m_per_s,lag(wind_speed_m_per_s) OVER(ORDER BY time) p FROM isd_observations WHERE station_id='03005099999' AND time>=TIMESTAMPTZ '2024-01-15' AND time<TIMESTAMPTZ '2024-01-16' AND wind_speed_m_per_s IS NOT NULL) SELECT  time FROM q WHERE p<=10 AND wind_speed_m_per_s>10 ORDER BY time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Brisbane Airport have its third-longest gap between observations on July 1?",
+      "gold_query": "WITH q AS (SELECT time, lag(time) OVER (ORDER BY time) AS gap_start, time-lag(time) OVER (ORDER BY time) AS gap FROM isd_observations WHERE station_id='94578099999' AND time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-07-02'), ranked AS (SELECT *, dense_rank() OVER (ORDER BY gap DESC) AS length_rank FROM q WHERE gap IS NOT NULL) SELECT gap_start AS time FROM ranked WHERE length_rank=3 ORDER BY gap_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day in 2024, how many hectopascals higher was Japan’s average sea-level pressure than Australia’s, and how much did that amount change from the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket(INTERVAL '1 day',time) AS day,avg(sea_level_pressure_hpa) FILTER(WHERE country_code='JA')-avg(sea_level_pressure_hpa) FILTER(WHERE country_code='AU') pressure_gap FROM isd_observations WHERE country_code IN('JA','AU') GROUP BY day),q AS (SELECT *,lag(pressure_gap) OVER(ORDER BY day) p FROM d) SELECT day,pressure_gap,pressure_gap-p AS gap_change FROM q ORDER BY day",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which three-hour boundaries had Brisbane Airport accumulated at least half of its July 1 observations?",
+      "gold_query": "WITH blocks AS (SELECT time_bucket(INTERVAL '3 hours',time) AS block,count(*) AS observations FROM isd_observations WHERE station_id='94578099999' AND time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-07-02' GROUP BY block),progress AS (SELECT block,observations,sum(observations) OVER(ORDER BY block) AS cumulative_observations,sum(observations) OVER() AS daily_observations FROM blocks) SELECT  block FROM progress WHERE cumulative_observations>=daily_observations/2.0 ORDER BY block",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During July, how did the daily average temperature difference between Australia and the United Kingdom change from one day to the next?",
+      "gold_query": "WITH d AS (SELECT time_bucket(INTERVAL '1 day',time) AS day,avg(air_temperature_c) FILTER(WHERE country_code='AU')-avg(air_temperature_c) FILTER(WHERE country_code='UK') gap FROM isd_observations WHERE country_code IN('AU','UK') AND time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-08-01' GROUP BY day),q AS (SELECT *,lag(gap) OVER(ORDER BY day) p FROM d) SELECT  day, gap-p AS change FROM q ORDER BY day",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Within each six-hour block on July 1, which country reported the strongest single wind observation, and when?",
+      "gold_query": "WITH r AS (SELECT time_bucket(INTERVAL '6 hours',time) AS block,country_code,time,dense_rank() OVER (PARTITION BY time_bucket(INTERVAL '6 hours',time) ORDER BY wind_speed_m_per_s DESC) AS wind_rank FROM isd_observations WHERE time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-07-02' AND wind_speed_m_per_s IS NOT NULL) SELECT DISTINCT block,country_code,time FROM r WHERE wind_rank=1 ORDER BY block,time,country_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During July, how do countries rank by the change in average wind speed from the first seven days to the last seven days?",
+      "gold_query": "WITH p AS (SELECT country_code,avg(wind_speed_m_per_s) FILTER(WHERE time<TIMESTAMPTZ '2024-07-08') first_week,avg(wind_speed_m_per_s) FILTER(WHERE time>=TIMESTAMPTZ '2024-07-25') last_week FROM isd_observations WHERE time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-08-01' GROUP BY country_code) SELECT country_code, last_week-first_week AS change FROM p ORDER BY change DESC,country_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On July 1, which country reached half of its daily observation total earliest, and when?",
+      "gold_query": "WITH q AS (SELECT country_code,time,count(*) OVER(PARTITION BY country_code ORDER BY time,station_id) running_count,count(*) OVER(PARTITION BY country_code) total_count FROM isd_observations WHERE time>=TIMESTAMPTZ '2024-07-01' AND time<TIMESTAMPTZ '2024-07-02'),m AS (SELECT country_code,min(time) milestone_time FROM q WHERE running_count>=total_count/2.0 GROUP BY country_code) SELECT  country_code, milestone_time FROM m ORDER BY (rank() OVER(ORDER BY milestone_time,country_code)),country_code LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the 2024 data, which month had the largest numerical decrease from the preceding month in the count of non-missing readings for each of air temperature, dew point, sea-level pressure, wind direction, and wind speed? If months tie for a measure, choose the earliest.",
+      "gold_query": "WITH metadata AS (SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='isd_observations' AND column_name IN('air_temperature_c','dew_point_c','sea_level_pressure_hpa','wind_direction_degrees','wind_speed_m_per_s')),m AS (SELECT time_bucket(INTERVAL '1 month',time) AS month,v.measure,count(v.value) observations FROM isd_observations o CROSS JOIN LATERAL(VALUES('air_temperature_c',o.air_temperature_c),('dew_point_c',o.dew_point_c),('sea_level_pressure_hpa',o.sea_level_pressure_hpa),('wind_direction_degrees',o.wind_direction_degrees),('wind_speed_m_per_s',o.wind_speed_m_per_s))v(measure,value) GROUP BY month,v.measure),q AS (SELECT *,observations-lag(observations) OVER(PARTITION BY measure ORDER BY month) change FROM m),r AS (SELECT *,row_number() OVER(PARTITION BY measure ORDER BY change,month) n FROM q WHERE change IS NOT NULL) SELECT md.column_name, EXTRACT(MONTH FROM r.month)::integer AS month FROM metadata md JOIN r ON r.measure=md.column_name WHERE r.n=1 ORDER BY md.column_name",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "measure": "column_name"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "column_name": {
+              "air_temperature": "air_temperature_c",
+              "dew_point": "dew_point_c",
+              "sea_level_pressure": "sea_level_pressure_hpa",
+              "wind_direction": "wind_direction_degrees",
+              "wind_speed": "wind_speed_m_per_s"
+            }
+          },
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the four countries rank from largest to smallest by their greatest absolute month-to-month change in heating degree-days during 2024? Monthly heating degree-days are the sum of each day's shortfall of mean air temperature below 18 degrees Celsius, with warmer days contributing zero.",
+      "gold_query": "WITH d AS (SELECT country_code,time_bucket(INTERVAL '1 day',time) AS day,avg(air_temperature_c) mean_temperature FROM isd_observations GROUP BY country_code,day),m AS (SELECT country_code,time_bucket(INTERVAL '1 month',day) AS month,sum(greatest(18.0-mean_temperature,0)) heating_degrees FROM d GROUP BY country_code,month),q AS (SELECT country_code,abs(heating_degrees-lag(heating_degrees) OVER(PARTITION BY country_code ORDER BY month)) change FROM m),b AS (SELECT country_code,max(change) largest_change FROM q GROUP BY country_code) SELECT country_code FROM b ORDER BY largest_change DESC,country_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-041",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During March 2024, at what observation times did Cairngorm Summit's air temperature fall by at least 2 degrees Celsius from its preceding reported value?",
+      "gold_query": "WITH s AS (SELECT time, air_temperature_c, lag(air_temperature_c) OVER (ORDER BY time) AS previous_temperature FROM isd_observations WHERE station_id = '03065099999' AND time >= '2024-03-01' AND time < '2024-04-01' AND air_temperature_c IS NOT NULL) SELECT  time FROM s WHERE air_temperature_c - previous_temperature <= -2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which shared observation times in January 2024 were both Cairngorm Summit and Karuizawa below freezing?",
+      "gold_query": "SELECT  a.time FROM isd_observations a JOIN isd_observations b ON b.time = a.time AND b.station_id = '47622099999' WHERE a.station_id = '03065099999' AND a.time >= '2024-01-01' AND a.time < '2024-02-01' AND a.air_temperature_c < 0 AND b.air_temperature_c < 0",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each country represented in the observations, how did its average air temperature change from the first calendar month available to the last calendar month available?",
+      "gold_query": "WITH bounds AS (SELECT date_trunc('month', min(time)) AS first_month, date_trunc('month', max(time)) AS last_month FROM isd_observations), m AS (SELECT o.country_code, date_trunc('month', o.time) AS month, avg(o.air_temperature_c) AS mean_temperature FROM isd_observations o CROSS JOIN bounds b WHERE (o.time >= b.first_month AND o.time < b.first_month + interval '1 month') OR (o.time >= b.last_month AND o.time < b.last_month + interval '1 month') GROUP BY o.country_code, date_trunc('month', o.time)), p AS (SELECT country_code, max(mean_temperature) FILTER (WHERE month = (SELECT first_month FROM bounds)) AS first_mean, max(mean_temperature) FILTER (WHERE month = (SELECT last_month FROM bounds)) AS last_mean FROM m GROUP BY country_code) SELECT  country_code, last_mean - first_mean AS temperature_change FROM p",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first week of April 2024, how did the daily average air temperature compare between Matsushima and Lerwick?",
+      "gold_query": "SELECT time_bucket('1 day', time) AS day, station_id, avg(air_temperature_c) AS mean_temperature FROM isd_observations WHERE station_id IN ('47591099999','03005099999') AND time >= '2024-04-01' AND time < '2024-04-08' AND air_temperature_c IS NOT NULL GROUP BY day, station_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-045",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Over the first three days of September 2024, what was the six-hour average gap between air temperature and dew point for the India- and Japan-coded observations?",
+      "gold_query": "SELECT time_bucket('6 hours', time) AS period, country_code, avg(air_temperature_c - dew_point_c) AS mean_temperature_dew_gap FROM isd_observations WHERE country_code IN ('IN','JA') AND time >= '2024-09-01' AND time < '2024-09-04' AND air_temperature_c IS NOT NULL AND dew_point_c IS NOT NULL GROUP BY period, country_code;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During September 2024, which six-hour periods at Lerwick had average sea-level pressure at least 5 hectopascals lower than in the preceding period?",
+      "gold_query": "WITH p AS (SELECT time_bucket('6 hours', time) AS period, avg(sea_level_pressure_hpa) AS mean_pressure FROM isd_observations WHERE station_id = '03005099999' AND time >= '2024-09-01' AND time < '2024-10-01' AND sea_level_pressure_hpa IS NOT NULL GROUP BY period), c AS (SELECT period, mean_pressure, lag(mean_pressure) OVER (ORDER BY period) AS previous_mean FROM p) SELECT  period FROM c WHERE mean_pressure - previous_mean <= -5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For UK-coded stations with sufficient temperature and wind reports in both the first and last weeks of October 2024, which five changed their temperature–wind relationship the most between the two weeks?",
+      "gold_query": "WITH p AS (SELECT station_id, CASE WHEN time < '2024-10-08' THEN 'first_week' ELSE 'last_week' END AS period, corr(air_temperature_c, wind_speed_m_per_s) AS relationship, count(*) AS samples FROM isd_observations WHERE country_code = 'UK' AND ((time >= '2024-10-01' AND time < '2024-10-08') OR (time >= '2024-10-25' AND time < '2024-11-01')) AND air_temperature_c IS NOT NULL AND wind_speed_m_per_s IS NOT NULL GROUP BY station_id, period HAVING count(*) >= 20), x AS (SELECT station_id, max(relationship) FILTER (WHERE period = 'first_week') AS first_relationship, max(relationship) FILTER (WHERE period = 'last_week') AS last_relationship FROM p GROUP BY station_id HAVING count(*) = 2) SELECT  x.station_id FROM x JOIN stations s USING (station_id) WHERE first_relationship IS NOT NULL AND last_relationship IS NOT NULL ORDER BY (abs(last_relationship - first_relationship)) DESC, x.station_id LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "station_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During January 2024, at which three shared observation times did Lerwick and Karuizawa have the largest difference in wind chill under the standard meteorological formula?",
+      "gold_query": "WITH paired AS (SELECT a.time, a.air_temperature_c AS t1, a.wind_speed_m_per_s * 3.6 AS v1, b.air_temperature_c AS t2, b.wind_speed_m_per_s * 3.6 AS v2 FROM isd_observations a JOIN isd_observations b ON b.time = a.time AND b.station_id = '47622099999' WHERE a.station_id = '03005099999' AND a.time >= '2024-01-01' AND a.time < '2024-02-01' AND a.air_temperature_c <= 10 AND b.air_temperature_c <= 10 AND a.wind_speed_m_per_s * 3.6 >= 4.8 AND b.wind_speed_m_per_s * 3.6 >= 4.8), wc AS (SELECT time, 13.12 + 0.6215*t1 - 11.37*power(v1,0.16) + 0.3965*t1*power(v1,0.16) AS lerwick_wind_chill, 13.12 + 0.6215*t2 - 11.37*power(v2,0.16) + 0.3965*t2*power(v2,0.16) AS karuizawa_wind_chill FROM paired) SELECT  time FROM wc ORDER BY (abs(lerwick_wind_chill - karuizawa_wind_chill)) DESC, time LIMIT 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Ranking all represented countries, which had the largest month-to-month increase in its monthly average dew-point depression?",
+      "gold_query": "WITH m AS (SELECT country_code, time_bucket('1 month', time) AS month, avg(air_temperature_c - dew_point_c) AS mean_dew_point_depression FROM isd_observations WHERE air_temperature_c IS NOT NULL AND dew_point_c IS NOT NULL GROUP BY country_code, month), d AS (SELECT country_code, mean_dew_point_depression - lag(mean_dew_point_depression) OVER (PARTITION BY country_code ORDER BY month) AS increase FROM m), x AS (SELECT country_code, max(increase) AS largest_increase FROM d GROUP BY country_code) SELECT country_code, largest_increase, dense_rank() OVER (ORDER BY largest_increase DESC) AS country_rank FROM x;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During March 2024, on which date did the daily average air-temperature gap between Matsushima and Lerwick widen by the second-largest amount from the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day', time) AS day, station_id, avg(air_temperature_c) AS mean_temperature FROM isd_observations WHERE station_id IN ('47591099999','03005099999') AND time >= '2024-03-01' AND time < '2024-04-01' AND air_temperature_c IS NOT NULL GROUP BY day, station_id), p AS (SELECT day, abs(max(mean_temperature) FILTER (WHERE station_id = '47591099999') - max(mean_temperature) FILTER (WHERE station_id = '03005099999')) AS temperature_gap FROM d GROUP BY day HAVING count(*) = 2), c AS (SELECT day, temperature_gap, temperature_gap - lag(temperature_gap) OVER (ORDER BY day) AS widening FROM p), r AS (SELECT *, row_number() OVER (ORDER BY widening DESC, day) AS position FROM c WHERE widening IS NOT NULL) SELECT  day FROM r WHERE position = 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During October 2024, which six-hour periods reversed the average-wind advantage between Lerwick and Karuizawa, ranked by the size of the new gap?",
+      "gold_query": "WITH w AS (SELECT time_bucket('6 hours', time) AS period, station_id, avg(wind_speed_m_per_s) AS mean_wind FROM isd_observations WHERE station_id IN ('03005099999','47622099999') AND time >= '2024-10-01' AND time < '2024-11-01' AND wind_speed_m_per_s IS NOT NULL GROUP BY period, station_id), p AS (SELECT period, max(mean_wind) FILTER (WHERE station_id = '03005099999') - max(mean_wind) FILTER (WHERE station_id = '47622099999') AS wind_gap FROM w GROUP BY period HAVING count(*) = 2), c AS (SELECT period, wind_gap, lag(wind_gap) OVER (ORDER BY period) AS previous_gap FROM p) SELECT  period, abs(wind_gap) AS new_gap FROM c WHERE previous_gap * wind_gap < 0 ORDER BY new_gap DESC, period",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each country, what were its mean air temperatures in January–June and July–December 2024, and how many degrees Celsius warmer or cooler was the second half's mean than the first half's?",
+      "gold_query": "SELECT country_code,\n       AVG(air_temperature_c) FILTER (WHERE time < '2024-07-01') AS first_half_mean_c,\n       AVG(air_temperature_c) FILTER (WHERE time >= '2024-07-01') AS second_half_mean_c,\n       AVG(air_temperature_c) FILTER (WHERE time >= '2024-07-01')\n         - AVG(air_temperature_c) FILTER (WHERE time < '2024-07-01') AS half_year_change_c\nFROM isd_observations\nWHERE air_temperature_c IS NOT NULL\nGROUP BY country_code\nORDER BY country_code;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "measure": "metric",
+            "reading": "value",
+            "statistic": "metric"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "first_half_mean_c": "first_half_mean_c",
+              "half_year_change_c": "half_year_change_c",
+              "second_half_mean_c": "second_half_mean_c"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "country_code"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For the first 100 Australian air-temperature reports on January 15–16, 2024 with a preceding non-missing report from the same station within those dates, what temperatures and signed changes were recorded, when were they observed, and which six-hour periods contained them? Order the reports chronologically and express each change as how much the current temperature increased or decreased from the station’s preceding temperature. Time ties: station ID, then temperature (asc).",
+      "gold_query": "WITH d AS (\n  SELECT time, station_id, station_name,\n         air_temperature_c AS observed_value,\n         time_bucket('6 hours', time) AS aligned_interval,\n         air_temperature_c - LAG(air_temperature_c) OVER (\n           PARTITION BY station_id ORDER BY time, air_temperature_c\n         ) AS change_from_previous\n  FROM isd_observations\n  WHERE time >= '2024-01-15 00:00:00+00'\n    AND time < '2024-01-17 00:00:00+00'\n    AND country_code = 'AU'\n    AND air_temperature_c IS NOT NULL\n)\nSELECT time, station_name, observed_value, aligned_interval, change_from_previous\nFROM d\nWHERE change_from_previous IS NOT NULL\nORDER BY time, station_id, observed_value\nLIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 20 days in the 2024 archive had the highest average wind speed across all stations? For each of those days, how many reports with wind-speed readings contributed to the average, and when did the first and last of those reports occur?",
+      "gold_query": "WITH s AS (SELECT time_bucket('1 day', time) AS interval_start, AVG(wind_speed_m_per_s) AS mean_value, COUNT(*) AS observations, MIN(time) AS first_report_time, MAX(time) AS last_report_time FROM isd_observations WHERE TRUE AND wind_speed_m_per_s IS NOT NULL GROUP BY interval_start) SELECT interval_start, observations, first_report_time, last_report_time FROM s ORDER BY mean_value DESC NULLS LAST, interval_start LIMIT 20;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At Baltasound Number 2 (NOAA station 03002099999), which 20 reports in the 2024 archive had the largest absolute air-temperature changes from the preceding non-missing temperature report? What temperatures were recorded, when did the reports occur, and which six-hour periods contained them? Express each change as the later temperature minus the preceding temperature, choosing earlier reports first if change magnitudes tie.",
+      "gold_query": "WITH d AS (SELECT time, country_code, station_name, air_temperature_c AS observed_value, time_bucket('6 hours', time) AS aligned_interval, air_temperature_c - LAG(air_temperature_c) OVER (PARTITION BY station_id ORDER BY time) AS change_from_previous FROM isd_observations WHERE TRUE AND air_temperature_c IS NOT NULL AND station_id = (SELECT station_id FROM stations ORDER BY station_id LIMIT 1)) SELECT time, observed_value, aligned_interval, change_from_previous FROM d WHERE change_from_previous IS NOT NULL ORDER BY ABS(change_from_previous) DESC, time LIMIT 20;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among Australian stations on January 15–16, 2024, which 20 individual reports recorded the highest air temperatures, when did they occur, and which six-hour periods contained them? Choose earlier reports first if temperatures tie.",
+      "gold_query": "SELECT time, station_name,\n       time_bucket('6 hours', time) AS aligned_interval\nFROM isd_observations\nWHERE time >= '2024-01-15 00:00:00+00'\n  AND time < '2024-01-17 00:00:00+00'\n  AND country_code = 'AU'\n  AND air_temperature_c IS NOT NULL\nORDER BY air_temperature_c DESC NULLS LAST, time\nLIMIT 20;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across Australian stations on February 12–13, 2024, what were the six-hour mean air temperatures and the numbers of contributing temperature reports, ordered by the largest absolute change in mean temperature from the preceding period with readings within those dates? Express each change as the later mean minus the preceding mean, and include only periods with a preceding mean available.",
+      "gold_query": "WITH s AS (\n  SELECT time_bucket('6 hours', time) AS interval_start,\n         AVG(air_temperature_c) AS mean_value, COUNT(*) AS observations\n  FROM isd_observations\n  WHERE time >= '2024-02-12 00:00:00+00'\n    AND time < '2024-02-14 00:00:00+00'\n    AND country_code = 'AU' AND air_temperature_c IS NOT NULL\n  GROUP BY interval_start\n), d AS (\n  SELECT interval_start, mean_value, observations,\n         mean_value - LAG(mean_value) OVER (ORDER BY interval_start) AS change_from_previous\n  FROM s\n)\nSELECT interval_start, mean_value AS mean_deg_c, observations, change_from_previous\nFROM d\nWHERE change_from_previous IS NOT NULL\nORDER BY ABS(change_from_previous) DESC, interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across Japanese stations on August 12–13, 2024, what was the average sea-level pressure in each six-hour period, and how many hectopascals did it rise or fall from the preceding period with pressure readings within those dates? Indicate how many pressure reports contributed to each average and when the first and last of them occurred.",
+      "gold_query": "WITH s AS (\n  SELECT time_bucket('6 hours', time) AS interval_start,\n         AVG(sea_level_pressure_hpa) AS mean_value, COUNT(*) AS observations,\n         MIN(time) AS first_report_time, MAX(time) AS last_report_time\n  FROM isd_observations\n  WHERE time >= '2024-08-12 00:00:00+00'\n    AND time < '2024-08-14 00:00:00+00'\n    AND country_code = 'JA' AND sea_level_pressure_hpa IS NOT NULL\n  GROUP BY interval_start\n), d AS (\n  SELECT interval_start, mean_value, observations, first_report_time, last_report_time,\n         mean_value - LAG(mean_value) OVER (ORDER BY interval_start) AS change_from_previous\n  FROM s\n)\nSELECT interval_start, mean_value AS mean_hpa, observations,\n       first_report_time, last_report_time, change_from_previous\nFROM d\nORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 15–16 July 2024, compare each country’s observation counts in six-hour intervals within each physical storage chunk, including the change from the preceding interval.",
+      "gold_query": "WITH s AS (SELECT tableoid::regclass::text AS storage_chunk, country_code, time_bucket('6 hours', time) AS interval_start, COUNT(*) AS observations FROM isd_observations WHERE time >= '2024-07-15 00:00:00+00' AND time < '2024-07-17 00:00:00+00' GROUP BY 1,2,3) SELECT storage_chunk, country_code, interval_start, observations, observations - LAG(observations) OVER (PARTITION BY storage_chunk, country_code ORDER BY interval_start) AS change_from_previous FROM s ORDER BY storage_chunk, country_code, interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_isd-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each country within each storage chunk with wind-speed readings on both February 12 and 13, 2024, how much higher or lower was the February 13 daily mean wind speed than the February 12 mean? Rank the country-and-chunk groups from largest to smallest by the absolute size of that change.",
+      "gold_query": "WITH s AS (\n  SELECT tableoid::regclass::text AS storage_chunk, country_code,\n         AVG(wind_speed_m_per_s) FILTER (WHERE time >= '2024-02-13 00:00:00+00')\n           - AVG(wind_speed_m_per_s) FILTER (WHERE time < '2024-02-13 00:00:00+00') AS change_m_s\n  FROM isd_observations\n  WHERE time >= '2024-02-12 00:00:00+00'\n    AND time < '2024-02-14 00:00:00+00'\n    AND wind_speed_m_per_s IS NOT NULL\n  GROUP BY 1, 2\n  HAVING COUNT(*) FILTER (WHERE time < '2024-02-13 00:00:00+00') > 0\n     AND COUNT(*) FILTER (WHERE time >= '2024-02-13 00:00:00+00') > 0\n)\nSELECT storage_chunk, country_code, change_m_s\nFROM s\nORDER BY ABS(change_m_s) DESC, country_code, storage_chunk;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_front_door",
+  "source": {
+    "format": "prometheus_matrix_and_oha_json_zip",
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_front_door",
+    "inventory": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_front_door/metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "expected_file_count": 1},
+    "files": [
+      {"path": "data/raw/host-network-latency.zip", "role": "build input", "bytes": 110268464}
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "version": "2.54.1",
+    "image_digest": "sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+    "container": "prometheus-front-door",
+    "data_path": "runtime/prometheus/data/prom_front_door"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/prepare_final_prometheus.py",
+        "--dataset", "prometheus_front_door",
+        "--source-root", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_front_door",
+        "--inventory", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_front_door/metadata/staging_inventory.tsv",
+        "--output", "benchmark/packages/prometheus_front_door/data/blocks",
+        "--work-dir", "benchmark/packages/prometheus_front_door/data/work",
+        "--stats-out", "benchmark/packages/prometheus_front_door/data/stats.json"
+      ]
+    },
+    {"type": "docker_container_remove", "container": "prometheus-front-door", "wait_seconds": 1},
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prom_front_door",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prom_front_door",
+      "delete": true,
+      "exclude": ["lock", "wal", "queries.active"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-front-door",
+      "container": "prometheus-front-door",
+      "wait_seconds": 12
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/verify_prometheus_import.py",
+        "--base-url", "http://127.0.0.1:29102",
+        "--dataset", "prometheus_front_door",
+        "--stats", "benchmark/packages/prometheus_front_door/data/stats.json"
+      ]
+    }
+  ]
+}

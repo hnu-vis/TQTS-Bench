@@ -1,0 +1,2021 @@
+{
+  "database_id": "druid_federal_register",
+  "qa": [
+    {
+      "id": "druid_federal_register-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many Federal Register documents named an agency other than the Environmental Protection Agency?",
+      "gold_query": "SELECT COUNT(*) AS document_count FROM \"druid_federal_register\" WHERE \"agency\" <> 'ENVIRONMENTAL PROTECTION AGENCY';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many Federal Register documents either named an agency other than the Environmental Protection Agency or did not list an agency at all?",
+      "gold_query": "SELECT COUNT(*) AS document_count FROM \"druid_federal_register\" WHERE (\"agency\" <> 'ENVIRONMENTAL PROTECTION AGENCY') OR \"agency\" IS NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which ten Federal Register document numbers were published on October 9, 2025?",
+      "gold_query": "SELECT \"document_id\" FROM \"druid_federal_register\" WHERE __time >= TIMESTAMP '2025-10-09 00:00:00' AND __time < TIMESTAMP '2025-10-09 00:10:00' LIMIT 10;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For December 30 and 31, 2025, which bulk XML issue file supplied the Federal Register documents for each day?",
+      "gold_query": "SELECT TIME_FLOOR(__time, 'P1D') AS publication_day, LATEST(\"source_issue\") AS issue_file FROM \"druid_federal_register\" WHERE __time >= TIMESTAMP '2025-12-30 00:00:00' GROUP BY 1 LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the average of the document counts across the four Federal Register document types?",
+      "gold_query": "SELECT AVG(document_count) AS average_documents_per_type FROM (SELECT \"document_type\", COUNT(*) AS document_count FROM \"druid_federal_register\" GROUP BY \"document_type\");",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "If every document in issue 100 of Federal Register volume 89 were deferred by one issue, what issue number would each document be assigned?",
+      "gold_query": "SELECT \"document_id\", \"issue_number\" + 1 AS deferred_issue_number FROM \"druid_federal_register\" WHERE \"volume\" = 89 AND \"issue_number\" = 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Return all Office of Special Counsel documents classified as notices, rules, or proposed rules.",
+      "gold_query": "SELECT * FROM \"druid_federal_register\" WHERE \"agency\" = 'OFFICE OF SPECIAL COUNSEL' AND \"document_type\" IN ('NOTICE', 'RULE', 'PRORULE');",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "During 2025, how did the Environmental Protection Agency's document output build over time? For each publication day on which it appeared, compare that day's count and the year-to-date total with the combined count over that day and the previous four EPA publication days, noting how many days were available in the rolling window.",
+      "gold_query": "SELECT \"agency\", TIME_FLOOR(__time, 'P1D') AS publication_day, COUNT(*) AS daily_documents, SUM(COUNT(*)) OVER cumulative AS cumulative_documents, SUM(COUNT(*)) OVER moving5 AS rolling_documents, COUNT(1) OVER moving5 AS publication_days_in_window FROM \"druid_federal_register\" WHERE \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' AND __time >= TIMESTAMP '2025-01-01 00:00:00' AND __time < TIMESTAMP '2026-01-01 00:00:00' GROUP BY 1, TIME_FLOOR(__time, 'P1D') WINDOW cumulative AS (PARTITION BY \"agency\" ORDER BY TIME_FLOOR(__time, 'P1D') ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW), moving5 AS (PARTITION BY \"agency\" ORDER BY TIME_FLOOR(__time, 'P1D') ROWS BETWEEN 4 PRECEDING AND CURRENT ROW);",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "agency"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "publication_day"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "daily_documents": "daily_documents",
+              "cumulative_documents": "cumulative_documents",
+              "rolling_documents": "rolling_documents",
+              "publication_days_in_window": "publication_days_in_window"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During January 2025, how many documents of each type were published on each Federal Register publication day?",
+      "gold_query": "SELECT FLOOR(\"__time\" TO DAY) AS publication_day, \"document_type\", COUNT(*) AS document_count FROM \"druid_federal_register\" WHERE __time >= TIMESTAMP '2025-01-01 00:00:00' AND __time < TIMESTAMP '2025-02-01 00:00:00' GROUP BY 1, 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "publication_day"
+            ],
+            "field_columns": [
+              "document_type"
+            ],
+            "value_columns": {
+              "document_count": "{field}"
+            },
+            "fields": {
+              "NOTICE": "notice",
+              "PRESDOCU": "presdocu",
+              "PRORULE": "prorule",
+              "RULE": "rule"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each year and document type, what was the latest Federal Register issue number in which that type appeared?",
+      "gold_query": "SELECT TIME_EXTRACT(\"__time\", 'YEAR') AS publication_year, \"document_type\", LATEST_BY(\"issue_number\", \"__time\") AS latest_issue_number FROM \"druid_federal_register\" GROUP BY 1, 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "publication_year"
+            ],
+            "field_columns": [
+              "document_type"
+            ],
+            "value_columns": {
+              "latest_issue_number": "{field}"
+            },
+            "fields": {
+              "NOTICE": "notice",
+              "PRESDOCU": "presdocu",
+              "PRORULE": "prorule",
+              "RULE": "rule"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Within Federal Register volume 90, which document types account for the most subject-heading text overall? Compare their document counts and the average lengths of nonempty subject and action headings, ranking the types by total subject text. If a type has no nonempty subject or action headings, use zero for the corresponding average.",
+      "gold_query": "SELECT \"document_type\", SUM(COALESCE(CHAR_LENGTH(\"subject\"), 0)) AS total_subject_characters, CASE WHEN SUM(COALESCE(CHAR_LENGTH(\"subject\"), 0)) = 0 THEN 0 ELSE 1.0 * SUM(COALESCE(CHAR_LENGTH(\"subject\"), 0)) / (COUNT(*) FILTER (WHERE CHAR_LENGTH(\"subject\") > 0)) END AS average_subject_characters, CASE WHEN SUM(COALESCE(CHAR_LENGTH(\"action\"), 0)) = 0 THEN 0 ELSE 1.0 * SUM(COALESCE(CHAR_LENGTH(\"action\"), 0)) / (COUNT(*) FILTER (WHERE CHAR_LENGTH(\"action\") > 0)) END AS average_action_characters, COUNT(*) AS document_count FROM \"druid_federal_register\" WHERE \"volume\" = 90 GROUP BY 1 ORDER BY 2 DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "total_subject_characters",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Using January 1, 2025 as the anchor for monthly reporting periods, what is the closing boundary for each of the two Environmental Protection Agency proposed rules published on January 15?",
+      "gold_query": "SELECT \"document_id\", \"__time\" AS publication_date, TIME_CEIL(\"__time\", 'P1M', TIMESTAMP '2025-01-01 00:00:00') AS monthly_reporting_boundary FROM \"druid_federal_register\" WHERE \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' AND \"document_type\" = 'PRORULE' AND __time >= TIMESTAMP '2025-01-15 00:00:00' AND __time < TIMESTAMP '2025-01-16 00:00:00' LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "publication_date"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each publication day in 2025, what was the population variance in subject-title length among documents that had a subject title?",
+      "gold_query": "SELECT DATE_TRUNC('day', __time) AS publication_day, AVG(CHAR_LENGTH(\"subject\") * CHAR_LENGTH(\"subject\")) - AVG(CHAR_LENGTH(\"subject\")) * AVG(CHAR_LENGTH(\"subject\")) AS subject_length_variance FROM \"druid_federal_register\" WHERE TIME_IN_INTERVAL(__time, '2025-01-01/2026-01-01') AND \"subject\" IS NOT NULL GROUP BY 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On January 10, 2024, where did each distinct subject-title length in characters fall within the Department of Commerce and Department of Health and Human Services distributions, ordered from shortest to longest? Compare each length's position, its relative rank (the number of shorter distinct lengths divided by one less than the total number of distinct lengths, or zero if there is only one), and the fraction of distinct lengths at or below it. Which quarter of the ordered distribution did it occupy when the lengths were divided as evenly as possible into four groups, assigning extra lengths to earlier groups, and how did its immediate neighbors compare with the agency's shortest and longest lengths? Use zero for a missing neighbor.",
+      "gold_query": "SELECT \"agency\", CHAR_LENGTH(\"subject\") AS subject_length, ROW_NUMBER() OVER w AS row_no, PERCENT_RANK() OVER w AS pct_rank, CUME_DIST() OVER w AS cumulative_dist, NTILE(4) OVER w AS quartile, COALESCE(LAG(CHAR_LENGTH(\"subject\"), 1) OVER w, 0) AS previous_length, COALESCE(LEAD(CHAR_LENGTH(\"subject\"), 1) OVER w, 0) AS next_length, FIRST_VALUE(CHAR_LENGTH(\"subject\")) OVER w AS shortest_length, LAST_VALUE(CHAR_LENGTH(\"subject\")) OVER (PARTITION BY \"agency\" ORDER BY CHAR_LENGTH(\"subject\") ASC ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS longest_length FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF COMMERCE', 'DEPARTMENT OF HEALTH AND HUMAN SERVICES') AND __time >= TIMESTAMP '2024-01-10 00:00:00' AND __time < TIMESTAMP '2024-01-11 00:00:00' AND \"subject\" IS NOT NULL GROUP BY \"agency\", CHAR_LENGTH(\"subject\"), FLOOR(__time TO DAY) WINDOW w AS (PARTITION BY \"agency\" ORDER BY CHAR_LENGTH(\"subject\") ASC) ORDER BY \"agency\", subject_length;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "agency"
+          ],
+          "order_by": [
+            {
+              "column": "subject_length",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Treating each department's daily document-type total as a separate candidate, what single overall competition rank did each candidate receive across January 2025 when the Department of Commerce and Department of Health and Human Services candidates are ordered together from highest to lowest, with ties sharing a rank and subsequent ranks leaving the corresponding gaps?",
+      "gold_query": "SELECT TIME_FLOOR(__time, 'P1D') AS publication_day, \"agency\", \"document_type\", COUNT(*) AS document_count, RANK() OVER (ORDER BY COUNT(*) DESC) AS publication_rank FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF COMMERCE', 'DEPARTMENT OF HEALTH AND HUMAN SERVICES') AND __time >= TIMESTAMP '2025-01-01 00:00:00' AND __time < TIMESTAMP '2025-02-01 00:00:00' GROUP BY TIME_FLOOR(__time, 'P1D'), \"agency\", \"document_type\" ORDER BY 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "publication_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Rank the distinct gaps between consecutive Federal Register publication dates from longest to shortest.",
+      "gold_query": "SELECT DISTINCT publication_gap_days FROM ( SELECT TIMESTAMPDIFF(DAY, LAG(publication_date) OVER (ORDER BY publication_date), publication_date) AS publication_gap_days FROM (SELECT DISTINCT \"__time\" AS publication_date FROM \"druid_federal_register\") ) WHERE publication_gap_days IS NOT NULL ORDER BY publication_gap_days DESC",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "publication_gap_days",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "On which publication date did the Federal Register move into a new annual volume?",
+      "gold_query": "SELECT issue_date FROM (SELECT issue_date, volume-LAG(volume) OVER (ORDER BY issue_date) AS volume_change FROM (SELECT \"__time\" AS issue_date,MAX(\"volume\") AS volume FROM \"druid_federal_register\" GROUP BY 1)) WHERE volume_change<>0 ORDER BY issue_date",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For March through May of 2024 and 2025, what was the Department of Commerce's average number of documents per day on days when it published at least one document, and what was the 2025 average minus the 2024 average?",
+      "gold_query": "SELECT spring_2024_average, spring_2025_average, spring_2025_average - spring_2024_average AS average_change\nFROM (\n  SELECT AVG(CASE WHEN publication_year = 2024 THEN daily_documents END) AS spring_2024_average,\n         AVG(CASE WHEN publication_year = 2025 THEN daily_documents END) AS spring_2025_average\n  FROM (\n    SELECT TIME_EXTRACT(\"__time\", 'YEAR') AS publication_year, \"__time\", COUNT(*) AS daily_documents\n    FROM \"druid_federal_register\"\n    WHERE \"agency\" = 'DEPARTMENT OF COMMERCE'\n      AND ((\"__time\" >= TIMESTAMP '2024-03-01 00:00:00' AND \"__time\" < TIMESTAMP '2024-06-01 00:00:00')\n        OR (\"__time\" >= TIMESTAMP '2025-03-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-06-01 00:00:00'))\n    GROUP BY 1, 2\n  )\n)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "spring_2024_average": "spring_2024_average",
+              "spring_2025_average": "spring_2025_average",
+              "average_change": "average_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For the final quarter of 2024 and the final quarter of 2025, what was the squared difference between the Federal Aviation Administration's and Coast Guard's document counts, and what was the 2025 value minus the 2024 value?",
+      "gold_query": "SELECT squared_gap_2024, squared_gap_2025, squared_gap_2025 - squared_gap_2024 AS squared_gap_change FROM ( SELECT POWER(SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' AND \"subagency\" = 'Federal Aviation Administration' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' AND \"subagency\" = 'Coast Guard' THEN 1 ELSE 0 END), 2) AS squared_gap_2024, POWER(SUM(CASE WHEN \"__time\" >= TIMESTAMP '2025-10-01 00:00:00' AND \"subagency\" = 'Federal Aviation Administration' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"__time\" >= TIMESTAMP '2025-10-01 00:00:00' AND \"subagency\" = 'Coast Guard' THEN 1 ELSE 0 END), 2) AS squared_gap_2025 FROM \"druid_federal_register\" WHERE \"subagency\" IN ('Federal Aviation Administration', 'Coast Guard') AND ((\"__time\" >= TIMESTAMP '2024-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00') OR (\"__time\" >= TIMESTAMP '2025-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00')) )",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "squared_gap_2024": "squared_gap_2024",
+              "squared_gap_2025": "squared_gap_2025",
+              "squared_gap_change": "squared_gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each Federal Register document category, how many documents were published in 2024 and 2025, and what was the percentage change from the 2024 count to the 2025 count?",
+      "gold_query": "SELECT \"document_type\" AS document_category, SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END) AS documents_2024, SUM(CASE WHEN \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END) AS documents_2025, (SUM(CASE WHEN \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END)) * 100.0 / NULLIF(SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END), 0) AS percent_change FROM \"druid_federal_register\" GROUP BY 1 ORDER BY 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "document_category"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "documents_2024": "documents_2024",
+              "documents_2025": "documents_2025",
+              "percent_change": "percent_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among 2024 FAA regulatory actions with Regulation Identifier Numbers beginning 'RIN 2120-', how many documents with the exact action heading 'ACTION: Final rule.' were published for every document with the exact action heading 'ACTION: Notice of proposed rulemaking (NPRM).'?",
+      "gold_query": "SELECT 1.0 * SUM(CASE WHEN \"action\" = 'ACTION: Final rule.' THEN 1 ELSE 0 END) / SUM(CASE WHEN \"action\" = 'ACTION: Notice of proposed rulemaking (NPRM).' THEN 1 ELSE 0 END) AS \"final_rules_per_nprm\" FROM \"druid_federal_register\" WHERE \"__time\" >= TIMESTAMP '2024-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' AND \"rin\" LIKE 'RIN 2120-%' AND \"action\" IN ('ACTION: Final rule.', 'ACTION: Notice of proposed rulemaking (NPRM).')",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between November 27 and December 31, 2025, which Federal Register publication dates fell in a different week beginning on Monday from the preceding publication date in that period, with at least four days between the two dates?",
+      "gold_query": "SELECT publication_date FROM ( SELECT publication_date, week_start, LAG(week_start) OVER (ORDER BY publication_date) AS prior_week, TIMESTAMPDIFF(DAY, LAG(publication_date) OVER (ORDER BY publication_date), publication_date) AS publication_gap_days FROM ( SELECT DISTINCT \"__time\" AS publication_date, TIME_FLOOR(\"__time\", 'P1W') AS week_start FROM \"druid_federal_register\" WHERE \"__time\" >= TIMESTAMP '2025-11-27 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' ) ) WHERE week_start <> prior_week AND publication_gap_days >= 4 ORDER BY publication_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among Federal Aviation Administration and Coast Guard documents published in 2025, which document had the largest increase in issue number over its publisher's preceding document, in a sequence ordered by publication date and then alphabetically by document number for the same date? If increases tie, prefer the publisher that comes first alphabetically, then the first document number alphabetically.",
+      "gold_query": "SELECT \"document_id\" FROM ( SELECT \"subagency\", \"document_id\", \"issue_number\", \"issue_number\" - LAG(\"issue_number\") OVER (PARTITION BY \"subagency\" ORDER BY \"__time\", \"document_id\") AS issue_number_jump FROM \"druid_federal_register\" WHERE \"subagency\" IN ('Federal Aviation Administration', 'Coast Guard') AND \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' ) WHERE issue_number_jump IS NOT NULL ORDER BY issue_number_jump DESC, \"subagency\", \"document_id\" LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From September through November 2024, which five issues for Commerce, Energy, or Transportation had the largest absolute change in the gap, in days, since that department's preceding publication, compared with its previous gap? Use only gaps within this period, and express each change as the newer gap minus the previous gap. If magnitudes tie, prefer departments alphabetically, then lower issue numbers.",
+      "gold_query": "SELECT \"agency\", \"issue_number\", interval_change_days FROM ( SELECT \"agency\", \"issue_number\", publication_date, publication_gap_days - LAG(publication_gap_days) OVER (PARTITION BY \"agency\" ORDER BY publication_date, \"issue_number\") AS interval_change_days FROM ( SELECT \"agency\", \"issue_number\", publication_date, TIMESTAMPDIFF(DAY, LAG(publication_date) OVER (PARTITION BY \"agency\" ORDER BY publication_date, \"issue_number\"), publication_date) AS publication_gap_days FROM ( SELECT DISTINCT \"agency\", \"issue_number\", \"__time\" AS publication_date FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF COMMERCE', 'DEPARTMENT OF ENERGY', 'DEPARTMENT OF TRANSPORTATION') AND \"__time\" >= TIMESTAMP '2024-09-01 00:00:00' AND \"__time\" < TIMESTAMP '2024-12-01 00:00:00' ) ) ) WHERE interval_change_days IS NOT NULL ORDER BY ABS(interval_change_days) DESC, \"agency\", \"issue_number\" LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-025",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each calendar month in the snapshot, what was the fraction of all Federal Register documents with a recorded CFR citation minus the fraction with a recorded Regulation Identifier Number, and what was that month's difference minus the preceding month's difference?",
+      "gold_query": "SELECT month_start,coverage_gap,coverage_gap-LAG(coverage_gap) OVER (ORDER BY month_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,(COUNT(\"cfr\")-COUNT(\"rin\"))*1.0/COUNT(*) AS coverage_gap FROM \"druid_federal_register\" GROUP BY 1) ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "coverage_gap": "coverage_gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For every document class, how did the number of participating agency headings change quarter to quarter?",
+      "gold_query": "SELECT quarter_start,document_kind,agencies,agencies-LAG(agencies) OVER(PARTITION BY document_kind ORDER BY quarter_start) AS quarterly_change FROM (SELECT TIME_FLOOR(\"__time\",'P3M') AS quarter_start,\"document_type\" AS document_kind,COUNT(DISTINCT \"agency\") AS agencies FROM \"druid_federal_register\" GROUP BY 1,2) ORDER BY document_kind,quarter_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "quarter_start",
+              "document_kind"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "agencies": "agencies",
+              "quarterly_change": "quarterly_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-027",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each document class, what percentage of its publications carried a recorded Regulation Identifier Number each week beginning on Monday in the snapshot, and what was the percentage-point change from the previous week in which that class appeared?",
+      "gold_query": "SELECT week_start,document_kind,rin_rate,rin_rate-LAG(rin_rate) OVER(PARTITION BY document_kind ORDER BY week_start) AS weekly_change FROM (SELECT TIME_FLOOR(\"__time\",'P1W') AS week_start,\"document_type\" AS document_kind,100.0*SUM(CASE WHEN \"rin\" IS NOT NULL THEN 1 ELSE 0 END)/COUNT(*) AS rin_rate FROM \"druid_federal_register\" GROUP BY 1,2) ORDER BY document_kind,week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "week_start",
+              "document_kind"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "rin_rate": "rin_rate",
+              "weekly_change": "weekly_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar month had its first Federal Register publication latest after the start of the month?",
+      "gold_query": "SELECT month_start, publication_date, TIMESTAMPDIFF(DAY, month_start, publication_date) AS opening_delay_days FROM ( SELECT month_start, publication_date, ROW_NUMBER() OVER (PARTITION BY month_start ORDER BY publication_date) AS publication_rank FROM (SELECT DISTINCT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"__time\" AS publication_date FROM \"druid_federal_register\") ) WHERE publication_rank = 1 ORDER BY opening_delay_days DESC, month_start LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Using weeks beginning on Monday and any one document from each week's last publication day to represent its closing classification, what was the last publication date of the most recent week whose closing classification differed from the preceding week's?",
+      "gold_query": "SELECT week_end FROM (SELECT week_start,week_end,ending_type,LAG(ending_type) OVER (ORDER BY week_start) AS prior_type FROM (SELECT TIME_FLOOR(\"__time\",'P1W') AS week_start,MAX(\"__time\") AS week_end,LATEST_BY(\"document_type\",\"__time\") AS ending_type FROM \"druid_federal_register\" GROUP BY 1)) WHERE ending_type<>prior_type ORDER BY week_start DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar quarter had the largest increase in its final issue number from the preceding quarter?",
+      "gold_query": "SELECT quarter_start,final_issue-LAG(final_issue) OVER(ORDER BY quarter_start) AS final_issue_change FROM (SELECT TIME_FLOOR(\"__time\",'P3M') AS quarter_start,LATEST_BY(\"issue_number\",\"__time\") AS final_issue FROM \"druid_federal_register\" GROUP BY 1) ORDER BY final_issue_change DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In 2024, when did the quarterly share of publications credited to a subagency switch from rising to falling or from falling to rising?",
+      "gold_query": "SELECT quarter_start FROM ( SELECT quarter_start, subagency_share, share_change, LAG(share_change) OVER (ORDER BY quarter_start) AS prior_share_change FROM ( SELECT quarter_start, subagency_share, subagency_share - LAG(subagency_share) OVER (ORDER BY quarter_start) AS share_change FROM ( SELECT TIME_FLOOR(\"__time\", 'P3M') AS quarter_start, 1.0 * SUM(CASE WHEN \"subagency\" IS NOT NULL THEN 1 ELSE 0 END) / COUNT(*) AS subagency_share FROM \"druid_federal_register\" WHERE \"__time\" >= TIMESTAMP '2024-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P3M') ) ) ) WHERE share_change * prior_share_change < 0 ORDER BY quarter_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Transportation Department rules in 2025, which month starts followed a document-count increase of more than 10 percent?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start,(documents-LAG(documents) OVER (ORDER BY month_start))*1.0/NULLIF(LAG(documents) OVER (ORDER BY month_start),0) AS growth_rate FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,COUNT(*) AS documents FROM \"druid_federal_register\" WHERE \"agency\"='DEPARTMENT OF TRANSPORTATION' AND \"document_type\"='RULE' AND \"__time\">=TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1)) WHERE growth_rate>0.1 ORDER BY month_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Securities and Exchange Commission publications in 2024, which month starts followed a change of more than two in the number of represented action categories?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start,action_categories-LAG(action_categories) OVER (ORDER BY month_start) AS category_change FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,COUNT(DISTINCT \"action\") AS action_categories FROM \"druid_federal_register\" WHERE \"agency\"='SECURITIES AND EXCHANGE COMMISSION' AND \"__time\"<TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1)) WHERE ABS(category_change)>2 ORDER BY month_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among Commerce, Energy, and Transportation in 2025, rank the departments by their largest month-to-month advance in the issue number of their first publication each month.",
+      "gold_query": "SELECT \"agency\", issue_number_advance FROM ( SELECT \"agency\", issue_number_advance, ROW_NUMBER() OVER (PARTITION BY \"agency\" ORDER BY issue_number_advance DESC, month_start) AS advance_rank FROM ( SELECT \"agency\", month_start, \"issue_number\" - LAG(\"issue_number\") OVER (PARTITION BY \"agency\" ORDER BY month_start) AS issue_number_advance FROM ( SELECT \"agency\", month_start, \"issue_number\" FROM ( SELECT \"agency\", TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"issue_number\", ROW_NUMBER() OVER (PARTITION BY \"agency\", TIME_FLOOR(\"__time\", 'P1M') ORDER BY \"__time\", \"document_id\") AS monthly_publication_rank FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF COMMERCE', 'DEPARTMENT OF ENERGY', 'DEPARTMENT OF TRANSPORTATION') AND \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' ) WHERE monthly_publication_rank = 1 ) ) ) WHERE advance_rank = 1 ORDER BY issue_number_advance DESC, \"agency\"",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "issue_number_advance",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-035",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between July and September 2025, what was the first calendar week in which both the EPA and FCC published a rule?",
+      "gold_query": "SELECT epa.week_start FROM ( SELECT DISTINCT TIME_FLOOR(\"__time\", 'P1W') AS week_start FROM \"druid_federal_register\" WHERE \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' AND \"document_type\" = 'RULE' AND \"__time\" >= TIMESTAMP '2025-07-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-10-01 00:00:00' ) AS epa INNER JOIN ( SELECT DISTINCT TIME_FLOOR(\"__time\", 'P1W') AS week_start FROM \"druid_federal_register\" WHERE \"agency\" = 'FEDERAL COMMUNICATIONS COMMISSION' AND \"document_type\" = 'RULE' AND \"__time\" >= TIMESTAMP '2025-07-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-10-01 00:00:00' ) AS fcc ON epa.week_start = fcc.week_start ORDER BY epa.week_start LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each month from October through December 2024, which pair of Coast Guard and Federal Aviation Administration rule-publication dates in that month had the smallest absolute gap in days? If pairs tie, choose the earliest Coast Guard date, then the earliest FAA date.",
+      "gold_query": "SELECT month_start, coast_guard_date, faa_date FROM ( SELECT coast_guard.month_start, coast_guard.publication_date AS coast_guard_date, faa.publication_date AS faa_date, ROW_NUMBER() OVER (PARTITION BY coast_guard.month_start ORDER BY ABS(TIMESTAMPDIFF(DAY, coast_guard.publication_date, faa.publication_date)), coast_guard.publication_date, faa.publication_date) AS proximity_rank FROM ( SELECT DISTINCT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"__time\" AS publication_date FROM \"druid_federal_register\" WHERE \"subagency\" = 'Coast Guard' AND \"document_type\" = 'RULE' AND \"__time\" >= TIMESTAMP '2024-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' ) AS coast_guard INNER JOIN ( SELECT DISTINCT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"__time\" AS publication_date FROM \"druid_federal_register\" WHERE \"subagency\" = 'Federal Aviation Administration' AND \"document_type\" = 'RULE' AND \"__time\" >= TIMESTAMP '2024-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' ) AS faa ON coast_guard.month_start = faa.month_start ) WHERE proximity_rank = 1 ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "coast_guard_date": "coast_guard_date",
+              "faa_date": "faa_date"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each quarter, what was the first publication date shared by the Transportation and Health and Human Services departments?",
+      "gold_query": "SELECT TIME_FLOOR(issue_date,'P3M') AS quarter_start,MIN(issue_date) AS first_shared_date FROM (SELECT \"__time\" AS issue_date,MAX(CASE WHEN \"agency\"='DEPARTMENT OF TRANSPORTATION' THEN 1 ELSE 0 END) AS has_transportation,MAX(CASE WHEN \"agency\"='DEPARTMENT OF HEALTH AND HUMAN SERVICES' THEN 1 ELSE 0 END) AS has_health FROM \"druid_federal_register\" GROUP BY 1) WHERE has_transportation=1 AND has_health=1 GROUP BY 1 ORDER BY quarter_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-038",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar month had the second-steepest decline in the number of distinct publishing agencies from the preceding month?",
+      "gold_query": "SELECT month_start, agency_count, agency_count - LAG(agency_count) OVER (ORDER BY month_start) AS agency_count_change FROM ( SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, COUNT(DISTINCT \"agency\") AS agency_count FROM \"druid_federal_register\" GROUP BY TIME_FLOOR(\"__time\", 'P1M') ) QUALIFY agency_count_change IS NOT NULL ORDER BY agency_count_change, month_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the last Federal Register publication date of the week beginning on Monday with the largest absolute week-to-week change in the fraction of documents with a recorded Regulation Identifier Number, and how large was that change on a 0-to-1 scale?",
+      "gold_query": "SELECT week_end,ABS(rin_share-LAG(rin_share) OVER (ORDER BY week_start)) AS share_change FROM (SELECT TIME_FLOOR(\"__time\",'P1W') AS week_start,MAX(\"__time\") AS week_end,COUNT(\"rin\")*1.0/COUNT(*) AS rin_share FROM \"druid_federal_register\" GROUP BY 1) ORDER BY share_change DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar quarter had the largest absolute change from the preceding quarter in the average number of documents per Federal Register issue, and how large was that difference in documents per issue?",
+      "gold_query": "SELECT quarter_start, rate_change FROM (\n  SELECT quarter_start, rate_change, DENSE_RANK() OVER (ORDER BY rate_change DESC) AS change_rank\n  FROM (\n    SELECT quarter_start, ABS(documents_per_issue - LAG(documents_per_issue) OVER (ORDER BY quarter_start)) AS rate_change\n    FROM (\n      SELECT quarter_start, AVG(issue_documents) AS documents_per_issue\n      FROM (\n        SELECT TIME_FLOOR(\"__time\", 'P3M') AS quarter_start, \"__time\", COUNT(*) AS issue_documents\n        FROM \"druid_federal_register\" GROUP BY 1, 2\n      ) GROUP BY 1\n    )\n  ) WHERE rate_change IS NOT NULL\n) WHERE change_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From April through June 2025, which three calendar weeks had the closest rule counts between the EPA and FCC?",
+      "gold_query": "SELECT week_start, epa_rules, fcc_rules, epa_rules - fcc_rules AS rule_gap FROM ( SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, SUM(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' THEN 1 ELSE 0 END) AS epa_rules, SUM(CASE WHEN \"agency\" = 'FEDERAL COMMUNICATIONS COMMISSION' THEN 1 ELSE 0 END) AS fcc_rules FROM \"druid_federal_register\" WHERE \"agency\" IN ('ENVIRONMENTAL PROTECTION AGENCY', 'FEDERAL COMMUNICATIONS COMMISSION') AND \"document_type\" = 'RULE' AND \"__time\" >= TIMESTAMP '2025-04-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-07-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W') ) ORDER BY ABS(epa_rules - fcc_rules), week_start LIMIT 3",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 2025, which calendar month had the greatest overlap in the distinct recorded CFR citation headings used by the Environmental Protection Agency and Department of Transportation, measured as the number of headings used by both divided by the number used by either? Treat each complete citation heading as one citation, even if it names multiple CFR parts.",
+      "gold_query": "SELECT month_start FROM (\n  SELECT month_start, DENSE_RANK() OVER (ORDER BY citation_overlap DESC) AS overlap_rank\n  FROM (\n    SELECT month_start, SUM(CASE WHEN has_epa = 1 AND has_transportation = 1 THEN 1 ELSE 0 END) * 1.0 / COUNT(*) AS citation_overlap\n    FROM (\n      SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"cfr\",\n             MAX(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' THEN 1 ELSE 0 END) AS has_epa,\n             MAX(CASE WHEN \"agency\" = 'DEPARTMENT OF TRANSPORTATION' THEN 1 ELSE 0 END) AS has_transportation\n      FROM \"druid_federal_register\"\n      WHERE \"agency\" IN ('ENVIRONMENTAL PROTECTION AGENCY', 'DEPARTMENT OF TRANSPORTATION')\n        AND \"cfr\" IS NOT NULL AND \"__time\" >= TIMESTAMP '2025-01-01 00:00:00'\n        AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00'\n      GROUP BY 1, 2\n    ) GROUP BY 1\n  )\n) WHERE overlap_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 2025 months had more than 15 currently represented agencies in both rules and proposed rules?",
+      "gold_query": "SELECT month_start FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,COUNT(DISTINCT CASE WHEN \"document_type\"='RULE' THEN \"agency\" END) AS rule_agencies,COUNT(DISTINCT CASE WHEN \"document_type\"='PRORULE' THEN \"agency\" END) AS proposed_agencies FROM \"druid_federal_register\" WHERE \"__time\">=TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1) WHERE rule_agencies>15 AND proposed_agencies>15 ORDER BY month_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2024, in which quarters did rules represent more distinct CFR citations than proposed rules?",
+      "gold_query": "SELECT quarter_start FROM (SELECT TIME_FLOOR(\"__time\",'P3M') AS quarter_start,COUNT(DISTINCT CASE WHEN \"document_type\"='RULE' THEN \"cfr\" END) AS rule_citations,COUNT(DISTINCT CASE WHEN \"document_type\"='PRORULE' THEN \"cfr\" END) AS proposed_citations FROM \"druid_federal_register\" WHERE \"__time\"<TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1) WHERE rule_citations>proposed_citations ORDER BY quarter_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which 2025 months had subject coverage above 95 percent and action coverage above 60 percent?",
+      "gold_query": "SELECT month_start FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,COUNT(\"subject\")*1.0/COUNT(*) AS subject_coverage,COUNT(\"action\")*1.0/COUNT(*) AS action_coverage FROM \"druid_federal_register\" WHERE \"__time\">=TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1) WHERE subject_coverage>0.95 AND action_coverage>0.6 ORDER BY month_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among 2025 publications with a recorded Regulation Identifier Number, in which months did documents with the exact action heading 'ACTION: Final rule.' outnumber those with the exact action heading 'ACTION: Notice of proposed rulemaking (NPRM).' by more than two to one?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'P1M') AS \"month_start\" FROM \"druid_federal_register\" WHERE \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' AND \"rin\" IS NOT NULL AND \"action\" IN ('ACTION: Final rule.', 'ACTION: Notice of proposed rulemaking (NPRM).') GROUP BY 1 HAVING SUM(CASE WHEN \"action\" = 'ACTION: Final rule.' THEN 1 ELSE 0 END) > 2 * SUM(CASE WHEN \"action\" = 'ACTION: Notice of proposed rulemaking (NPRM).' THEN 1 ELSE 0 END) ORDER BY 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During March 2025, on which date did the absolute difference between the Environmental Protection Agency's and Department of Transportation's document counts increase most over the preceding date in March on which either published? Treat an agency with no documents on a date as having zero, express the signed gap as the EPA count minus the Transportation count, and choose the earlier date if increases tie.",
+      "gold_query": "SELECT publication_date, document_gap FROM (SELECT publication_date, document_gap, ROW_NUMBER() OVER (ORDER BY gap_change DESC, publication_date) AS selection_rank FROM (SELECT publication_date, document_gap, ABS(document_gap) - LAG(ABS(document_gap)) OVER (ORDER BY publication_date) AS gap_change FROM ( SELECT \"__time\" AS publication_date, SUM(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF TRANSPORTATION' THEN 1 ELSE 0 END) AS document_gap FROM \"druid_federal_register\" WHERE \"agency\" IN ('ENVIRONMENTAL PROTECTION AGENCY', 'DEPARTMENT OF TRANSPORTATION') AND \"__time\" >= TIMESTAMP '2025-03-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-04-01 00:00:00' GROUP BY \"__time\" )) WHERE gap_change IS NOT NULL) WHERE selection_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In the final quarter of 2024, when did Energy first publish more notices than Commerce after publishing fewer on the previous date when either department issued a notice?",
+      "gold_query": "SELECT publication_date FROM ( SELECT publication_date, notice_gap, LAG(notice_gap) OVER (ORDER BY publication_date) AS prior_notice_gap FROM ( SELECT \"__time\" AS publication_date, SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF ENERGY' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF COMMERCE' THEN 1 ELSE 0 END) AS notice_gap FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF ENERGY', 'DEPARTMENT OF COMMERCE') AND \"document_type\" = 'NOTICE' AND \"__time\" >= TIMESTAMP '2024-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' GROUP BY \"__time\" ) ) WHERE publication_date>=TIMESTAMP '2024-10-01 00:00:00' AND notice_gap > 0 AND prior_notice_gap < 0 ORDER BY publication_date LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among notices, rules, and proposed rules, rank document classes by the year-aligned shift in their first publication date from 2024 to 2025.",
+      "gold_query": "SELECT document_kind,TIMESTAMPDIFF(DAY,TIME_SHIFT(first_2024,'P1Y',1),first_2025) AS first_date_shift FROM (SELECT document_kind,MAX(CASE WHEN yr=2024 THEN first_date END) AS first_2024,MAX(CASE WHEN yr=2025 THEN first_date END) AS first_2025 FROM (SELECT \"document_type\" AS document_kind,TIME_EXTRACT(\"__time\",'YEAR') AS yr,MIN(\"__time\") AS first_date FROM \"druid_federal_register\" WHERE \"document_type\" IN ('NOTICE','RULE','PRORULE') GROUP BY 1,2) GROUP BY 1) ORDER BY first_date_shift DESC",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "first_date_shift",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among CFR parts cited by rules or proposed rules in both years, which five had the largest decline in publication count from 2024 to 2025?",
+      "gold_query": "SELECT \"cfr\" FROM ( SELECT \"cfr\", SUM(CASE WHEN \"__time\" < TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END) AS documents_2024, SUM(CASE WHEN \"__time\" >= TIMESTAMP '2025-01-01 00:00:00' THEN 1 ELSE 0 END) AS documents_2025 FROM \"druid_federal_register\" WHERE \"cfr\" IS NOT NULL AND \"document_type\" IN ('RULE', 'PRORULE') AND \"__time\" >= TIMESTAMP '2024-01-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' GROUP BY \"cfr\" ) WHERE documents_2024 > 0 AND documents_2025 > 0 ORDER BY documents_2025 - documents_2024, \"cfr\" LIMIT 5",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which second-half 2024 issue date exposed the greatest combined variety of RINs across rules and proposed rules?",
+      "gold_query": "SELECT issue_date,rule_rins+proposed_rins AS combined_rins FROM (SELECT \"__time\" AS issue_date,COUNT(DISTINCT CASE WHEN \"document_type\"='RULE' THEN \"rin\" END) AS rule_rins,COUNT(DISTINCT CASE WHEN \"document_type\"='PRORULE' THEN \"rin\" END) AS proposed_rins FROM \"druid_federal_register\" WHERE \"__time\">=TIMESTAMP '2024-07-01 00:00:00' AND \"__time\"<TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1) ORDER BY combined_rins DESC,issue_date LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In 2025, which publication date and document class had the greatest number of distinct agency headings?",
+      "gold_query": "SELECT \"__time\" AS publication_date,\"document_type\" AS document_kind,COUNT(DISTINCT \"agency\") AS agency_headings FROM \"druid_federal_register\" WHERE \"volume\"=90 GROUP BY 1,2 ORDER BY agency_headings DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In the second half of 2024, which publication date and agency had the broadest set of distinct action labels?",
+      "gold_query": "SELECT \"__time\" AS publication_date,\"agency\" AS agency_name,COUNT(DISTINCT \"action\") AS action_labels FROM \"druid_federal_register\" WHERE \"__time\">=TIMESTAMP '2024-07-01 00:00:00' AND \"__time\"<TIMESTAMP '2025-01-01 00:00:00' AND \"agency\" IS NOT NULL GROUP BY 1,2 ORDER BY action_labels DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which week had the largest change in the gap between represented agency and subagency counts?",
+      "gold_query": "SELECT week_start,ABS(cardinality_gap-LAG(cardinality_gap) OVER (ORDER BY week_start)) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\",'P1W') AS week_start,COUNT(DISTINCT \"agency\")-COUNT(DISTINCT \"subagency\") AS cardinality_gap FROM \"druid_federal_register\" GROUP BY 1) ORDER BY gap_change DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-055",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At each available month-to-month transition, which document class had the largest increase in publication count?",
+      "gold_query": "SELECT month_start,document_kind,monthly_change FROM (SELECT month_start,document_kind,monthly_change,ROW_NUMBER() OVER(PARTITION BY month_start ORDER BY monthly_change DESC) AS rnk FROM (SELECT month_start,document_kind,documents-LAG(documents) OVER(PARTITION BY document_kind ORDER BY month_start) AS monthly_change FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,\"document_type\" AS document_kind,COUNT(*) AS documents FROM \"druid_federal_register\" GROUP BY 1,2))) WHERE monthly_change IS NOT NULL AND rnk=1 ORDER BY month_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At each week-to-week transition in the snapshot, which document class had the largest absolute percentage-point change in the share of its documents with a recorded Regulation Identifier Number? Use weeks beginning on Monday and compare each class with its previous week with publications, expressing the signed change as the current percentage minus the previous percentage and choosing any one class if changes tie.",
+      "gold_query": "SELECT week_start,document_kind,weekly_change FROM (SELECT week_start,document_kind,weekly_change,ROW_NUMBER() OVER(PARTITION BY week_start ORDER BY ABS(weekly_change) DESC) AS rnk FROM (SELECT week_start,document_kind,rin_rate-LAG(rin_rate) OVER(PARTITION BY document_kind ORDER BY week_start) AS weekly_change FROM (SELECT TIME_FLOOR(\"__time\",'P1W') AS week_start,\"document_type\" AS document_kind,100.0*SUM(CASE WHEN \"rin\" IS NOT NULL THEN 1 ELSE 0 END)/COUNT(*) AS rin_rate FROM \"druid_federal_register\" GROUP BY 1,2))) WHERE weekly_change IS NOT NULL AND rnk=1 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From September 2 through December 31, 2024, what was the first week beginning on Monday in which the Department of the Treasury published more proposed rules than the Environmental Protection Agency, after publishing fewer in the preceding week in this period when either agency published a proposed rule? Treat an agency with no proposed rules in a week as having zero.",
+      "gold_query": "SELECT week_start FROM ( SELECT week_start, proposed_rule_gap, LAG(proposed_rule_gap) OVER (ORDER BY week_start) AS prior_gap FROM ( SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF THE TREASURY' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' THEN 1 ELSE 0 END) AS proposed_rule_gap FROM \"druid_federal_register\" WHERE \"agency\" IN ('DEPARTMENT OF THE TREASURY', 'ENVIRONMENTAL PROTECTION AGENCY') AND \"document_type\" = 'PRORULE' AND \"__time\" >= TIMESTAMP '2024-09-02 00:00:00' AND \"__time\" < TIMESTAMP '2025-01-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W') ) ) WHERE proposed_rule_gap > 0 AND prior_gap < 0 ORDER BY week_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In 2024, which calendar quarter had the largest absolute difference from the preceding quarter in the ratio of documents with 'final rule' in their action headings to documents with 'proposed rule' in their action headings, ignoring capitalization?",
+      "gold_query": "SELECT quarter_start FROM (SELECT quarter_start, DENSE_RANK() OVER (ORDER BY ratio_change DESC) AS change_rank FROM (SELECT quarter_start,ABS(action_ratio-LAG(action_ratio) OVER (ORDER BY quarter_start)) AS ratio_change FROM (SELECT TIME_FLOOR(\"__time\",'P3M') AS quarter_start,SUM(CASE WHEN LOWER(\"action\") LIKE '%final rule%' THEN 1 ELSE 0 END)*1.0/NULLIF(SUM(CASE WHEN LOWER(\"action\") LIKE '%proposed rule%' THEN 1 ELSE 0 END),0) AS action_ratio FROM \"druid_federal_register\" WHERE \"__time\"<TIMESTAMP '2025-01-01 00:00:00' GROUP BY 1)) WHERE ratio_change IS NOT NULL) WHERE change_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_federal_register-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "From July through December 2025, which month had the largest change in the gap between the EPA's and Transportation's shares of RIN-bearing rulemaking documents that were proposed rules?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start, proposed_share_gap, proposed_share_gap - LAG(proposed_share_gap) OVER (ORDER BY month_start) AS gap_change FROM ( SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, 1.0 * SUM(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' AND \"document_type\" = 'PRORULE' THEN 1 ELSE 0 END) / SUM(CASE WHEN \"agency\" = 'ENVIRONMENTAL PROTECTION AGENCY' THEN 1 ELSE 0 END) - 1.0 * SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF TRANSPORTATION' AND \"document_type\" = 'PRORULE' THEN 1 ELSE 0 END) / SUM(CASE WHEN \"agency\" = 'DEPARTMENT OF TRANSPORTATION' THEN 1 ELSE 0 END) AS proposed_share_gap FROM \"druid_federal_register\" WHERE \"agency\" IN ('ENVIRONMENTAL PROTECTION AGENCY', 'DEPARTMENT OF TRANSPORTATION') AND \"document_type\" IN ('RULE', 'PRORULE') AND \"rin\" IS NOT NULL AND \"__time\" >= TIMESTAMP '2025-06-01 00:00:00' AND \"__time\" < TIMESTAMP '2026-01-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1M') ) QUALIFY month_start >= TIMESTAMP '2025-07-01 00:00:00' AND LAG(proposed_share_gap) OVER (ORDER BY month_start) IS NOT NULL ORDER BY ABS(gap_change) DESC, month_start LIMIT 1) answer",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

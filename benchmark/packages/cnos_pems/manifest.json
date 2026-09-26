@@ -1,0 +1,96 @@
+{
+  "package": {
+    "id": "cnos_pems",
+    "domain": "Transportation",
+    "schema_model": "tagged_timeseries_table",
+    "query_language": "CnosDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "CnosDB PeMS 12-week traffic speed",
+      "description": "Traffic-speed series for 11,160 California PeMS sensor locations from the first 12 weeks of 2018. The benchmark stores the complete 12-week matrix once because the supplied 4-week and 8-week matrices are exact cumulative prefixes.",
+      "engine": {
+        "name": "cnosdb",
+        "version": "2.4.3.4"
+      },
+      "query_language": "CnosDB SQL: DataFusion-inspired SQL over CnosDB TSKV tables. Use ordinary aggregates such as COUNT, AVG, MIN, and MAX; group or filter by the sensor_id tag; use date_bin for time bucketing when needed; and express bounded UTC windows as half-open predicates with time >= TIMESTAMP 'start' and time < TIMESTAMP 'end'.",
+      "time": {
+        "current_time": "2018-03-25T23:55:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2018-01-01T00:00:00Z",
+            "end": "2018-03-25T23:55:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "pems_speed",
+          "description": "CnosDB TSKV table containing one row for every cell of the canonical 12-week traffic-speed matrix: one five-minute observation for each row-derived sensor series and reconstructed timestamp.",
+          "kind": "tskv_table",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP(ns)",
+            "role": "time",
+            "description": "Benchmark UTC timestamp reconstructed from matrix column order. Column 0 is 2018-01-01T00:00:00Z and each following column advances five minutes, matching the source's 288 observations per day for the first 12 weeks of 2018."
+          },
+          "tags": [
+            {
+              "name": "sensor_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Indexed benchmark identifier reconstructed from the stable one-based matrix row: source row 1 is `sensor_00001` and row 11,160 is `sensor_11160`. The archive identifies rows as sensor/location series but supplies no original station ID, road name, coordinates, district, or adjacency; a question's five-digit sensor number maps to the same five digits after the `sensor_` prefix.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^sensor_[0-9]{5}$",
+                "description": "Row-derived identifier format. The physical database contains the contiguous set sensor_00001 through sensor_11160; other five-digit strings matching the format are not present."
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "speed",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Traffic-speed value for the sensor/location series at the reconstructed five-minute timestamp. The Zenodo record identifies the quantity as traffic speed but does not declare a physical unit for the matrix values.",
+              "unit": null,
+              "value_semantics": "One source-provided traffic-speed magnitude per sensor and five-minute interval. Values may be compared or aggregated across sensors and fixed time windows, but no mph, km/h, or other physical unit should be inferred."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "sensor_id"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "A Large Scale PeMS Traffic Speed Dataset",
+      "uri": "https://zenodo.org/records/3939793",
+      "version": "v1",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "cnosdb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:28902",
+      "endpoint": "/api/v1/sql",
+      "database": "cnos_pems",
+      "tables": [
+        "pems_speed"
+      ],
+      "username": "root"
+    }
+  }
+}

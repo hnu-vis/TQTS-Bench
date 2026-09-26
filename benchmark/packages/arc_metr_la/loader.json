@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "database_id": "arc_metr_la",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Arc/arc_metr_la",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/metr-la-complete-v1.zip", "role": "build input; complete METR-LA bundle", "bytes": 15033046, "sha256": "111166f3d6348a31230f25c74d1f997a6d4385899b0f93695720da330d5daac5"}
+    ]
+  },
+  "target": {"tsdb": "Arc", "version": "26.06.3", "database": "arc_metr_la", "container": "arc-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/arc/docker-compose.yml", "service": "arc-final", "container": "arc-final", "wait_seconds": 2},
+    {"type": "docker_exec", "container": "arc-final", "command": ["bash", "-lc", "exec 3<>/dev/tcp/127.0.0.1/8000"], "retries": 30, "retry_delay": 2},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_arc.py", "load", "--package", "arc_metr_la", "--base-url", "http://127.0.0.1:24800", "--timeout", "21600"]}
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_rmpd",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/RaimaDB/raima_rmpd",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/samples.zip",
+        "role": "build input / official six-trajectory sample CSV closure",
+        "bytes": 4043321,
+        "sha256": "5065e7f5586e83a89369b5babdc5f76afa62ae0581f221fdbe0c288e4f9462ed"
+      },
+      {
+        "path": "data/raw/schema_rmpd.sql",
+        "role": "build input / upstream PostgreSQL schema and relationship dictionary",
+        "bytes": 28586,
+        "sha256": "2a3e67f94836bc794141b7e951f2df4c1c2064f29d136904fb793c572901aebe"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "image_digest": "sha256:05ea1901ea421acf031b74e65b737fc911500e7f61189380596f84da18963fd1",
+    "org": "tsbench",
+    "bucket": "influx2_rmpd",
+    "container": "influxdb2-local",
+    "host_port": 28086
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb2/docker-compose.yml",
+      "container": "influxdb2-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb2-local",
+      "command": ["influx", "ping"],
+      "retries": 10,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "transform",
+        "--package", "influx2_rmpd", "--output-dir",
+        "benchmark/packages/influx2_rmpd/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "reset-bucket",
+        "--package", "influx2_rmpd"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "load",
+        "--package", "influx2_rmpd", "--output-dir",
+        "benchmark/packages/influx2_rmpd/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "uv", "run", "python", "scripts/import_final_influxdb2.py", "verify",
+        "--package", "influx2_rmpd", "--output-dir",
+        "benchmark/packages/influx2_rmpd/data/line_protocol"
+      ]
+    }
+  ]
+}

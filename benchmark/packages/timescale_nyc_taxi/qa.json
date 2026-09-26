@@ -1,0 +1,2166 @@
+{
+  "database_id": "timescale_nyc_taxi",
+  "qa": [
+    {
+      "id": "timescale_nyc_taxi-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which complete rate definitions are labeled as standard rates among codes up to 3, or as group rides among codes above 3?",
+      "gold_query": "SELECT * FROM rates WHERE description = CASE WHEN rate_code > 3 THEN 'group ride' ELSE 'standard rate' END;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What is the approximate storage footprint, in bytes, of the ride-record hypertable, broken down by storage component?",
+      "gold_query": "SELECT * FROM hypertable_approximate_detailed_size('rides');",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "table_bytes": "table_bytes",
+              "index_bytes": "index_bytes",
+              "toast_bytes": "toast_bytes",
+              "total_bytes": "total_bytes"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many yellow-taxi trips are in the sample?",
+      "gold_query": "SELECT COUNT(*) FROM rides;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the average metered fare for pickups on January 15, 2016?",
+      "gold_query": "SELECT AVG(fare_amount) FROM rides WHERE pickup_datetime BETWEEN '2016-01-15 00:00:00' AND '2016-01-15 23:59:59';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each trip-record provider and pickup day, how closely did trip distance and metered fare move together?",
+      "gold_query": "SELECT vendor_id, time_bucket('1 day'::interval, pickup_datetime) AS bucket, corr(stats_agg(trip_distance, fare_amount)) AS summary FROM rides GROUP BY vendor_id, time_bucket('1 day'::interval, pickup_datetime);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When was the latest pickup in the sample for each trip-record provider?",
+      "gold_query": "SELECT vendor_id, max(pickup_datetime) FROM rides GROUP BY vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "During January 2016, how much did Creative Mobile Technologies' rides charge passengers in total each day, starting with the latest date?",
+      "gold_query": "SELECT time_bucket('1 day', pickup_datetime) AS date, sum(total_amount) AS total_charge FROM rides WHERE vendor_id = '1' AND pickup_datetime >= '2016-01-01' AND pickup_datetime < '2016-02-01' GROUP BY date ORDER BY date DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "date",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For the 20 most recent pickup-day and provider-code combinations, compare trip volume with the average and highest metered fares. Within each day, order provider codes from lowest to highest.",
+      "gold_query": "SELECT time_bucket('1 day', pickup_datetime) AS day, vendor_id, COUNT(*) as trips, ROUND(AVG(fare_amount)::numeric, 2) as avg_fare, ROUND(MAX(fare_amount)::numeric, 2) as max_fare FROM rides GROUP BY day, vendor_id ORDER BY day DESC, vendor_id LIMIT 20;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "day",
+              "direction": "desc",
+              "nulls": "last"
+            },
+            {
+              "column": "vendor_id",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day",
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "trips": "trips",
+              "avg_fare": "avg_fare",
+              "max_fare": "max_fare"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across the latest 24 one-hour periods with recorded pickups, starting with the most recent, how did trip volume, average metered fare, and total recorded tips vary?",
+      "gold_query": "SELECT time_bucket('1 hour', pickup_datetime) AS hour, COUNT(*) as trips, ROUND(AVG(fare_amount)::numeric, 2) as avg_fare, ROUND(SUM(tip_amount)::numeric, 2) as total_tips FROM rides GROUP BY hour ORDER BY hour DESC LIMIT 24;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "hour",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "trips": "trips",
+              "avg_fare": "avg_fare",
+              "total_tips": "total_tips"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How do the trip-record provider codes compare in overall ride volume, average metered fare, recorded tip, and party size, ranked from most rides to fewest?",
+      "gold_query": "SELECT vendor_id, COUNT(*) as trips, ROUND(AVG(fare_amount)::numeric, 2) as avg_fare, ROUND(AVG(tip_amount)::numeric, 2) as avg_tip, ROUND(AVG(passenger_count)::numeric, 2) as avg_passengers FROM rides GROUP BY vendor_id ORDER BY trips DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "trips",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "trips": "trips",
+              "avg_fare": "avg_fare",
+              "avg_tip": "avg_tip",
+              "avg_passengers": "avg_passengers"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each trip-record provider and pickup day, how much of the variation in metered fares was explained by trip distance?",
+      "gold_query": "SELECT vendor_id, time_bucket('1 day'::interval, pickup_datetime) AS bucket, determination_coeff(stats_agg(trip_distance, fare_amount)) AS summary FROM rides GROUP BY vendor_id, time_bucket('1 day'::interval, pickup_datetime);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among providers with rides in the week leading up to November 18, 2017, what was each one's latest non-null total amount charged to a passenger and its pickup time?",
+      "gold_query": "SELECT DISTINCT ON (vendor_id) pickup_datetime, vendor_id, total_amount FROM rides WHERE total_amount is not null AND pickup_datetime > TIMESTAMP '2017-11-18 00:00:00' - INTERVAL '1 week' ORDER BY vendor_id, pickup_datetime DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What complete trip record or records occur at each provider's latest pickup time?",
+      "gold_query": "SELECT r1.* FROM rides r1 WHERE r1.pickup_datetime = (SELECT max(r2.pickup_datetime) FROM rides r2 WHERE r2.vendor_id = r1.vendor_id);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Using a compact daily fare summary capped at 200 buckets and 0.1% maximum relative error, what was the approximate median metered fare for each pickup day?",
+      "gold_query": "SELECT time_bucket('1 day'::interval, pickup_datetime) AS day, approx_percentile(0.5, uddsketch(200, 0.001, fare_amount)) AS approx_median_fare FROM rides GROUP BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 0.001
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For January 15, 2016, use largest-triangle-three-buckets downsampling to reduce the metered-fare history to 20 points that preserve its visual shape. Which pickup-time and fare pairs remain?",
+      "gold_query": "SELECT time, value FROM unnest((SELECT lttb(timevector(pickup_datetime, fare_amount ORDER BY pickup_datetime, fare_amount), 20) FROM rides WHERE pickup_datetime >= '2016-01-15 00:00:00' AND pickup_datetime < '2016-01-16 00:00:00'));",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On January 15, when did the interval between consecutive vendor 1 pickups cross from at most one second to more than one second?",
+      "gold_query": "WITH s AS (SELECT pickup_datetime, pickup_datetime-lag(pickup_datetime) OVER(ORDER BY pickup_datetime,dropoff_datetime) AS gap FROM rides WHERE vendor_id='1' AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16'), x AS (SELECT *,lag(gap) OVER(ORDER BY pickup_datetime) AS prior_gap FROM s), targeted_result AS (SELECT pickup_datetime AS crossed_at,prior_gap,gap FROM x WHERE prior_gap<=interval '1 second' AND gap>interval '1 second' ORDER BY crossed_at) SELECT crossed_at FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 15, how did the total-charge difference between the two vendor series change from their first recorded trips to their last?",
+      "gold_query": "WITH e AS (SELECT vendor_id,first(total_amount,pickup_datetime) AS first_total,last(total_amount,pickup_datetime) AS last_total FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' GROUP BY vendor_id), p AS (SELECT max(first_total) FILTER(WHERE vendor_id='1')-max(first_total) FILTER(WHERE vendor_id='2') AS first_gap,max(last_total) FILTER(WHERE vendor_id='1')-max(last_total) FILTER(WHERE vendor_id='2') AS last_gap FROM e), targeted_result AS (SELECT first_gap,last_gap,last_gap-first_gap AS gap_change FROM p) SELECT gap_change FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On January 1, 2016, how did trip distance change from each technology provider's first pickup to its last pickup of the day?",
+      "gold_query": "WITH e AS (SELECT vendor_id, first(trip_distance, pickup_datetime) AS first_distance, last(trip_distance, pickup_datetime) AS last_distance FROM rides WHERE pickup_datetime >= '2016-01-01' AND pickup_datetime < '2016-01-02' GROUP BY vendor_id) SELECT vendor_id, first_distance, last_distance, last_distance - first_distance AS distance_change FROM e;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_distance": "first_distance",
+              "last_distance": "last_distance",
+              "distance_change": "distance_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For January 15 pickups whose drop-off was no earlier than pickup and whose total passenger charge was at least $0 but less than $1,000, what were the hourly trip count and average passenger charge for each vendor?",
+      "gold_query": "SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,avg(total_amount) AS average_total_usd,count(*) AS trips FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND dropoff_datetime>=pickup_datetime AND total_amount>=0 AND total_amount<1000 GROUP BY hour,vendor_id ORDER BY hour,vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour",
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "average_total_usd": "average_total_usd",
+              "trips": "trips"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-020",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across pickups on January 12 and 13, 2016, what time span did the records cover, and how did the mean passenger count on January 13 differ from that on January 12?",
+      "gold_query": "SELECT (AVG(passenger_count) FILTER (WHERE pickup_datetime >= '2016-01-13')-AVG(passenger_count) FILTER (WHERE pickup_datetime < '2016-01-13')) AS change_value, MIN(pickup_datetime) AS first_pickup, MAX(pickup_datetime) AS last_pickup FROM rides WHERE pickup_datetime >= '2016-01-12' AND pickup_datetime < '2016-01-14';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "first_pickup",
+              "last_pickup"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "change_value": "change_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-021",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across pickups on January 15 and 16, 2016, what time span did the records cover, and how did the mean trip distance on January 16 differ from that on January 15?",
+      "gold_query": "SELECT (AVG(trip_distance) FILTER (WHERE pickup_datetime >= '2016-01-16')-AVG(trip_distance) FILTER (WHERE pickup_datetime < '2016-01-16')) AS change_value, MIN(pickup_datetime) AS first_pickup, MAX(pickup_datetime) AS last_pickup FROM rides WHERE pickup_datetime >= '2016-01-15' AND pickup_datetime < '2016-01-17';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "first_pickup",
+              "last_pickup"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "change_value": "change_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For metered fares from $0 inclusive to $1,000 exclusive, what was each vendor's January 31-minus-January 1 change in average fare, and how far was that change from the mean change across vendors?",
+      "gold_query": "WITH d AS (SELECT vendor_id,pickup_datetime::date AS service_date,avg(fare_amount) AS avg_fare FROM rides WHERE (pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-01-02' OR pickup_datetime>='2016-01-31' AND pickup_datetime<'2016-02-01') AND fare_amount>=0 AND fare_amount<1000 GROUP BY vendor_id,service_date), c AS (SELECT vendor_id,max(avg_fare) FILTER(WHERE service_date='2016-01-01') AS first_avg,max(avg_fare) FILTER(WHERE service_date='2016-01-31') AS last_avg FROM d GROUP BY vendor_id) SELECT vendor_id,(last_avg-first_avg) AS change_usd,((last_avg-first_avg)-avg(last_avg-first_avg) OVER()) AS difference_from_vendor_mean_change FROM c ORDER BY vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "change_usd": "change_usd",
+              "difference_from_vendor_mean_change": "difference_from_vendor_mean_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every payment method in the current catalog, was it used by any January ride, how many rides used it, and what percentage of all January rides did it account for?",
+      "gold_query": "WITH c AS (SELECT payment_type,description FROM payment_types), n AS (SELECT payment_type,count(*) AS rides FROM rides WHERE pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' GROUP BY payment_type), t AS (SELECT sum(rides) total FROM n) SELECT c.description,coalesce(n.rides,0) AS rides,(100.0*coalesce(n.rides,0)/t.total) AS ride_share_pct,(n.rides IS NOT NULL) AS represented FROM c CROSS JOIN t LEFT JOIN n USING(payment_type) ORDER BY c.payment_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "description"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "rides": "rides",
+              "ride_share_pct": "ride_share_pct",
+              "represented": "represented"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For the earliest 100 qualifying pickups on January 24 and 25, 2016, how many passengers did each trip carry, and how did that differ from the preceding qualifying trip by the same provider within those two days? Qualifying trips must have a recorded passenger count. Identify each trip by its provider and pickup and drop-off times. When pickup times coincide, place earlier drop-offs first, then smaller passenger counts; across providers, give the lower provider code priority.",
+      "gold_query": "WITH d AS (SELECT pickup_datetime, dropoff_datetime, vendor_id, passenger_count AS observed_value, time_bucket('1 day',pickup_datetime) AS aligned_interval, passenger_count-LAG(passenger_count) OVER (PARTITION BY vendor_id ORDER BY pickup_datetime,dropoff_datetime,passenger_count) AS change_from_previous FROM rides WHERE pickup_datetime >= '2016-01-24' AND pickup_datetime < '2016-01-26' AND passenger_count IS NOT NULL) SELECT * FROM d WHERE change_from_previous IS NOT NULL ORDER BY pickup_datetime,vendor_id,dropoff_datetime,observed_value LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "pickup_datetime",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among January 15 pickups whose drop-off was no earlier than pickup and less than six hours later, when did the longest trip begin and end?",
+      "gold_query": "WITH x AS (SELECT pickup_datetime,dropoff_datetime,dropoff_datetime-pickup_datetime AS duration,dense_rank() OVER(ORDER BY dropoff_datetime-pickup_datetime DESC) AS rnk FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND dropoff_datetime>=pickup_datetime AND dropoff_datetime<pickup_datetime+interval '6 hours') SELECT pickup_datetime,dropoff_datetime FROM x WHERE rnk=1 ORDER BY pickup_datetime;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 15, when did vendor 1's total charge make its largest upward jump from the preceding trip?",
+      "gold_query": "WITH s AS (SELECT pickup_datetime,total_amount,total_amount-lag(total_amount) OVER(ORDER BY pickup_datetime,total_amount) AS jump FROM rides WHERE vendor_id='1' AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND total_amount>=0 AND total_amount<1000), r AS (SELECT *,dense_rank() OVER(ORDER BY jump DESC) rnk FROM s WHERE jump>0) SELECT pickup_datetime AS largest_jump_at,jump FROM r WHERE rnk=1 ORDER BY largest_jump_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each vendor on January 15, when was its last transition from a zero recorded trip distance to a positive distance?",
+      "gold_query": "WITH s AS (SELECT vendor_id,pickup_datetime,trip_distance,lag(trip_distance) OVER(PARTITION BY vendor_id ORDER BY pickup_datetime,trip_distance) AS prior_distance FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16'), r AS (SELECT *,dense_rank() OVER(PARTITION BY vendor_id ORDER BY pickup_datetime DESC) rnk FROM s WHERE prior_distance=0 AND trip_distance>0), targeted_result AS (SELECT vendor_id,pickup_datetime AS last_transition_at,trip_distance FROM r WHERE rnk=1 ORDER BY vendor_id,last_transition_at) SELECT vendor_id, last_transition_at FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On January 15, rank the vendors by the increase from their first valid trip distance to their last valid trip distance.",
+      "gold_query": "WITH e AS (SELECT vendor_id,first(trip_distance,pickup_datetime) AS first_distance,last(trip_distance,pickup_datetime) AS last_distance FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND trip_distance>0 AND trip_distance<100 GROUP BY vendor_id), targeted_result AS (SELECT vendor_id,first_distance,last_distance,last_distance-first_distance AS distance_change,dense_rank() OVER(ORDER BY last_distance-first_distance DESC) AS change_rank FROM e ORDER BY change_rank,vendor_id) SELECT vendor_id, change_rank FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-029",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each payment category, what was the unweighted average of its daily mean passenger charges across the service days on which it appeared, and how did the categories rank from highest to lowest? Treat rides with no recorded payment category as a separate group if any are present.",
+      "gold_query": "WITH d AS (SELECT pickup_datetime::date AS service_date,payment_type,avg(total_amount) AS daily_average FROM rides GROUP BY service_date,payment_type), s AS (SELECT payment_type,avg(daily_average) AS mean_daily_average FROM d GROUP BY payment_type) SELECT payment_type,mean_daily_average AS mean_daily_charge_usd,dense_rank() OVER(ORDER BY mean_daily_average DESC) AS charge_rank FROM s ORDER BY charge_rank,payment_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "charge_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "payment_type"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "mean_daily_charge_usd": "mean_daily_charge_usd",
+              "charge_rank": "charge_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-030",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How do the TLC rate-code series rank by their 95th percentile of hourly average trip distance?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,rate_code,avg(trip_distance) AS hourly_average FROM rides GROUP BY hour,rate_code), s AS (SELECT rate_code,percentile_cont(0.95) WITHIN GROUP(ORDER BY hourly_average) AS p95_hourly_average FROM h GROUP BY rate_code), targeted_result AS (SELECT rate_code,round(p95_hourly_average::numeric,3) AS p95_hourly_average_miles,dense_rank() OVER(ORDER BY p95_hourly_average DESC) AS distance_rank FROM s ORDER BY distance_rank,rate_code) SELECT rate_code, distance_rank FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "distance_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which half-hour periods on January 23, 2016 had at least 50 percent more pickups than the immediately preceding period?",
+      "gold_query": "WITH h AS (SELECT time_bucket('30 minutes',pickup_datetime) AS period,count(*) AS rides FROM rides WHERE pickup_datetime>='2016-01-23' AND pickup_datetime<'2016-01-24' GROUP BY period), c AS (SELECT period,rides,lag(rides) OVER(ORDER BY period) AS previous_rides FROM h) SELECT period,previous_rides,rides FROM c WHERE rides>=1.5*previous_rides;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For January 15 metered fares from $0 inclusive to $1,000 exclusive, what was vendor 1's hourly average fare minus vendor 2's, and how did that difference change from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,avg(fare_amount) AS avg_fare FROM rides WHERE pickup_datetime>='2016-01-14 23:00:00' AND pickup_datetime<'2016-01-16' AND fare_amount>=0 AND fare_amount<1000 GROUP BY hour,vendor_id), p AS (SELECT a.hour,a.avg_fare-b.avg_fare AS gap FROM h a JOIN h b ON b.hour=a.hour WHERE a.vendor_id='1' AND b.vendor_id='2'), c AS (SELECT *,gap-lag(gap) OVER(ORDER BY hour) AS gap_change FROM p) SELECT hour,gap AS fare_gap_usd,gap_change AS change_from_prior_hour FROM c WHERE hour>=TIMESTAMP '2016-01-15 00:00:00' ORDER BY hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "fare_gap_usd": "fare_gap_usd",
+              "change_from_prior_hour": "change_from_prior_hour"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three hours on January 15 had the highest average passenger count?",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 hour',pickup_datetime) AS hour,avg(passenger_count) average_passengers FROM rides WHERE pickup_datetime>=TIMESTAMP '2016-01-15' AND pickup_datetime<TIMESTAMP '2016-01-16' GROUP BY hour ORDER BY average_passengers DESC,hour LIMIT 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the second-ranked 15-minute period on January 29, 2016 for average recorded tip among credit-card trips?",
+      "gold_query": "WITH q AS (SELECT time_bucket('15 minutes',pickup_datetime) AS period,avg(tip_amount) AS mean_tip FROM rides WHERE payment_type=1 AND pickup_datetime>='2016-01-29' AND pickup_datetime<'2016-01-30' GROUP BY period), r AS (SELECT *,row_number() OVER(ORDER BY mean_tip DESC,period) AS position FROM q) SELECT period,mean_tip FROM r WHERE position=2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among vendor 1’s January 15 trips with total charges greater than $0 and less than $1,000, when did the charge have its largest percentage increase from the preceding qualifying trip? Treat lower-charge trips as earlier when their pickup times coincide.",
+      "gold_query": "WITH s AS (SELECT pickup_datetime,total_amount,lag(total_amount) OVER(ORDER BY pickup_datetime,total_amount) prior_total FROM rides WHERE vendor_id='1' AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND total_amount>0 AND total_amount<1000), r AS (SELECT *,100*(total_amount-prior_total)/prior_total AS pct_change,dense_rank() OVER(ORDER BY 100*(total_amount-prior_total)/prior_total DESC) rnk FROM s WHERE prior_total>0) SELECT pickup_datetime AS largest_increase_at FROM r WHERE rnk=1 ORDER BY largest_increase_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At what pickup time on January 15, 2016 was the absolute change in metered fare from the preceding standard-rate trip the largest?",
+      "gold_query": "WITH s AS (SELECT pickup_datetime,fare_amount,lag(fare_amount) OVER(ORDER BY pickup_datetime) AS previous_fare FROM rides WHERE rate_code=1 AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16'), c AS (SELECT *,abs(fare_amount-previous_fare) AS fare_change FROM s WHERE previous_fare IS NOT NULL), targeted_result AS (SELECT pickup_datetime,previous_fare,fare_amount,fare_change FROM c ORDER BY fare_change DESC,pickup_datetime LIMIT 1) SELECT pickup_datetime FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 15, considering trip distances greater than 0 and less than 100 miles, what was the change between adjacent hours that day in each vendor’s last recorded trip distance? If several trips share an hour’s latest pickup time, use the one with the latest drop-off, choosing the longest distance if those also tie.",
+      "gold_query": "WITH x AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,(array_agg(trip_distance ORDER BY pickup_datetime DESC,dropoff_datetime DESC,trip_distance DESC))[1] AS last_distance FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND trip_distance>0 AND trip_distance<100 GROUP BY hour,vendor_id), c AS (SELECT *,lag(hour) OVER(PARTITION BY vendor_id ORDER BY hour) AS prior_hour,last_distance-lag(last_distance) OVER(PARTITION BY vendor_id ORDER BY hour) AS change FROM x) SELECT a.hour,a.change AS vendor_1_change,b.change AS vendor_2_change FROM c a JOIN c b ON b.hour=a.hour WHERE a.vendor_id='1' AND b.vendor_id='2' AND a.prior_hour=a.hour-interval '1 hour' AND b.prior_hour=b.hour-interval '1 hour' AND a.change IS NOT NULL AND b.change IS NOT NULL ORDER BY a.hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "vendor_1_change": "vendor_1_change",
+              "vendor_2_change": "vendor_2_change"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 15, how did credit-card and cash trips compare in the hour-to-hour change of each hour's first passenger count?",
+      "gold_query": "WITH x AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,payment_type,(array_agg(passenger_count ORDER BY pickup_datetime,dropoff_datetime,passenger_count))[1] AS first_passengers FROM rides WHERE payment_type IN(1,2) AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' GROUP BY hour,payment_type), c AS (SELECT *,first_passengers-lag(first_passengers) OVER(PARTITION BY payment_type ORDER BY hour) AS change FROM x) SELECT a.hour,a.change AS credit_change,b.change AS cash_change FROM c a JOIN c b ON b.hour=a.hour WHERE a.payment_type=1 AND b.payment_type=2 AND a.change IS NOT NULL AND b.change IS NOT NULL ORDER BY a.hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "credit_change": "credit_change",
+              "cash_change": "cash_change"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each hour on January 15, which vendor recorded the later final pickup, and when was it?",
+      "gold_query": "WITH x AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,max(pickup_datetime) AS last_pickup FROM rides WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' GROUP BY hour,vendor_id), r AS (SELECT *,dense_rank() OVER(PARTITION BY hour ORDER BY last_pickup DESC) rnk FROM x) SELECT hour,vendor_id,last_pickup FROM r WHERE rnk=1 ORDER BY hour,vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which January day had the largest increase in pickup volume over the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS service_day,count(*) rides FROM rides WHERE pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' GROUP BY service_day), c AS (SELECT *,rides-lag(rides) OVER(ORDER BY service_day) increase FROM d), r AS (SELECT *,dense_rank() OVER(ORDER BY increase DESC) rnk FROM c WHERE increase IS NOT NULL) SELECT service_day AS largest_increase_day,rides,increase FROM r WHERE rnk=1 ORDER BY largest_increase_day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For January 15 pickups with total passenger charges from $0 inclusive to $1,000 exclusive, which hour had the largest fall in average charge from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,avg(total_amount) avg_total FROM rides WHERE pickup_datetime>='2016-01-14 23:00:00' AND pickup_datetime<'2016-01-16' AND total_amount>=0 AND total_amount<1000 GROUP BY hour), c AS (SELECT *,avg_total-lag(avg_total) OVER(ORDER BY hour) change FROM h), r AS (SELECT *,dense_rank() OVER(ORDER BY change) rnk FROM c WHERE change<0 AND hour>=TIMESTAMP '2016-01-15 00:00:00') SELECT hour AS largest_fall_hour FROM r WHERE rnk=1 ORDER BY largest_fall_hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During January, what was each vendor's mean absolute day-to-day change in pickup count, and how did the vendors rank from largest to smallest?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS day_start,vendor_id,count(*) rides FROM rides WHERE pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' GROUP BY day_start,vendor_id), c AS (SELECT *,rides-lag(rides) OVER(PARTITION BY vendor_id ORDER BY day_start) change FROM d), s AS (SELECT vendor_id,avg(abs(change)) typical FROM c WHERE change IS NOT NULL GROUP BY vendor_id) SELECT vendor_id,typical AS mean_absolute_daily_change,dense_rank() OVER(ORDER BY typical DESC) AS volatility_rank FROM s ORDER BY volatility_rank,vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "volatility_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "mean_absolute_daily_change": "mean_absolute_daily_change",
+              "volatility_rank": "volatility_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 15, what was the mean absolute hour-to-hour change in average recorded tip for credit-card trips and for cash trips, and how did the two payment methods rank from largest to smallest?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,payment_type,avg(tip_amount) avg_tip FROM rides WHERE payment_type IN(1,2) AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' GROUP BY hour,payment_type), c AS (SELECT *,avg_tip-lag(avg_tip) OVER(PARTITION BY payment_type ORDER BY hour) change FROM h), s AS (SELECT payment_type,avg(abs(change)) typical FROM c WHERE change IS NOT NULL GROUP BY payment_type) SELECT payment_type,typical AS typical_hourly_change_usd,dense_rank() OVER(ORDER BY typical DESC) AS change_rank FROM s ORDER BY change_rank,payment_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "payment_type"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "typical_hourly_change_usd": "typical_hourly_change_usd",
+              "change_rank": "change_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During January, what was the mean absolute day-to-day change in daily average nonnegative passenger charge for standard-rate trips and for JFK-rate trips, and which was larger?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS day_start,rate_code,avg(total_amount) avg_total FROM rides WHERE rate_code IN(1,2) AND pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' AND total_amount>=0 GROUP BY day_start,rate_code), c AS (SELECT *,avg_total-lag(avg_total) OVER(PARTITION BY rate_code ORDER BY day_start) change FROM d), s AS (SELECT rate_code,avg(abs(change)) typical FROM c WHERE change IS NOT NULL GROUP BY rate_code) SELECT rate_code,typical AS typical_daily_change_usd,dense_rank() OVER(ORDER BY typical DESC) AS change_rank FROM s ORDER BY change_rank,rate_code;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "rate_code"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "typical_daily_change_usd": "typical_daily_change_usd",
+              "change_rank": "change_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For January 15 pickups with total passenger charges from $0 inclusive to $1,000 exclusive, during which hours was the absolute difference between the vendors' average charges larger than in the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,avg(total_amount) avg_total FROM rides WHERE pickup_datetime>='2016-01-14 23:00:00' AND pickup_datetime<'2016-01-16' AND total_amount>=0 AND total_amount<1000 GROUP BY hour,vendor_id), p AS (SELECT a.hour,abs(a.avg_total-b.avg_total) gap FROM h a JOIN h b ON b.hour=a.hour WHERE a.vendor_id='1' AND b.vendor_id='2'), c AS (SELECT *,gap-lag(gap) OVER(ORDER BY hour) widening FROM p) SELECT hour AS widened_at FROM c WHERE widening>0 AND hour>=TIMESTAMP '2016-01-15 00:00:00' ORDER BY widened_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During January, using trip distances greater than 0 and less than 100 miles, on which days was the absolute difference between credit-card and cash trips' average distances smaller than on the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS day_start,payment_type,avg(trip_distance) avg_distance FROM rides WHERE payment_type IN(1,2) AND pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' AND trip_distance>0 AND trip_distance<100 GROUP BY day_start,payment_type), p AS (SELECT a.day_start,abs(a.avg_distance-b.avg_distance) gap FROM d a JOIN d b ON b.day_start=a.day_start WHERE a.payment_type=1 AND b.payment_type=2), c AS (SELECT *,gap-lag(gap) OVER(ORDER BY day_start) change FROM p) SELECT day_start AS narrowed_on FROM c WHERE change<0 ORDER BY narrowed_on;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each monetary trip field discoverable from the catalog, which hours on January 15, 2016 had technology-provider averages differing by at least 1 dollar?",
+      "gold_query": "WITH cols AS (SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='rides' AND data_type='numeric' AND (column_name LIKE '%amount' OR column_name IN('extra','mta_tax','improvement_surcharge'))), obs AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,to_jsonb(r) AS row_data FROM rides r WHERE pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16'), a AS (SELECT o.hour,o.vendor_id,c.column_name,avg((o.row_data->>c.column_name)::numeric) AS mean_value FROM obs o CROSS JOIN cols c GROUP BY o.hour,o.vendor_id,c.column_name), p AS (SELECT hour,column_name,max(mean_value) FILTER(WHERE vendor_id='1')-max(mean_value) FILTER(WHERE vendor_id='2') AS provider_gap FROM a GROUP BY hour,column_name HAVING count(*)=2), targeted_result AS (SELECT hour,column_name,provider_gap FROM p WHERE abs(provider_gap)>=1) SELECT hour, column_name FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For the pickup longitude, pickup latitude, drop-off longitude, and drop-off latitude coordinates, during which hours on January 23, 2016 did at least 5 percent of rides record an unusable zero value in each coordinate?",
+      "gold_query": "WITH cols AS (SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='rides' AND data_type='numeric' AND column_name IN('pickup_longitude','pickup_latitude','dropoff_longitude','dropoff_latitude')), obs AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,to_jsonb(r) AS row_data FROM rides r WHERE pickup_datetime>='2016-01-23' AND pickup_datetime<'2016-01-24') SELECT o.hour,c.column_name FROM obs o CROSS JOIN cols c GROUP BY o.hour,c.column_name HAVING avg(CASE WHEN (o.row_data->>c.column_name)::numeric=0 THEN 1.0 ELSE 0.0 END)>=0.05;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From January 22 through January 24, 2016, using trips with nonnegative recorded distance and passenger count, which hours had an absolute passenger-mile difference of at least 10,000 between the two vendors? Report each signed difference as vendor 1 minus vendor 2.",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,vendor_id,sum(trip_distance*passenger_count) AS passenger_miles FROM rides WHERE pickup_datetime>='2016-01-22' AND pickup_datetime<'2016-01-25' AND trip_distance>=0 AND passenger_count>=0 GROUP BY hour,vendor_id), p AS (SELECT hour,max(passenger_miles) FILTER(WHERE vendor_id='1')-max(passenger_miles) FILTER(WHERE vendor_id='2') AS provider_gap FROM h GROUP BY hour HAVING count(*)=2) SELECT hour,provider_gap FROM p WHERE abs(provider_gap)>=10000;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On January 15, take each vendor's trips with total charges from $0 inclusive to $1,000 exclusive, order each vendor's trips by pickup time and then charge, and pair trips by position. When those pairs are ordered by their later pickup time and then by their vendor 1-minus-vendor 2 charge difference, at which pair did that difference change most in absolute terms from the preceding pair?",
+      "gold_query": "WITH a AS (SELECT pickup_datetime,total_amount,row_number() OVER(ORDER BY pickup_datetime,total_amount) n FROM rides WHERE vendor_id='1' AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND total_amount>=0 AND total_amount<1000), b AS (SELECT pickup_datetime,total_amount,row_number() OVER(ORDER BY pickup_datetime,total_amount) n FROM rides WHERE vendor_id='2' AND pickup_datetime>='2016-01-15' AND pickup_datetime<'2016-01-16' AND total_amount>=0 AND total_amount<1000), p AS (SELECT greatest(a.pickup_datetime,b.pickup_datetime) event_time,a.total_amount-b.total_amount gap FROM a JOIN b USING(n)), c AS (SELECT *,gap-lag(gap) OVER(ORDER BY event_time,gap) gap_change FROM p), r AS (SELECT *,dense_rank() OVER(ORDER BY abs(gap_change) DESC) rnk FROM c WHERE gap_change IS NOT NULL) SELECT event_time AS largest_change_at,gap FROM r WHERE rnk=1 ORDER BY largest_change_at;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among payment methods used on January 31, when was each method's latest pickup, how many minutes before the day's latest pickup was it, and what was the method's recency rank?",
+      "gold_query": "WITH m AS (SELECT p.payment_type,p.description FROM payment_types p WHERE EXISTS(SELECT 1 FROM rides r WHERE r.payment_type=p.payment_type AND r.pickup_datetime>='2016-01-31' AND r.pickup_datetime<'2016-02-01')), x AS (SELECT m.payment_type,m.description,max(r.pickup_datetime) last_used FROM m JOIN rides r USING(payment_type) WHERE r.pickup_datetime>='2016-01-31' AND r.pickup_datetime<'2016-02-01' GROUP BY m.payment_type,m.description), c AS (SELECT *,max(last_used) OVER() latest_event FROM x) SELECT description,last_used,extract(epoch FROM(latest_event-last_used))/60 AS minutes_behind_latest,dense_rank() OVER(ORDER BY last_used DESC) AS recency_rank FROM c ORDER BY recency_rank,payment_type;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "description",
+              "last_used"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "minutes_behind_latest": "minutes_behind_latest",
+              "recency_rank": "recency_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which TimescaleDB chunk had the largest absolute change in estimated rides per day from the preceding chunk in start-time order, where density is the database's estimated row count divided by the chunk's duration in days?",
+      "gold_query": "WITH x AS (SELECT ch.chunk_schema,ch.chunk_name,ch.range_start,ch.range_end,CASE WHEN c.reltuples>=0 THEN c.reltuples::double precision/NULLIF(extract(epoch FROM(ch.range_end-ch.range_start))/86400,0) END density FROM timescaledb_information.chunks ch JOIN pg_class c ON c.oid=to_regclass(format('%I.%I',ch.chunk_schema,ch.chunk_name)) WHERE ch.hypertable_schema='public' AND ch.hypertable_name='rides'), y AS (SELECT *,density-lag(density) OVER(ORDER BY range_start) change FROM x), r AS (SELECT *,dense_rank() OVER(ORDER BY abs(change) DESC) rnk FROM y WHERE change IS NOT NULL) SELECT chunk_schema,chunk_name FROM r WHERE rnk=1 ORDER BY range_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the archive, at what hour did total passenger-miles fall the most from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,sum(trip_distance*passenger_count) AS passenger_miles FROM rides WHERE trip_distance>=0 AND passenger_count>=0 GROUP BY hour), c AS (SELECT hour,passenger_miles,passenger_miles-lag(passenger_miles) OVER(ORDER BY hour) AS change FROM h) SELECT hour,passenger_miles,change FROM c WHERE change IS NOT NULL ORDER BY change ASC,hour LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the archive, for each technology provider, what was its largest one-day decline from the preceding day in metered-fare revenue per passenger-mile, calculated as total metered fare divided by total passenger-miles for trips with positive distance and passenger count, and how did the providers rank by that decline?",
+      "gold_query": "WITH d AS (SELECT vendor_id,time_bucket('1 day',pickup_datetime) AS day,sum(fare_amount)/NULLIF(sum(trip_distance*passenger_count),0) AS fare_per_passenger_mile FROM rides WHERE trip_distance>0 AND passenger_count>0 GROUP BY vendor_id,day), c AS (SELECT c.vendor_id,c.fare_per_passenger_mile-p.fare_per_passenger_mile AS change FROM d c JOIN d p ON p.vendor_id=c.vendor_id AND p.day=c.day-INTERVAL '1 day'), x AS (SELECT vendor_id,min(change) AS largest_decline FROM c GROUP BY vendor_id) SELECT vendor_id,largest_decline,dense_rank() OVER(ORDER BY largest_decline ASC) AS provider_rank FROM x;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "vendor_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "largest_decline": "largest_decline",
+              "provider_rank": "provider_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During January, for total passenger charges from $0 inclusive to $1,000 exclusive, which vendor-day combination had the largest improvement from the vendor's preceding-day rank by daily average charge?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS day_start,vendor_id,avg(total_amount) avg_total FROM rides WHERE pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' AND total_amount>=0 AND total_amount<1000 GROUP BY day_start,vendor_id), r AS (SELECT *,dense_rank() OVER(PARTITION BY day_start ORDER BY avg_total DESC) daily_rank FROM d), m AS (SELECT *,lag(daily_rank) OVER(PARTITION BY vendor_id ORDER BY day_start)-daily_rank improvement FROM r), z AS (SELECT *,dense_rank() OVER(ORDER BY improvement DESC) best FROM m WHERE improvement IS NOT NULL) SELECT day_start AS improvement_day,vendor_id FROM z WHERE best=1 ORDER BY improvement_day,vendor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "For each hour on January 15, subtract cash trips' average recorded tip from credit-card trips' average recorded tip. At which hour did this difference change most in absolute terms from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',pickup_datetime) AS hour,payment_type,avg(tip_amount) avg_tip FROM rides WHERE payment_type IN(1,2) AND pickup_datetime>='2016-01-14 23:00:00' AND pickup_datetime<'2016-01-16' GROUP BY hour,payment_type), p AS (SELECT a.hour,a.avg_tip-b.avg_tip gap FROM h a JOIN h b ON b.hour=a.hour WHERE a.payment_type=1 AND b.payment_type=2), c AS (SELECT *,gap-lag(gap) OVER(ORDER BY hour) change FROM p), r AS (SELECT *,dense_rank() OVER(ORDER BY abs(change) DESC) rnk FROM c WHERE change IS NOT NULL AND hour>=TIMESTAMP '2016-01-15 00:00:00') SELECT hour AS largest_change_hour FROM r WHERE rnk=1 ORDER BY largest_change_hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_nyc_taxi-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "For each January day, subtract the JFK-rate trip count from the standard-rate trip count and divide by their combined count. On which day did this percentage-point gap change most in absolute terms from the preceding day?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',pickup_datetime) AS day_start,rate_code,count(*) rides FROM rides WHERE rate_code IN(1,2) AND pickup_datetime>='2016-01-01' AND pickup_datetime<'2016-02-01' GROUP BY day_start,rate_code), p AS (SELECT a.day_start,(a.rides-b.rides)::double precision/(a.rides+b.rides) share_gap FROM d a JOIN d b ON b.day_start=a.day_start WHERE a.rate_code=1 AND b.rate_code=2), c AS (SELECT *,share_gap-lag(share_gap) OVER(ORDER BY day_start) change FROM p), r AS (SELECT *,dense_rank() OVER(ORDER BY abs(change) DESC) rnk FROM c WHERE change IS NOT NULL) SELECT day_start AS largest_change_day FROM r WHERE rnk=1 ORDER BY largest_change_day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "database_id": "machbase_jeju_wind",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/MatchBase NEO/machbase_jeju_wind",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/jeju1.csv.gz", "role": "build input; 18 ten-minute wind-turbine generation tags", "bytes": 21323375, "sha256": "2a884d4363557bbbbd749b73c839990e32df240d4b3e13bbaf4eb72237f00f14"},
+      {"path": "data/raw/jeju2.csv.gz", "role": "build input; 20 three-hour weather observation/forecast tags", "bytes": 990023, "sha256": "2295d42e23f731038008a5c18107fea48692b5f55fa23c52352259f3d01a6fa9"}
+    ]
+  },
+  "target": {"tsdb": "Machbase Neo", "version": "8.5.9", "namespace": "MACHBASE_JEJU_WIND", "container": "machbase-neo-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/machbase/docker-compose.yml", "service": "machbase-neo-final", "container": "machbase-neo-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "health", "--base-url", "http://127.0.0.1:25654", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "load", "--package", "machbase_jeju_wind", "--base-url", "http://127.0.0.1:25654", "--container", "machbase-neo-final", "--timeout", "21600"]}
+  ]
+}

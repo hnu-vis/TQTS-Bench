@@ -1,0 +1,210 @@
+{
+  "package": {
+    "id": "riak_aarhus",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "Riak TS SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Riak TS Aarhus smart-city traffic",
+      "description": "A native Riak TS table retaining the complete fixed 50,000-row demo extract of Aarhus road-traffic observations for two road edges, including travel time, speed, vehicle count, observation-location identity, and source-row provenance.",
+      "engine": {
+        "name": "riak_ts",
+        "version": "1.5.2"
+      },
+      "query_language": "Riak TS SQL: Riak TS 1.5 SQL using the read-only SELECT and aggregate subset supported by riak-shell. Query one declared physical table per statement, and do not use `AS` column aliases because the Riak TS 1.5 SQL parser rejects them. For `riak_aarhus_traffic`, include equality predicates for the partition-key fields `status` and `extid` and both lower and upper bounds on `ts`; UTC timestamps may be written as RFC 3339 string literals. Express a bounded interval as `ts >= <start> AND ts < <end>` unless the question explicitly requires an inclusive endpoint.",
+      "time": {
+        "current_time": "2014-06-09T05:35:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2014-02-13T11:30:00Z",
+            "end": "2014-06-09T05:35:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "riak_aarhus_traffic",
+          "description": "Each row is one source traffic observation for a road edge between paired measurement points in Aarhus. Measurements normally begin at five-minute intervals; source gaps and 18 repeated observations are retained, with `source_line_number` distinguishing repeats in the physical primary key.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "status",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Source sensor-status code for the traffic observation and the first component of the Riak TS partition and local keys. Every row in this fixed extract has status `OK`.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "OK",
+                    "description": "The source sensor-status field is OK for the observation; no other status occurs in the complete selected extract."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "extid",
+              "type": "VARCHAR",
+              "role": "primary_key",
+              "description": "Source identifier uniquely assigned to the observed road edge and the second component of the Riak TS partition and local keys. The fixed extract contains edges `668` and `690`.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "668",
+                    "description": "Selected road edge paired in every source row with observation-location report 158324."
+                  },
+                  {
+                    "value": "690",
+                    "description": "Selected road edge paired in every source row with observation-location report 158355."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ts",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Beginning of the source measurement interval. Source strings have no UTC offset; the canonical loader preserves their calendar fields and explicitly stores them at whole-second precision on the benchmark UTC axis. The timestamp participates in the Riak TS time quantum and local key.",
+              "nullable": false
+            },
+            {
+              "name": "avg_measured_time",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Average vehicle travel time between the two measurement points for this traffic observation, mapped from source field `avgMeasuredTime`.",
+              "nullable": false,
+              "unit": "seconds",
+              "value_semantics": "A non-negative interval travel-time measure; zero is retained as an observed source value rather than converted to NULL."
+            },
+            {
+              "name": "avg_speed",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Average speed of the vehicles observed between the two measurement points during the source interval, mapped from `avgSpeed`.",
+              "nullable": false,
+              "unit": "km/h",
+              "value_semantics": "A non-negative interval-average vehicle speed; zero is retained as an observed source value rather than converted to NULL."
+            },
+            {
+              "name": "median_measured_time",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Median vehicle travel time between the two measurement points for this traffic observation, mapped from source field `medianMeasuredTime`.",
+              "nullable": false,
+              "unit": "seconds",
+              "value_semantics": "A non-negative interval travel-time measure; zero is retained as an observed source value rather than converted to NULL."
+            },
+            {
+              "name": "vehicle_count",
+              "type": "SINT64",
+              "role": "measure",
+              "description": "Number of vehicles observed passing between the two measurement points during the source interval, mapped from `vehicleCount`.",
+              "nullable": false,
+              "unit": "vehicles",
+              "value_semantics": "A non-negative count for one source traffic-observation interval; zero means that no vehicle was counted in that interval."
+            },
+            {
+              "name": "source_line_number",
+              "type": "SINT64",
+              "role": "primary_key",
+              "description": "One-based physical CSV line number with the header counted as line 1. The loader adds this stable field as the final local-primary-key component so repeated source observations remain distinct instead of being overwritten.",
+              "nullable": false
+            },
+            {
+              "name": "source_row_id",
+              "type": "SINT64",
+              "role": "technical",
+              "description": "Source traffic-measurement record identifier from `_id`. It identifies the upstream observation record but is not declared as a physical Riak key; 18 extra rows repeat an existing `(status, extid, ts, source_row_id)` tuple and are retained.",
+              "nullable": false
+            },
+            {
+              "name": "report_id",
+              "type": "SINT64",
+              "role": "dimension",
+              "description": "Source identifier allocated to the road observation location, mapped from `REPORT_ID`. In this extract it is in a one-to-one pairing with the two selected `extid` road-edge values.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 158324,
+                    "description": "Observation-location report paired with road edge 668 in all 32,075 selected source rows."
+                  },
+                  {
+                    "value": 158355,
+                    "description": "Observation-location report paired with road edge 690 in all 17,925 selected source rows."
+                  }
+                ]
+              }
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "status",
+                "extid",
+                "ts",
+                "source_line_number"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "ts"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "status",
+              "extid",
+              "ts"
+            ],
+            "description": "The Riak TS partition key is `(status, extid, QUANTUM(ts, 30, 'd'))`: rows are grouped by sensor status and road edge into 30-day timestamp quanta. The local key is `(status, extid, ts, source_line_number)`."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Native Riak TS demo using real Aarhus city traffic sensors",
+      "uri": "https://github.com/cvitter/Riak-TS-Aarhus",
+      "version": "Riak-TS-Aarhus repository commit 803bd75c03737bbdffba09ee449efafba0abbcbb staged as the audited 50,000-row demo extract",
+      "license": null
+    },
+    {
+      "name": "CityPulse vehicle traffic data from the City of Aarhus",
+      "uri": "https://smartcity.linkeddata.es/datasets/datasets/iot.ee.surrey.ac.uk8080datasets.htmltraffic.html",
+      "version": "February-June 2014 batch represented by the fixed 50,000-row Riak demo extract",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "riak_shell_sql",
+    "config": {
+      "container": "riak-ts-final",
+      "executable": "/usr/sbin/riak-shell",
+      "config": "/etc/riak/tsbench_riak_shell",
+      "tables": [
+        "riak_aarhus_traffic"
+      ],
+      "timezone": "UTC",
+      "result_format": "CSV parsed from native riak-shell ASCII tables"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_bts_flights_2005_11",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_candidate_data/Apache Druid/druid_bts_flights_2005_11",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/L_AIRLINE_ID.csv", "role": "build input / airline dimension", "bytes": 62720, "sha256": "9b244a5c07aa23e76996ad90ed56a78f1136dc465616da0260e756b0a86266b7"},
+      {"path": "data/raw/L_AIRPORT.csv", "role": "build input / airport-code dimension", "bytes": 302819, "sha256": "7db8511de7be86f699e68c6d762ceab6ca201985a5378a4b7cd7e83557a713de"},
+      {"path": "data/raw/L_AIRPORT_ID.csv", "role": "build input / airport-ID dimension", "bytes": 300458, "sha256": "1670a00924876d47e9a37318cd198d91f73d151d9f19d38ef3cd2e9e082fe9c9"},
+      {"path": "data/raw/L_CANCELLATION.csv", "role": "build input / cancellation-reason dimension", "bytes": 91, "sha256": "2082aaa24741903c542ba4d16e51f61030ad43538f251c611795b27f475ae871"},
+      {"path": "data/raw/L_CITY_MARKET_ID.csv", "role": "build input / city-market dimension", "bytes": 168728, "sha256": "a6319917fcbc2d6af195e0c650826d5fba6194c0e26e9ee7a845e5a3990db461"},
+      {"path": "data/raw/L_STATE_FIPS.csv", "role": "build input / state-FIPS dimension", "bytes": 1663, "sha256": "1da48e96b1de55dbfc0f290f5a4463b9095298501289bb7d010fa388cbe975d4"},
+      {"path": "data/raw/flights_2005_11.csv.zip", "role": "build input / complete November 2005 flight facts", "bytes": 29895444, "sha256": "79c2793a6d80780076839a4815552665928bb9045f3883146729ada3f9762e3b"}
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "image_digest": "sha256:05ea1901ea421acf031b74e65b737fc911500e7f61189380596f84da18963fd1",
+    "org": "tsbench",
+    "bucket": "influx2_bts_flights_2005_11",
+    "container": "influxdb2-local",
+    "host_port": 28086
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_bts_flights_2005_11", "--output-dir", "benchmark/packages/influx2_bts_flights_2005_11/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_bts_flights_2005_11"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_bts_flights_2005_11", "--output-dir", "benchmark/packages/influx2_bts_flights_2005_11/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_bts_flights_2005_11", "--output-dir", "benchmark/packages/influx2_bts_flights_2005_11/data/line_protocol"]}
+  ]
+}

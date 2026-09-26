@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "database_id": "influx3_cosmic_pi",
+  "source": {
+    "format": "influxdb_1_8_portable_backup",
+    "root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 3.x/influx3_cosmic_pi",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": "all seven complete selected shard-group archives plus portable manifest and metadata marked build input"
+  },
+  "target": {"tsdb": "InfluxDB 3 Core 3.9.3", "database": "influx3_cosmic_pi", "container": "influxdb3-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb3/docker-compose.yml", "services": ["influxdb3-final"], "container": "influxdb3-final", "wait_seconds": 8},
+    {
+      "type": "local_exec",
+      "command": [
+        ".venv/bin/python", "scripts/import_final_influxdb3.py",
+        "--dataset", "cosmic_pi",
+        "--source-dir", "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 3.x/influx3_cosmic_pi",
+        "--database", "influx3_cosmic_pi",
+        "--audit-path", "${TQTS_STORAGE_ROOT}/audits/influx3_cosmic_pi-load-audit.json"
+      ]
+    }
+  ]
+}

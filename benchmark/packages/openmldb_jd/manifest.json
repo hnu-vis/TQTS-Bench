@@ -1,0 +1,942 @@
+{
+  "package": {
+    "id": "openmldb_jd",
+    "domain": "Retail",
+    "schema_model": "relational_table",
+    "query_language": "OpenMLDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "OpenMLDB JD recommendation multi-table demo",
+      "description": "Official OpenMLDB and OneFlow purchase-intention demo built from desensitized real JD.com request, outcome-label, user, product, behavior, and comment data.",
+      "engine": {
+        "name": "openmldb",
+        "version": "0.9.2"
+      },
+      "query_language": "OpenMLDB SQL: SQL running in standalone mode against database `tsbench_openmldb_jd`. Compare TIMESTAMP columns with `timestamp(<epoch_milliseconds>)` because OpenMLDB does not implicitly cast integer predicates to TIMESTAMP. Use OpenMLDB `LAST JOIN` for the declared point-in-time dimension joins; the action-history and comment-history relations are temporal WINDOW UNION relations rather than ordinary joins.",
+      "time": {
+        "current_time": "2020-10-23T07:42:41Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2004-06-15T16:00:00Z",
+            "end": "2020-10-23T07:42:40.564Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "flattenRequest",
+          "description": "Recommendation-request fact table used as the primary input to the official OpenMLDB feature SQL. Each row identifies one user-product request and its event time; the static source contains one row per `reqId`.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "reqId",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Unique request identifier composed exactly as `<user_id>_<sku_id>_<time1>` and used by the official SQL to LAST JOIN the outcome-label table `action`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+_[0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$",
+                "description": "Anonymized decimal user ID, underscore, anonymized decimal SKU ID, underscore, and China-local request timestamp text."
+              }
+            },
+            {
+              "name": "eventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC instant of the recommendation request, converted by the source from the China-local text in `time1`.",
+              "nullable": true
+            },
+            {
+              "name": "main_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source-provided unique decimal identifier for the flattened request row; the official demo does not publish the identifier's pre-desensitization meaning.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal source identifier; every value is unique in the selected request table."
+              }
+            },
+            {
+              "name": "pair_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Composite user-product identifier formed exactly as `<user_id>_<sku_id>`; the official feature SQL uses it to combine each request with historical rows in `bo_action`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+_[0-9]+$",
+                "description": "Anonymized decimal user ID and anonymized decimal SKU ID separated by one underscore."
+              }
+            },
+            {
+              "name": "user_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com user identifier; the official feature SQL partitions request windows by this field and LAST JOINs `bo_user` on it.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized user identifier."
+              }
+            },
+            {
+              "name": "sku_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com stock-keeping-unit identifier for the product in the request; it links product attributes and time-varying comment snapshots by `sku_id`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized product SKU identifier."
+              }
+            },
+            {
+              "name": "time",
+              "type": "BIGINT",
+              "role": "time",
+              "description": "The same request instant as `eventTime`, stored as Unix epoch milliseconds.",
+              "unit": "milliseconds since Unix epoch",
+              "nullable": true,
+              "value_semantics": "Every selected source value exactly matches `eventTime`; use `timestamp(time)` when converting the BIGINT in OpenMLDB SQL."
+            },
+            {
+              "name": "split_id",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Opaque two-valued partition code retained by the flattened-request source; the official demo does not publish a semantic name for either partition.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Source partition code 1; no more specific interpretation is declared by the official demo."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Source partition code 2; no more specific interpretation is declared by the official demo."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "time1",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Original request timestamp text in China Standard Time (`YYYY-MM-DD HH:MM:SS`), representing the same instant as `eventTime` and `time`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$",
+                "description": "China-local request date and time with second precision."
+              }
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "eventTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "eventTime"
+          }
+        },
+        {
+          "name": "action",
+          "description": "Outcome-label table for JD.com user-product requests. The official feature pipeline LAST JOINs it to `flattenRequest` by unique `reqId` and renames `actionValue` to the DeepFM training `Label`.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "reqId",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Unique request identifier used by the official SQL to match the label to `flattenRequest.reqId`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+_[0-9]+_[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$",
+                "description": "Anonymized user and SKU identifiers followed by the China-local request timestamp."
+              }
+            },
+            {
+              "name": "eventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC instant of the labeled request event.",
+              "nullable": true
+            },
+            {
+              "name": "ingestionTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Timestamp used for temporal feature access; it equals `eventTime` for every selected action row.",
+              "nullable": true
+            },
+            {
+              "name": "actionValue",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Binary outcome class used by the official preprocessing script as the model-training `Label`.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Binary training-label code 0; the official demo uses it as the lower-coded class but does not publish a more specific outcome phrase."
+                  },
+                  {
+                    "value": 1,
+                    "description": "Binary training-label code 1; the official demo uses it as the upper-coded class but does not publish a more specific outcome phrase."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "eventTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "eventTime"
+          }
+        },
+        {
+          "name": "bo_user",
+          "description": "Desensitized JD.com user dimension used by the official feature SQL to attach age band, sex code, and ordinal membership level to requests by `user_id`.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ingestionTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "User registration instant used as this dimension row's temporal timestamp; it exactly matches `user_reg_tm` in the selected source.",
+              "nullable": true
+            },
+            {
+              "name": "user_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com user identifier; unique in the selected user table and referenced by `flattenRequest.user_id`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized user identifier."
+              }
+            },
+            {
+              "name": "age",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source-defined user age band; `-1` means the age is unknown.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "-1",
+                    "description": "The user's age band is unknown."
+                  },
+                  {
+                    "value": "15岁以下",
+                    "description": "The user is 15 years old or younger."
+                  },
+                  {
+                    "value": "16-25岁",
+                    "description": "The user is between 16 and 25 years old."
+                  },
+                  {
+                    "value": "26-35岁",
+                    "description": "The user is between 26 and 35 years old."
+                  },
+                  {
+                    "value": "36-45岁",
+                    "description": "The user is between 36 and 45 years old."
+                  },
+                  {
+                    "value": "46-55岁",
+                    "description": "The user is between 46 and 55 years old."
+                  },
+                  {
+                    "value": "56岁以上",
+                    "description": "The user is 56 years old or older."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sex",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source-coded user sex, including a privacy-preserving undisclosed category.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "0",
+                    "description": "Male."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Female."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Undisclosed or kept private."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "user_lv_cd",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Ordinal JD.com user-level code; larger codes denote higher user levels.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "User level 1, the lowest level present in the selected source."
+                  },
+                  {
+                    "value": "2",
+                    "description": "User level 2."
+                  },
+                  {
+                    "value": "3",
+                    "description": "User level 3."
+                  },
+                  {
+                    "value": "4",
+                    "description": "User level 4."
+                  },
+                  {
+                    "value": "5",
+                    "description": "User level 5, the highest level present in the selected source."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "user_reg_tm",
+              "type": "BIGINT",
+              "role": "time",
+              "description": "User registration time stored as Unix epoch milliseconds; it represents the same instant as `ingestionTime`.",
+              "unit": "milliseconds since Unix epoch",
+              "nullable": true,
+              "value_semantics": "Source registration dates have day-level granularity."
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "ingestionTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "ingestionTime"
+          }
+        },
+        {
+          "name": "bo_product",
+          "description": "Desensitized JD.com product-dimension snapshot used by the official feature SQL to attach three opaque product attributes, category ID, and brand ID to requests by `sku_id`.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ingestionTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Snapshot timestamp stored for the product dimension; all 1,020 selected rows share 2020-10-23T07:42:40.564Z, so it is not a product interaction time.",
+              "nullable": true
+            },
+            {
+              "name": "sku_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized stock-keeping-unit identifier; unique in the selected product snapshot and referenced by `flattenRequest.sku_id`.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized product SKU identifier."
+              }
+            },
+            {
+              "name": "a1",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "First desensitized product-attribute category; the source does not publish the underlying business attribute, and `-1` means unknown.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "-1",
+                    "description": "The first product attribute is unknown."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Opaque category 1 of the first desensitized product attribute."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Opaque category 2 of the first desensitized product attribute."
+                  },
+                  {
+                    "value": "3",
+                    "description": "Opaque category 3 of the first desensitized product attribute."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "a2",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Second desensitized product-attribute category; the source does not publish the underlying business attribute, and `-1` means unknown.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "-1",
+                    "description": "The second product attribute is unknown."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Opaque category 1 of the second desensitized product attribute."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Opaque category 2 of the second desensitized product attribute."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "a3",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Third desensitized product-attribute category; the source does not publish the underlying business attribute, and `-1` means unknown.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "-1",
+                    "description": "The third product attribute is unknown."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Opaque category 1 of the third desensitized product attribute."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Opaque category 2 of the third desensitized product attribute."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "cate",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com product-category identifier; the selected product snapshot contains only category 8.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "8",
+                    "description": "Anonymized product category 8; the source does not publish its underlying category name."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "br",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com brand identifier for the product; the underlying brand name is not published.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized brand identifier."
+              }
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "ingestionTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "ingestionTime"
+          }
+        },
+        {
+          "name": "bo_action",
+          "description": "Historical desensitized JD.com user-product behavior events. The official feature SQL combines rows with requests by `pair_id` and computes frequencies and distinct counts over 10-hour, 7-day, and 14-day temporal windows.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ingestionTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC instant of the historical user-product behavior event; it exactly matches the epoch-millisecond field `time`.",
+              "nullable": true
+            },
+            {
+              "name": "pair_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Composite `<user_id>_<sku_id>` identifier for the user-product pair on which the official behavior windows are partitioned.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+_[0-9]+$",
+                "description": "Anonymized decimal user ID and anonymized decimal SKU ID separated by one underscore."
+              }
+            },
+            {
+              "name": "time",
+              "type": "BIGINT",
+              "role": "time",
+              "description": "Behavior-event time stored as Unix epoch milliseconds; it represents the same instant as `ingestionTime`.",
+              "unit": "milliseconds since Unix epoch",
+              "nullable": true,
+              "value_semantics": "Use `timestamp(time)` when converting this BIGINT to an OpenMLDB TIMESTAMP."
+            },
+            {
+              "name": "model_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized click-module identifier populated for click actions; the source uses an empty string when no click module applies.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^$|^[0-9]+$",
+                "description": "Either an empty string for a non-click/no-module event or a decimal anonymized click-module identifier."
+              }
+            },
+            {
+              "name": "type",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Source code for the kind of user behavior performed on the product.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "Viewed the product detail page."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Added the product to the shopping cart."
+                  },
+                  {
+                    "value": "3",
+                    "description": "Removed the product from the shopping cart."
+                  },
+                  {
+                    "value": "4",
+                    "description": "Placed an order for the product."
+                  },
+                  {
+                    "value": "5",
+                    "description": "Followed or favorited the product."
+                  },
+                  {
+                    "value": "6",
+                    "description": "Clicked the product through a source module."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "cate",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com product-category identifier associated with the behavior event.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "4",
+                    "description": "Anonymized product category 4."
+                  },
+                  {
+                    "value": "5",
+                    "description": "Anonymized product category 5."
+                  },
+                  {
+                    "value": "6",
+                    "description": "Anonymized product category 6."
+                  },
+                  {
+                    "value": "7",
+                    "description": "Anonymized product category 7."
+                  },
+                  {
+                    "value": "8",
+                    "description": "Anonymized product category 8."
+                  },
+                  {
+                    "value": "9",
+                    "description": "Anonymized product category 9."
+                  },
+                  {
+                    "value": "10",
+                    "description": "Anonymized product category 10."
+                  },
+                  {
+                    "value": "11",
+                    "description": "Anonymized product category 11."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "br",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized JD.com brand identifier associated with the behavior event; the underlying brand name is not published.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized brand identifier."
+              }
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "ingestionTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "ingestionTime"
+          }
+        },
+        {
+          "name": "bo_comment",
+          "description": "Time-varying JD.com product-comment snapshots. Each row records a product's cumulative comment-count band and bad-comment state/rate at a weekly cutoff; the official feature SQL combines snapshots with requests by `sku_id` in temporal windows.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "ingestionTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC cutoff instant of the weekly cumulative comment snapshot; it represents the same instant as `dt`.",
+              "nullable": true
+            },
+            {
+              "name": "dt",
+              "type": "BIGINT",
+              "role": "time",
+              "description": "Comment-snapshot cutoff time stored as Unix epoch milliseconds; it represents the same instant as `ingestionTime`.",
+              "unit": "milliseconds since Unix epoch",
+              "nullable": true,
+              "value_semantics": "The selected source contains ten weekly cutoff instants."
+            },
+            {
+              "name": "sku_id",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Desensitized stock-keeping-unit identifier for the product whose cumulative comment status is recorded.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal anonymized product SKU identifier."
+              }
+            },
+            {
+              "name": "comment_num",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Ordinal band for the cumulative number of comments received by the product as of the snapshot cutoff.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "The product has no comments."
+                  },
+                  {
+                    "value": 1,
+                    "description": "The product has exactly 1 comment."
+                  },
+                  {
+                    "value": 2,
+                    "description": "The product has 2 to 10 comments."
+                  },
+                  {
+                    "value": 3,
+                    "description": "The product has 11 to 50 comments."
+                  },
+                  {
+                    "value": 4,
+                    "description": "The product has more than 50 comments."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "has_bad_comment",
+              "type": "STRING",
+              "role": "dimension",
+              "description": "Whether at least one bad comment has been recorded for the product by the snapshot cutoff.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "0",
+                    "description": "No bad comment has been recorded."
+                  },
+                  {
+                    "value": "1",
+                    "description": "At least one bad comment has been recorded."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "bad_comment_rate",
+              "type": "FLOAT",
+              "role": "measure",
+              "description": "Bad comments divided by all comments for the product as of the snapshot cutoff.",
+              "unit": "ratio",
+              "nullable": true,
+              "source_range": {
+                "minimum": 0,
+                "maximum": 1
+              },
+              "value_semantics": "A source-defined proportion: 0 means no comments are bad and 1 means every comment is bad."
+            },
+            {
+              "name": "source_row_id",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Loader-generated deterministic 1-based row number used as the OpenMLDB index key; it is not a source business identifier.",
+              "nullable": true
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "source_row_id",
+                "ingestionTime"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "ingestionTime"
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "request_action",
+          "kind": "logical_join",
+          "from": {
+            "object": "flattenRequest",
+            "fields": [
+              "reqId"
+            ]
+          },
+          "to": {
+            "object": "action",
+            "fields": [
+              "reqId"
+            ]
+          },
+          "cardinality": "one_to_one",
+          "description": "The official feature SQL LAST JOINs each request to its outcome-label row by `reqId`; both selected columns are unique and every selected request has exactly one matching action row."
+        },
+        {
+          "name": "request_user",
+          "kind": "logical_join",
+          "from": {
+            "object": "flattenRequest",
+            "fields": [
+              "user_id"
+            ]
+          },
+          "to": {
+            "object": "bo_user",
+            "fields": [
+              "user_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The official feature SQL LAST JOINs request rows to the user dimension by `user_id`; `bo_user.user_id` is unique in the selected source."
+        },
+        {
+          "name": "request_product",
+          "kind": "logical_join",
+          "from": {
+            "object": "flattenRequest",
+            "fields": [
+              "sku_id"
+            ]
+          },
+          "to": {
+            "object": "bo_product",
+            "fields": [
+              "sku_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The official feature SQL LAST JOINs requests to the product-dimension snapshot by `sku_id`; `bo_product.sku_id` is unique, although not every request SKU is present in the selected product subset."
+        },
+        {
+          "name": "request_comment",
+          "kind": "logical_join",
+          "from": {
+            "object": "flattenRequest",
+            "fields": [
+              "sku_id"
+            ]
+          },
+          "to": {
+            "object": "bo_comment",
+            "fields": [
+              "sku_id"
+            ]
+          },
+          "cardinality": "many_to_many",
+          "description": "The official feature SQL WINDOW UNIONs request rows with time-varying comment snapshots by `sku_id`, then orders by the respective event/snapshot timestamps; a SKU can have many requests and many weekly comment snapshots."
+        },
+        {
+          "name": "request_action_dimension",
+          "kind": "logical_join",
+          "from": {
+            "object": "flattenRequest",
+            "fields": [
+              "pair_id"
+            ]
+          },
+          "to": {
+            "object": "bo_action",
+            "fields": [
+              "pair_id"
+            ]
+          },
+          "cardinality": "many_to_many",
+          "description": "The official feature SQL WINDOW UNIONs requests with historical behavior rows by composite `pair_id` and orders them by event time; one user-product pair can have many requests and many behavior events."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "OpenMLDB and OneFlow JD purchase-intention recommendation demo",
+      "uri": "https://openmldb.ai/docs/en/v0.9/use_case/JD_recommendation.html",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "openmldb_cli",
+    "config": {
+      "container": "openmldb-local",
+      "executable": "/opt/openmldb/bin/openmldb",
+      "host": "127.0.0.1",
+      "port": 6527,
+      "database": "tsbench_openmldb_jd"
+    }
+  }
+}

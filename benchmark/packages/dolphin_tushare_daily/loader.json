@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "database_id": "dolphin_tushare_daily",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/DolphinDB/dolphin_tushare_daily",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "build_input_count": 1,
+    "build_input_bytes": 27548240,
+    "checksum_algorithm": "SHA-256"
+  },
+  "target": {"tsdb": "DolphinDB", "version": "3.00.6", "database": "dfs://dolphin_tushare_daily", "engine": "TSDB", "container": "dolphindb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/dolphindb/docker-compose.yml", "service": "dolphindb-final", "container": "dolphindb-final", "wait_seconds": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_dolphindb.py", "health", "--base-url", "http://127.0.0.1:25848", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_dolphindb.py", "load", "--package", "dolphin_tushare_daily", "--base-url", "http://127.0.0.1:25848", "--timeout", "600"]}
+  ]
+}

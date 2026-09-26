@@ -1,0 +1,368 @@
+{
+  "package": {
+    "id": "arc_metr_la",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "Arc SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "arc_metr_la",
+      "description": "Complete five-minute METR-LA average traffic speeds for 207 Los Angeles County freeway loop detectors, with detector locations, the DCRNN distance-derived graph, and the underlying directed road-node distances exposed as four Arc measurements.",
+      "engine": {
+        "name": "arc",
+        "version": "26.06.3"
+      },
+      "query_language": "Arc SQL: Arc's DuckDB-compatible SQL dialect over physical measurements. Qualify every table as database.measurement. In Arc 26.06.3, use LEFT JOIN between database measurements because a direct JOIN can trigger an upstream qualified-name rewrite defect. Standard DuckDB aggregation, time_bucket, date_trunc, window functions, NULL-aware aggregates, ordering, and LIMIT are available.",
+      "time": {
+        "current_time": "2012-06-27T23:55:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2012-03-01T00:00:00Z",
+            "end": "2012-06-27T23:55:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "traffic_speed",
+          "description": "Arc time-partitioned measurement containing the complete five-minute timestamp-by-detector METR-LA average-speed matrix; source zero sentinels are stored as SQL NULL.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Five-minute traffic-speed observation timestamp. The METR-LA HDF index is timezone-naive; the loader preserves each wall-clock value and Arc exposes it on the benchmark UTC time axis.",
+              "nullable": true,
+              "value_semantics": "The fixed source is a complete, unique sequence from 2012-03-01 00:00 through 2012-06-27 23:55 at five-minute intervals."
+            },
+            {
+              "name": "sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "Six-digit identifier labeling the METR-LA HDF detector column; it joins to the location row with the same sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6}$",
+                "description": "Every METR-LA detector identifier in the fixed source is a six-digit numeric identifier stored as text."
+              }
+            },
+            {
+              "name": "speed_mph",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Average traffic speed recorded by the Los Angeles County freeway loop detector for the five-minute interval identified by time.",
+              "nullable": true,
+              "unit": "mph",
+              "value_semantics": "The DCRNN reference implementation treats physical source value 0.0 as its null sentinel; the loader stores those cells as SQL NULL, so SQL zero is not used as a valid recorded speed in this database."
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc uses time as the import time column and stores the measurement in hourly physical partitions."
+          }
+        },
+        {
+          "name": "sensors",
+          "description": "Arc time-partitioned static snapshot mapping each of the 207 METR-LA detector identifiers to its source matrix index and Los Angeles County location.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Synthetic static-snapshot timestamp fixed to 2012-03-01 00:00:00 UTC for every detector metadata row; it is not a speed observation time.",
+              "nullable": true
+            },
+            {
+              "name": "sensor_id",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Unique detector identifier in the METR-LA location file and HDF column order; traffic_speed.sensor_id and both sensor_edges endpoint columns use this identifier.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6}$",
+                "description": "Every METR-LA detector identifier in the fixed source is a six-digit numeric identifier stored as text."
+              }
+            },
+            {
+              "name": "sensor_index",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Zero-based detector position from graph_sensor_locations.csv; it matches the detector's HDF column and adjacency-matrix row and column.",
+              "nullable": true
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Latitude of the freeway loop detector in the DCRNN METR-LA location file.",
+              "nullable": true,
+              "unit": "degrees latitude"
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Longitude of the freeway loop detector in the DCRNN METR-LA location file.",
+              "nullable": true,
+              "unit": "degrees longitude"
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc requires the static snapshot's time column during import and stores all rows in the single hourly partition containing the snapshot anchor."
+          }
+        },
+        {
+          "name": "sensor_edges",
+          "description": "Arc time-partitioned edge list over the 207 METR-LA detectors, formed from the union of nonzero entries in the selected-detector road-distance matrix and the DCRNN normalized adjacency matrix.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Synthetic static-snapshot timestamp fixed to 2012-03-01 00:00:00 UTC for every detector edge; it is not an edge event time.",
+              "nullable": true
+            },
+            {
+              "name": "source_sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "Detector identifier corresponding to the matrix row and source endpoint of the directed relation; it joins to sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6}$",
+                "description": "METR-LA six-digit detector identifier stored as text; every source endpoint belongs to the complete 207-detector set."
+              }
+            },
+            {
+              "name": "target_sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "Detector identifier corresponding to the matrix column and target endpoint of the directed relation; it joins to sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6}$",
+                "description": "METR-LA six-digit detector identifier stored as text; every target endpoint belongs to the complete 207-detector set."
+              }
+            },
+            {
+              "name": "road_distance_m",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Precomputed road-network distance between the two selected detectors from W_metrla.csv.",
+              "nullable": true,
+              "unit": "meters",
+              "value_semantics": "It is populated for nonzero entries of the selected-detector distance matrix and NULL for adjacency-only entries, including every diagonal self-relation."
+            },
+            {
+              "name": "adjacency_weight",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Directed DCRNN graph weight derived from road-network distance by exp(-(distance/std)^2) and sparsified with the reference normalized_k threshold.",
+              "nullable": true,
+              "unit": null,
+              "source_range": {
+                "minimum": 0.1,
+                "maximum": 1.0
+              },
+              "value_semantics": "Larger values represent stronger distance-derived adjacency. Reference values below 0.1 are pruned to zero and stored as NULL here; diagonal self-relations have weight 1."
+            },
+            {
+              "name": "is_self",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether source_sensor_id and target_sensor_id are the same detector, derived directly from the matrix row and column indices.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The edge connects two different detectors."
+                  },
+                  {
+                    "value": true,
+                    "description": "The edge is the adjacency-matrix diagonal self-relation for one detector."
+                  }
+                ]
+              }
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc requires the static snapshot's time column during import and stores all edges in the single hourly partition containing the snapshot anchor."
+          }
+        },
+        {
+          "name": "road_network_distances",
+          "description": "Arc time-partitioned static relation containing every directed road-node distance record from the DCRNN distances_la_2012.csv source, including nodes outside the selected 207 detectors.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Synthetic static-snapshot timestamp fixed to 2012-03-01 00:00:00 UTC for every road-node distance; it is not a distance-observation time.",
+              "nullable": true
+            },
+            {
+              "name": "from_node_id",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Numeric road-network node identifier at the origin of the directed distance record; the 4,106-node source contains the 207 selected detector IDs plus other road nodes.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,7}$",
+                "description": "The fixed DCRNN road-distance source uses six- or seven-digit numeric node identifiers stored as text."
+              }
+            },
+            {
+              "name": "to_node_id",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Numeric road-network node identifier at the destination of the directed distance record; it need not identify one of the 207 selected detectors.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,7}$",
+                "description": "The fixed DCRNN road-distance source uses six- or seven-digit numeric node identifiers stored as text."
+              }
+            },
+            {
+              "name": "cost_m",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Precomputed directed road-network distance or cost from from_node_id to to_node_id in the DCRNN source table.",
+              "nullable": true,
+              "unit": "meters",
+              "value_semantics": "A zero is retained as a physical source distance; unlike zero speed or zero matrix entries, it is not converted to NULL."
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc requires the static snapshot's time column during import and stores all distance rows in the single hourly partition containing the snapshot anchor."
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "traffic_speed_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "traffic_speed",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The HDF columns, detector ID list, and location rows use the same unique order, so each traffic-speed row maps to exactly one detector metadata row even though Arc declares no physical foreign key."
+        },
+        {
+          "name": "sensor_edges_source_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "sensor_edges",
+            "fields": [
+              "source_sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The DCRNN graph artifacts use the same unique detector order as sensors, so each source_sensor_id joins to exactly one detector metadata row."
+        },
+        {
+          "name": "sensor_edges_target_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "sensor_edges",
+            "fields": [
+              "target_sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The DCRNN graph artifacts use the same unique detector order as sensors, so each target_sensor_id joins to exactly one detector metadata row."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Fixed METR-LA traffic, detector, distance, and graph bundle",
+      "uri": "https://huggingface.co/datasets/witgaw/METR-LA",
+      "version": "Hugging Face dataset commit 612eedcdb60280dadd414e70a7f3b37103667a55",
+      "license": "MIT, as declared by the Hugging Face dataset card"
+    },
+    {
+      "name": "Official DCRNN repository and METR-LA graph-construction reference",
+      "uri": "https://github.com/liyaguang/DCRNN",
+      "version": "master commit 602afd9d767d3aa1c9b3eac51710d6aeee12c227",
+      "license": "MIT"
+    },
+    {
+      "name": "DCRNN paper",
+      "uri": "https://arxiv.org/abs/1707.01926",
+      "version": "arXiv:1707.01926",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "arc_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:24800",
+      "endpoint": "/api/v1/query",
+      "database": "arc_metr_la",
+      "tables": [
+        "traffic_speed",
+        "sensors",
+        "sensor_edges",
+        "road_network_distances"
+      ]
+    }
+  }
+}

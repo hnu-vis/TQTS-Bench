@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_ms_consumer_purchase",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_candidate_data/VictoriaMetrics/victoria_ms_cloud_monitoring",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {
+        "path": "data/raw/cloud-monitoring-dataset-master.zip",
+        "role": "build input containing the source-grounded Retail subset and excluded non-Retail domains",
+        "bytes": 1528033,
+        "sha256": "a43af817978b83de24526f0e594f72393923db4c45c83caf38e141b50532530d"
+      }
+    ],
+    "selected_archive_domains": [
+      "data/consumer-purchase-rate",
+      "data/ecommerce-api-incoming-rps"
+    ],
+    "excluded_archive_domains": [
+      "data/application-crash-rate-1",
+      "data/application-crash-rate-2",
+      "data/data-ingress-rate",
+      "data/middle-tier-api-dependency-latency",
+      "data/mongodb-application-rps",
+      "data/mongodb-machine-rps",
+      "data/service-unavailable"
+    ]
+  },
+  "target": {
+    "tsdb": "InfluxDB 2.x",
+    "version": "2.9.0",
+    "image_digest": "sha256:05ea1901ea421acf031b74e65b737fc911500e7f61189380596f84da18963fd1",
+    "org": "tsbench",
+    "bucket": "influx2_ms_consumer_purchase",
+    "container": "influxdb2-local",
+    "host_port": 28086
+  },
+  "steps": [
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/influxdb2/docker-compose.yml",
+      "container": "influxdb2-local",
+      "wait_seconds": 5
+    },
+    {
+      "type": "docker_exec",
+      "container": "influxdb2-local",
+      "command": [
+        "influx",
+        "ping"
+      ],
+      "retries": 10,
+      "retry_delay": 2
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "transform",
+        "--package",
+        "influx2_ms_consumer_purchase",
+        "--output-dir",
+        "benchmark/packages/influx2_ms_consumer_purchase/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "reset-bucket",
+        "--package",
+        "influx2_ms_consumer_purchase"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "load",
+        "--package",
+        "influx2_ms_consumer_purchase",
+        "--output-dir",
+        "benchmark/packages/influx2_ms_consumer_purchase/data/line_protocol"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/import_final_influxdb2.py",
+        "verify",
+        "--package",
+        "influx2_ms_consumer_purchase",
+        "--output-dir",
+        "benchmark/packages/influx2_ms_consumer_purchase/data/line_protocol"
+      ]
+    }
+  ]
+}

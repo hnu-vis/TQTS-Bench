@@ -1,0 +1,2295 @@
+{
+  "database_id": "timescale_verdify",
+  "qa": [
+    {
+      "id": "timescale_verdify-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What is the average indoor temperature in the paired indoor-versus-outdoor temperature sample used for regression?",
+      "gold_query": "SELECT regr_avgy(temp_avg, outdoor_temp_f) AS avg_indoor_temp_f FROM greenhouse_replay",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C8"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which version of the TimescaleDB extension is installed?",
+      "gold_query": "SELECT extversion FROM pg_extension WHERE extname = 'timescaledb'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "During June 2026, what was the average indoor temperature for each greenhouse operating state?",
+      "gold_query": "SELECT greenhouse_state, AVG(temp_avg) AS avg_temperature_f FROM greenhouse_replay WHERE ts >= '2026-06-01T00:00:00Z' AND ts < '2026-07-01T00:00:00Z' GROUP BY greenhouse_state",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the past 24 hours, for each greenhouse operating state, how many observations were above 80°F, how many were below 70°F, and what was the average indoor temperature?",
+      "gold_query": "SELECT greenhouse_state, COUNT(*) FILTER (WHERE temp_avg > 80) AS above_80_count, COUNT(*) FILTER (WHERE temp_avg < 70) AS below_70_count, AVG(temp_avg) AS avg_temperature_f FROM greenhouse_replay WHERE ts > NOW() - INTERVAL '24 hours' GROUP BY greenhouse_state",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "greenhouse_state"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "above_80_count": "above_80_count",
+              "below_70_count": "below_70_count",
+              "avg_temperature_f": "avg_temperature_f"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Over the past 24 hours, what indoor temperature, vapor-pressure deficit, and relative-humidity readings were recorded while the controller was in its VENTILATE operating state, and what reason did it give at each reading? Show the newest readings first.",
+      "gold_query": "SELECT ts, temp_avg, vpd_avg, rh_avg, mode_reason FROM greenhouse_replay WHERE ts > NOW() - INTERVAL '24 hours' AND greenhouse_state = 'VENTILATE' ORDER BY ts DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "ts",
+              "mode_reason"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "temp_avg": "temp_avg",
+              "vpd_avg": "vpd_avg",
+              "rh_avg": "rh_avg"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were the outdoor temperature, relative humidity, and dew point readings over the past hour? Show the newest readings first.",
+      "gold_query": "SELECT ts, outdoor_temp_f, outdoor_rh_pct, outdoor_dewpoint_f FROM greenhouse_replay WHERE ts > NOW() - INTERVAL '1 hour' ORDER BY ts DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "ts"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "outdoor_temp_f": "outdoor_temp_f",
+              "outdoor_rh_pct": "outdoor_rh_pct",
+              "outdoor_dewpoint_f": "outdoor_dewpoint_f"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Over the past 24 hours, what was the average number of the two main fans running in each five-minute period for every greenhouse operating state, starting with the latest period?",
+      "gold_query": "SELECT time_bucket(INTERVAL '5 minutes', ts) AS bucket, greenhouse_state, AVG(eq_fan1::int + eq_fan2::int) AS avg_running_fans FROM greenhouse_replay WHERE ts > NOW() - INTERVAL '24 hours' GROUP BY bucket, greenhouse_state ORDER BY bucket DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "Over the past 24 hours, how many percentage points below saturation was the indoor relative humidity on average in each one-hour period while the vent was on? Break the results down by the controller's reason and list them chronologically.",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 hour', ts) AS time, AVG(rh_avg) * -1 + 100 AS avg_humidity_gap_pct, mode_reason FROM greenhouse_replay WHERE eq_vent = TRUE AND ts > NOW() - INTERVAL '24 hours' GROUP BY time_bucket(INTERVAL '1 hour', ts), mode_reason ORDER BY time ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "I'm reviewing a ventilation episode on July 9, 2026. Show the complete greenhouse replay snapshots recorded from 9:45 p.m. through 10:05 p.m. while the controller was in its VENTILATE operating state, in chronological order.",
+      "gold_query": "SELECT * FROM greenhouse_replay WHERE greenhouse_state = 'VENTILATE' AND ts BETWEEN '2026-07-09T21:45:00Z' AND '2026-07-09T22:05:00Z' ORDER BY ts LIMIT 30000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "When was the first indoor-temperature reading contributing to each day's linear time-weighted summary?",
+      "gold_query": "WITH t AS (SELECT time_bucket('1 day'::interval, ts) AS dt, time_weight('Linear', ts, temp_avg) AS tw FROM greenhouse_replay GROUP BY time_bucket('1 day'::interval, ts)) SELECT dt, first_time(tw) FROM t",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the latest 100 greenhouse replay records in full.",
+      "gold_query": "SELECT * FROM greenhouse_replay ORDER BY ts DESC LIMIT 100",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across the full replay, how many seconds in total did the controller spend in its VENTILATE operating state?",
+      "gold_query": "WITH buckets AS (SELECT time_bucket('1 minute', ts) AS dt, toolkit_experimental.compact_state_agg(ts, greenhouse_state) AS sa FROM greenhouse_replay GROUP BY time_bucket('1 minute', ts)) SELECT EXTRACT(EPOCH FROM toolkit_experimental.duration_in(toolkit_experimental.rollup(buckets.sa), 'VENTILATE')) AS total_ventilate_seconds FROM buckets",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For every calendar day covered by the replay, including days when it never entered VENTILATE, how many seconds did the controller spend in that operating state? Count any VENTILATE period that carried across midnight toward the following day.",
+      "gold_query": "SELECT time, EXTRACT(EPOCH FROM interpolated_duration_in(agg, 'VENTILATE', time, '1 day', LAG(agg) OVER (ORDER BY time))) AS ventilate_seconds FROM (SELECT time_bucket('1 day', ts) AS time, state_agg(ts, greenhouse_state) AS agg FROM greenhouse_replay GROUP BY time_bucket('1 day', ts)) s",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Between 6:00 and 7:00 p.m. on July 9, 2026, how did the linearly time-weighted average indoor temperature evolve over a trailing 15-minute window using only readings from that hour? Show each replay record in full, in chronological order.",
+      "gold_query": "SELECT greenhouse_replay.*, average(time_weight('Linear', ts, temp_avg) OVER (ORDER BY ts RANGE '15 minutes'::interval PRECEDING)) AS rolling_twa FROM greenhouse_replay WHERE ts >= '2026-07-09T18:00:00Z' AND ts < '2026-07-09T19:00:00Z' ORDER BY ts",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "ts",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "During June 5, show the indoor and outdoor temperature readings only for observations where the greenhouse was at least 5°F warmer than outdoors.",
+      "gold_query": "SELECT temp_avg AS indoor_temp_f, outdoor_temp_f FROM greenhouse_replay WHERE ts >= '2026-06-05' AND ts < '2026-06-06' AND temp_avg - outdoor_temp_f >= 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On June 5, how did indoor and outdoor temperatures change at readings where they moved in opposite directions?",
+      "gold_query": "WITH s AS (SELECT temp_avg, outdoor_temp_f, temp_avg - lag(temp_avg) OVER (ORDER BY ts) AS indoor_change_f, outdoor_temp_f - lag(outdoor_temp_f) OVER (ORDER BY ts) AS outdoor_change_f FROM greenhouse_replay WHERE ts >= '2026-06-05' AND ts < '2026-06-06') SELECT indoor_change_f, outdoor_change_f FROM s WHERE indoor_change_f * outdoor_change_f < 0;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each calendar month, how strongly were indoor and outdoor relative humidity associated?",
+      "gold_query": "SELECT time_bucket('1 month', ts) AS month, corr(rh_avg, outdoor_rh_pct) AS humidity_correlation FROM greenhouse_replay GROUP BY month HAVING count(*) > 10 AND corr(rh_avg, outdoor_rh_pct) IS NOT NULL ORDER BY month;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the replay, how did monthly average indoor and outdoor humidity differ?",
+      "gold_query": "SELECT date_trunc('month', ts) AS month_start,\n       avg(rh_avg) AS indoor_humidity_pct,\n       avg(outdoor_rh_pct) AS outdoor_humidity_pct,\n       avg(rh_avg) - avg(outdoor_rh_pct) AS indoor_outdoor_gap_pct\nFROM greenhouse_replay\nGROUP BY 1\nORDER BY 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "indoor_humidity_pct": "indoor_humidity_pct",
+              "outdoor_humidity_pct": "outdoor_humidity_pct",
+              "indoor_outdoor_gap_pct": "indoor_outdoor_gap_pct"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Summarize physical greenhouse storage by month, showing chunk count and total on-disk bytes.",
+      "gold_query": "SELECT time_bucket('1 month',range_start) AS month_start,COUNT(*) AS chunks,SUM(pg_total_relation_size(format('%I.%I',chunk_schema,chunk_name)::regclass)) AS bytes_on_disk FROM timescaledb_information.chunks WHERE hypertable_schema='public' AND hypertable_name='greenhouse_replay' GROUP BY 1 ORDER BY 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "chunks": "chunks",
+              "bytes_on_disk": "bytes_on_disk"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On June 5, after averaging indoor and outdoor temperatures within each two-hour period, how many periods had both averages available, and what was the Pearson correlation between those paired period averages?",
+      "gold_query": "WITH binned AS (\n  SELECT time_bucket('2 hours', ts) AS interval_start,\n         avg(temp_avg) AS indoor_temp_f,\n         avg(outdoor_temp_f) AS outdoor_temp_f\n  FROM greenhouse_replay\n  WHERE ts >= '2026-06-05' AND ts < '2026-06-06'\n  GROUP BY 1\n)\nSELECT count(*) FILTER (WHERE indoor_temp_f IS NOT NULL AND outdoor_temp_f IS NOT NULL) AS paired_intervals,\n       corr(indoor_temp_f, outdoor_temp_f) AS temperature_correlation\nFROM binned;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "paired_intervals": "paired_intervals",
+              "temperature_correlation": "temperature_correlation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During June 5, what fraction of successive observations had indoor temperature and indoor humidity moving in opposite directions?",
+      "gold_query": "WITH s AS (SELECT temp_avg - lag(temp_avg) OVER (ORDER BY ts) AS temp_change, rh_avg - lag(rh_avg) OVER (ORDER BY ts) AS humidity_change FROM greenhouse_replay WHERE ts >= '2026-06-05' AND ts < '2026-06-06') SELECT avg((temp_change * humidity_change < 0)::int) AS opposite_direction_fraction FROM s WHERE temp_change IS NOT NULL AND humidity_change IS NOT NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "While the vent was running on June 6, by how much did the indoor-versus-outdoor temperature gap change on average from one reading to the next?",
+      "gold_query": "WITH s AS (SELECT ts, eq_vent, lag(eq_vent) OVER (ORDER BY ts) AS previous_vent, (temp_avg - outdoor_temp_f) - lag(temp_avg - outdoor_temp_f) OVER (ORDER BY ts) AS gap_change_f FROM greenhouse_replay WHERE ts >= '2026-06-06' AND ts < '2026-06-07') SELECT avg(gap_change_f) AS mean_change_f FROM s WHERE eq_vent AND previous_vent AND gap_change_f IS NOT NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On June 7, what was the sum of the absolute temperature changes between successive readings indoors and outdoors, and what was the signed difference between those totals, calculated as indoor minus outdoor?",
+      "gold_query": "WITH s AS (SELECT ts, temp_avg - lag(temp_avg) OVER (ORDER BY ts) AS indoor_change, outdoor_temp_f - lag(outdoor_temp_f) OVER (ORDER BY ts) AS outdoor_change FROM greenhouse_replay WHERE ts >= '2026-06-07' AND ts < '2026-06-08') SELECT sum(abs(indoor_change)) AS indoor_total_movement_f, sum(abs(outdoor_change)) AS outdoor_total_movement_f, sum(abs(indoor_change)) - sum(abs(outdoor_change)) AS movement_difference_f FROM s WHERE indoor_change IS NOT NULL AND outdoor_change IS NOT NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "indoor_total_movement_f": "indoor_total_movement_f",
+              "outdoor_total_movement_f": "outdoor_total_movement_f",
+              "movement_difference_f": "movement_difference_f"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From April 21 through April 27, which 15-minute periods contained a transition into thermal relief?",
+      "gold_query": "WITH s AS (SELECT ts, greenhouse_state, lag(greenhouse_state) OVER (ORDER BY ts) AS previous_state FROM greenhouse_replay WHERE ts >= '2026-04-21' AND ts < '2026-04-28') SELECT DISTINCT time_bucket('15 minutes', ts) AS period_start FROM s WHERE greenhouse_state = 'THERMAL_RELIEF' AND previous_state IS DISTINCT FROM 'THERMAL_RELIEF' ORDER BY period_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did the fogging system last turn on in June?",
+      "gold_query": "WITH s AS (SELECT ts, eq_fog, lag(eq_fog) OVER (ORDER BY ts) AS previous_fog FROM greenhouse_replay WHERE ts >= '2026-06-01' AND ts < '2026-07-01') SELECT ts AS last_turn_on_time FROM s WHERE eq_fog AND NOT coalesce(previous_fog, false) ORDER BY ts DESC LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-026",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On June 5, which five pairs of successive readings had indoor and outdoor temperatures move in opposite directions with the greatest combined movement, measured as the sum of the absolute indoor and outdoor changes?",
+      "gold_query": "WITH s AS (\n SELECT ts AS reading_after, lag(ts) OVER (ORDER BY ts) AS reading_before,\n        temp_avg-lag(temp_avg) OVER (ORDER BY ts) AS indoor_change,\n        outdoor_temp_f-lag(outdoor_temp_f) OVER (ORDER BY ts) AS outdoor_change\n FROM greenhouse_replay WHERE ts >= '2026-06-05' AND ts < '2026-06-06'\n)\nSELECT reading_before,reading_after FROM s\nWHERE indoor_change*outdoor_change < 0\nORDER BY abs(indoor_change)+abs(outdoor_change) DESC LIMIT 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-027",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each calendar month in the available replay, what were the average indoor temperature, relative humidity, and vapor-pressure deficit, and how much did the average indoor temperature change from the preceding month?",
+      "gold_query": "WITH m AS (SELECT time_bucket('1 month',ts) AS month,AVG(temp_avg) AS temp,AVG(rh_avg) AS humidity,AVG(vpd_avg) AS vpd FROM greenhouse_replay GROUP BY 1) SELECT month,temp,humidity,vpd,temp-LAG(temp) OVER(ORDER BY month) AS temperature_change FROM m ORDER BY month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "temp": "temp",
+              "humidity": "humidity",
+              "vpd": "vpd",
+              "temperature_change": "temperature_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the complete replay, how closely did day-to-day changes in the fog-on share track changes in the vent-on share?",
+      "gold_query": "WITH daily AS (\n  SELECT date_trunc('day', ts) AS day_start,\n         avg(eq_fog::integer::numeric) AS fog_on_share,\n         avg(eq_vent::integer::numeric) AS vent_on_share\n  FROM greenhouse_replay\n  GROUP BY 1\n), changed AS (\n  SELECT fog_on_share - lag(fog_on_share) OVER (ORDER BY day_start) AS fog_share_change,\n         vent_on_share - lag(vent_on_share) OVER (ORDER BY day_start) AS vent_share_change\n  FROM daily\n)\nSELECT corr(fog_share_change, vent_share_change) AS daily_share_change_correlation\nFROM changed;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each hour with more than ten comparable reading-to-reading changes and a defined result, what was the Pearson correlation between changes in indoor temperature and changes in vapor-pressure deficit?",
+      "gold_query": "WITH s AS (SELECT ts, temp_avg - lag(temp_avg) OVER (ORDER BY ts) AS temp_change, vpd_avg - lag(vpd_avg) OVER (ORDER BY ts) AS vpd_change FROM greenhouse_replay), h AS (SELECT time_bucket('1 hour', ts) AS hour, corr(temp_change, vpd_change) AS change_correlation, count(*) AS samples FROM s WHERE temp_change IS NOT NULL AND vpd_change IS NOT NULL GROUP BY hour) SELECT hour, change_correlation FROM h WHERE samples > 10 AND change_correlation IS NOT NULL ORDER BY hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each month, list days from lowest to highest average vapor-pressure deficit, keeping equal values at the same rank.",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day', ts) AS day, avg(vpd_avg) AS mean_vpd FROM greenhouse_replay GROUP BY day), r AS (SELECT day, mean_vpd, rank() OVER (PARTITION BY time_bucket('1 month', day) ORDER BY mean_vpd) AS rank_in_month FROM d) SELECT day, mean_vpd, rank_in_month FROM r ORDER BY time_bucket('1 month', day), rank_in_month, day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day, when did the longest gap between successive replay snapshots within that day end, and how long was it? If gaps tied, choose the one that ended earliest.",
+      "gold_query": "WITH s AS (SELECT time_bucket('1 day', ts) AS day, ts, ts - lag(ts) OVER (PARTITION BY time_bucket('1 day', ts) ORDER BY ts) AS observation_gap FROM greenhouse_replay), r AS (SELECT day, ts, observation_gap, row_number() OVER (PARTITION BY day ORDER BY observation_gap DESC, ts) AS gap_rank FROM s WHERE observation_gap IS NOT NULL) SELECT day, ts AS gap_end_time, extract(epoch FROM observation_gap) AS observation_gap_seconds FROM r WHERE gap_rank = 1 ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "pivot": true,
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "day"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "gap_end_time": "gap_end_time",
+              "observation_gap_seconds": "observation_gap_seconds"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On May 12, after calculating the hourly average solar irradiance and hourly vent-on share, how many consecutive-hour changes were comparable, and what was the Pearson correlation between the two change series?",
+      "gold_query": "WITH hourly AS (\n  SELECT date_trunc('hour', ts) AS hour_start,\n         avg(solar_irradiance_w_m2) AS average_solar,\n         avg(eq_vent::integer::numeric) AS vent_on_share\n  FROM greenhouse_replay\n  WHERE ts >= '2026-05-12' AND ts < '2026-05-13'\n  GROUP BY 1\n), changed AS (\n  SELECT average_solar - lag(average_solar) OVER (ORDER BY hour_start) AS solar_change,\n         vent_on_share - lag(vent_on_share) OVER (ORDER BY hour_start) AS vent_share_change\n  FROM hourly\n)\nSELECT count(*) FILTER (WHERE solar_change IS NOT NULL AND vent_share_change IS NOT NULL) AS comparable_hours,\n       corr(solar_change, vent_share_change) AS change_correlation\nFROM changed;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "comparable_hours": "comparable_hours",
+              "change_correlation": "change_correlation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In May, when did cumulative step-to-step movement in vapor-pressure deficit first exceed 20 kPa?",
+      "gold_query": "WITH s AS (SELECT ts, abs(vpd_avg - lag(vpd_avg) OVER (ORDER BY ts)) AS movement FROM greenhouse_replay WHERE ts >= '2026-05-01' AND ts < '2026-06-01'), c AS (SELECT ts, sum(movement) OVER (ORDER BY ts) AS cumulative_movement FROM s WHERE movement IS NOT NULL) SELECT ts, cumulative_movement FROM c WHERE cumulative_movement > 20 ORDER BY ts LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During May, classify uninterrupted periods with an unchanged upper temperature setpoint into short, middle, and long duration bands, and show when each period ended.",
+      "gold_query": "WITH sequenced AS (SELECT ts, sp_temp_high, lag(sp_temp_high) OVER (ORDER BY ts) AS previous_threshold FROM greenhouse_replay WHERE ts >= '2026-05-01' AND ts < '2026-06-01' AND sp_temp_high IS NOT NULL), grouped AS (SELECT ts, sp_temp_high, sum((sp_temp_high IS DISTINCT FROM previous_threshold)::integer) OVER (ORDER BY ts) AS run_number FROM sequenced), runs AS (SELECT run_number, sp_temp_high, min(ts) AS run_start, max(ts) AS run_end, max(ts) - min(ts) AS unchanged_duration FROM grouped GROUP BY run_number, sp_temp_high), ranked AS (SELECT *, ntile(3) OVER (ORDER BY unchanged_duration, run_start) AS duration_tercile FROM runs) SELECT run_end, CASE duration_tercile WHEN 1 THEN 'short' WHEN 2 THEN 'middle' ELSE 'long' END AS duration_band FROM ranked ORDER BY duration_tercile, unchanged_duration, run_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between April 21 and April 27, which entries into idle operation ranked third through fifth by the interval since the previous entry, retaining ties at those ranks?",
+      "gold_query": "WITH s AS (SELECT ts, greenhouse_state, lag(greenhouse_state) OVER (ORDER BY ts) AS previous_state FROM greenhouse_replay WHERE ts >= '2026-04-21' AND ts < '2026-04-28'), e AS (SELECT ts, ts - lag(ts) OVER (ORDER BY ts) AS since_previous_entry FROM s WHERE greenhouse_state = 'IDLE' AND previous_state IS DISTINCT FROM 'IDLE'), r AS (SELECT ts, since_previous_entry, rank() OVER (ORDER BY since_previous_entry DESC) AS delay_rank FROM e WHERE since_previous_entry IS NOT NULL) SELECT ts, since_previous_entry, delay_rank FROM r WHERE delay_rank BETWEEN 3 AND 5 ORDER BY delay_rank, ts;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During June afternoons when the greenhouse was warmer than outdoors, what was the regression slope of vapor-pressure-deficit changes against changes in indoor dew-point depression from one reading to the next?",
+      "gold_query": "WITH s AS (SELECT ts, vpd_avg, temp_avg - indoor_dew_point AS dewpoint_depression_f FROM greenhouse_replay WHERE ts >= '2026-06-01' AND ts < '2026-07-01' AND extract(hour FROM ts) >= 12 AND extract(hour FROM ts) < 18 AND temp_avg > outdoor_temp_f), d AS (SELECT vpd_avg - lag(vpd_avg) OVER (ORDER BY ts) AS vpd_change, dewpoint_depression_f - lag(dewpoint_depression_f) OVER (ORDER BY ts) AS depression_change FROM s) SELECT regr_slope(vpd_change, depression_change) AS vpd_change_per_degree_f FROM d WHERE vpd_change IS NOT NULL AND depression_change IS NOT NULL;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day in June, when were the fog and vent relays first observed on together?",
+      "gold_query": "WITH r AS (SELECT time_bucket('1 day', ts) AS day, ts, row_number() OVER (PARTITION BY time_bucket('1 day', ts) ORDER BY ts) AS occurrence FROM greenhouse_replay WHERE ts >= '2026-06-01' AND ts < '2026-07-01' AND eq_fog AND eq_vent) SELECT day, ts AS first_joint_on_time FROM r WHERE occurrence = 1 ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On June 1, take the latest replay record with an outdoor-weather observation time in each five-minute period. Which of those records had the smallest absolute time difference between its replay time and the outdoor observation it used?",
+      "gold_query": "WITH sampled AS (\n  SELECT DISTINCT ON (time_bucket('5 minutes', ts))\n         time_bucket('5 minutes', ts) AS interval_start,\n         ts AS replay_time, outdoor_observation_ts\n  FROM greenhouse_replay\n  WHERE ts >= '2026-06-01' AND ts < '2026-06-02'\n    AND outdoor_observation_ts IS NOT NULL\n  ORDER BY time_bucket('5 minutes', ts), ts DESC\n)\nSELECT replay_time\nFROM sampled\nORDER BY abs(extract(epoch FROM replay_time - outdoor_observation_ts))\nFETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day in March, when was the last observation in which the two heaters disagreed?",
+      "gold_query": "WITH r AS (SELECT time_bucket('1 day', ts) AS day, ts, row_number() OVER (PARTITION BY time_bucket('1 day', ts) ORDER BY ts DESC) AS reverse_occurrence FROM greenhouse_replay WHERE ts >= '2026-03-01' AND ts < '2026-04-01' AND eq_heat1 IS DISTINCT FROM eq_heat2) SELECT day, ts AS last_disagreement_time FROM r WHERE reverse_occurrence = 1 ORDER BY day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which month saw the largest drop in average indoor temperature from the preceding month?",
+      "gold_query": "WITH monthly AS (\n  SELECT date_trunc('month', ts) AS month_start, avg(temp_avg) AS average_temp_f\n  FROM greenhouse_replay\n  GROUP BY 1\n), changed AS (\n  SELECT month_start, average_temp_f,\n         average_temp_f - lag(average_temp_f) OVER (ORDER BY month_start) AS monthly_change_f\n  FROM monthly\n)\nSELECT month_start\nFROM changed\nWHERE monthly_change_f IS NOT NULL\nORDER BY monthly_change_f, month_start\nLIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 20, what was the longest consecutive run of half-hour periods whose average vapor-pressure deficit was lower than in the preceding half-hour? If runs tied in length, choose the one with the greatest total decrease, then the earliest. When did it start and end, how many declining periods did it contain, and what was the total signed change?",
+      "gold_query": "WITH binned AS (\n  SELECT time_bucket('30 minutes', ts) AS interval_start, avg(vpd_avg) AS average_vpd_kpa\n  FROM greenhouse_replay\n  WHERE ts >= '2026-05-19 23:30:00' AND ts < '2026-05-21'\n  GROUP BY 1\n), changed AS (\n  SELECT interval_start, average_vpd_kpa,\n         average_vpd_kpa - lag(average_vpd_kpa) OVER (ORDER BY interval_start) AS vpd_change_kpa\n  FROM binned\n), grouped AS (\n  SELECT interval_start, average_vpd_kpa, vpd_change_kpa,\n         sum((vpd_change_kpa >= 0 OR vpd_change_kpa IS NULL)::integer) OVER (ORDER BY interval_start) AS run_number\n  FROM changed WHERE interval_start >= '2026-05-20'\n), runs AS (\n  SELECT run_number, min(interval_start) AS run_start,\n         max(interval_start) + interval '30 minutes' AS run_end,\n         count(*) AS declining_intervals,\n         sum(vpd_change_kpa) AS total_vpd_change_kpa\n  FROM grouped\n  WHERE vpd_change_kpa < 0\n  GROUP BY run_number\n)\nSELECT run_start, run_end, declining_intervals, total_vpd_change_kpa\nFROM runs\nORDER BY declining_intervals DESC, total_vpd_change_kpa, run_start\nLIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "run_start",
+              "run_end"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "declining_intervals": "declining_intervals",
+              "total_vpd_change_kpa": "total_vpd_change_kpa"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each week in May, list all days from the largest increase to the largest decrease in fogging starts from the previous day, using the calendar day to break ties.",
+      "gold_query": "WITH s AS (SELECT ts, eq_fog, lag(eq_fog) OVER (ORDER BY ts) AS previous_fog FROM greenhouse_replay WHERE ts >= '2026-04-30' AND ts < '2026-06-01'), d AS (SELECT time_bucket('1 day', ts) AS day, count(*) FILTER (WHERE eq_fog AND NOT coalesce(previous_fog,false)) AS fog_starts FROM s GROUP BY day), c AS (SELECT day, fog_starts - lag(fog_starts) OVER (ORDER BY day) AS start_count_increase FROM d), r AS (SELECT day, start_count_increase, row_number() OVER (PARTITION BY time_bucket('1 week', day) ORDER BY start_count_increase DESC, day) AS weekly_rank FROM c WHERE day >= '2026-05-01' AND start_count_increase IS NOT NULL) SELECT day, start_count_increase, weekly_rank FROM r ORDER BY time_bucket('1 week', day), weekly_rank, day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Rank controller states separately for May and June from highest to lowest mean weekly share of observations. Which three states had the largest absolute change between their May and June dense-rank positions, using the state name to break ties?",
+      "gold_query": "WITH counts AS (\n SELECT date_trunc('month',ts) AS month_start,time_bucket('1 week',ts) AS week,\n        greenhouse_state,count(*) AS observations\n FROM greenhouse_replay WHERE ts >= '2026-05-01' AND ts < '2026-07-01'\n GROUP BY 1,2,3\n), totals AS (\n SELECT month_start,week,sum(observations) AS observations FROM counts GROUP BY 1,2\n), states AS (\n SELECT DISTINCT month_start,greenhouse_state FROM counts WHERE greenhouse_state IS NOT NULL\n), means AS (\n SELECT s.month_start,s.greenhouse_state,\n        avg(coalesce(c.observations,0)::numeric/t.observations) AS mean_weekly_share\n FROM states s JOIN totals t USING (month_start)\n LEFT JOIN counts c ON c.month_start=s.month_start AND c.week=t.week AND c.greenhouse_state=s.greenhouse_state\n GROUP BY 1,2\n), ranked AS (\n SELECT *,dense_rank() OVER(PARTITION BY month_start ORDER BY mean_weekly_share DESC) AS state_rank FROM means\n), paired AS (\n SELECT greenhouse_state,\n        max(state_rank) FILTER(WHERE month_start='2026-05-01') AS may_rank,\n        max(state_rank) FILTER(WHERE month_start='2026-06-01') AS june_rank\n FROM ranked GROUP BY greenhouse_state\n)\nSELECT greenhouse_state,may_rank,june_rank FROM paired\nWHERE may_rank IS NOT NULL AND june_rank IS NOT NULL\nORDER BY abs(june_rank-may_rank) DESC,greenhouse_state LIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "greenhouse_state"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "may_rank": "may_rank",
+              "june_rank": "june_rank"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On June 5, rank all equipment relays from highest to lowest absolute Pearson correlation between consecutive-hour changes in relay on-time share and consecutive-hour changes in average outdoor temperature. Break equal absolute correlations by more comparable hours, then by relay name.",
+      "gold_query": "WITH unpivoted AS (SELECT ts, outdoor_temp_f, v.relay_name, v.relay_on FROM greenhouse_replay CROSS JOIN LATERAL (VALUES ('fog', eq_fog), ('vent', eq_vent), ('fan 1', eq_fan1), ('fan 2', eq_fan2), ('heater 1', eq_heat1), ('heater 2', eq_heat2), ('south mister', eq_mister_south), ('west mister', eq_mister_west), ('center mister', eq_mister_center)) v(relay_name, relay_on) WHERE ts >= '2026-06-05' AND ts < '2026-06-06'), hourly AS (SELECT relay_name, date_trunc('hour', ts) AS hour_start, avg(relay_on::integer::numeric) AS on_share, avg(outdoor_temp_f) AS outdoor_temp_f FROM unpivoted GROUP BY relay_name, hour_start), changed AS (SELECT relay_name, on_share - lag(on_share) OVER (PARTITION BY relay_name ORDER BY hour_start) AS relay_change, outdoor_temp_f - lag(outdoor_temp_f) OVER (PARTITION BY relay_name ORDER BY hour_start) AS outdoor_change FROM hourly), related AS (SELECT relay_name, count(*) FILTER (WHERE relay_change IS NOT NULL AND outdoor_change IS NOT NULL) AS comparable_hours, corr(relay_change, outdoor_change) AS change_correlation FROM changed GROUP BY relay_name) SELECT relay_name FROM related ORDER BY abs(change_correlation) DESC NULLS LAST, comparable_hours DESC, relay_name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On July 5, which controller state had the strongest relationship between hourly changes in indoor temperature and humidity?",
+      "gold_query": "WITH hourly AS (\n  SELECT greenhouse_state, date_trunc('hour', ts) AS hour_start,\n         avg(temp_avg) AS average_temp_f, avg(rh_avg) AS average_humidity_pct\n  FROM greenhouse_replay\n  WHERE ts >= '2026-07-05' AND ts < '2026-07-06'\n    AND greenhouse_state IS NOT NULL\n  GROUP BY greenhouse_state, hour_start\n), changed AS (\n  SELECT greenhouse_state,\n         average_temp_f - lag(average_temp_f) OVER (PARTITION BY greenhouse_state ORDER BY hour_start) AS temperature_change,\n         average_humidity_pct - lag(average_humidity_pct) OVER (PARTITION BY greenhouse_state ORDER BY hour_start) AS humidity_change\n  FROM hourly\n), related AS (\n  SELECT greenhouse_state, count(*) FILTER (WHERE temperature_change IS NOT NULL AND humidity_change IS NOT NULL) AS comparable_hours,\n         corr(temperature_change, humidity_change) AS change_correlation\n  FROM changed\n  GROUP BY greenhouse_state\n)\nSELECT greenhouse_state, comparable_hours, change_correlation\nFROM related\nWHERE comparable_hours >= 3\nORDER BY abs(change_correlation) DESC NULLS LAST, greenhouse_state\nLIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 20, 2026, based on half-hour average relative humidity, how many intervals had the indoor average rise and the outdoor average fall from the preceding half-hour, and which intervals were they? For each, by how many percentage points did the two averages change?",
+      "gold_query": "WITH binned AS (\n  SELECT time_bucket('30 minutes', ts) AS interval_start,\n         avg(rh_avg) AS indoor_humidity_pct, avg(outdoor_rh_pct) AS outdoor_humidity_pct\n  FROM greenhouse_replay\n  WHERE ts >= '2026-05-19 23:30:00' AND ts < '2026-05-21'\n  GROUP BY 1\n), changed AS (\n  SELECT interval_start,\n         indoor_humidity_pct - lag(indoor_humidity_pct) OVER (ORDER BY interval_start) AS indoor_change,\n         outdoor_humidity_pct - lag(outdoor_humidity_pct) OVER (ORDER BY interval_start) AS outdoor_change\n  FROM binned\n), selected AS (\n  SELECT *, count(*) OVER () AS opposite_direction_intervals\n  FROM changed\n  WHERE interval_start >= '2026-05-20' AND indoor_change > 0 AND outdoor_change < 0\n)\nSELECT interval_start, indoor_change, outdoor_change, opposite_direction_intervals\nFROM selected\nORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "interval_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "indoor_change": "indoor_change",
+              "outdoor_change": "outdoor_change",
+              "opposite_direction_intervals": "opposite_direction_intervals"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between April 21 and July 9, which calendar weeks had a numerically higher Pearson correlation between indoor and outdoor temperature than the preceding week, and by how much did the correlation increase?",
+      "gold_query": "WITH w AS (SELECT time_bucket('1 week', ts) AS week, corr(temp_avg, outdoor_temp_f) AS temperature_correlation FROM greenhouse_replay WHERE (ts >= '2026-04-13' AND ts < '2026-04-20' OR ts >= '2026-04-21') AND ts < '2026-07-10' GROUP BY week HAVING corr(temp_avg, outdoor_temp_f) IS NOT NULL), c AS (SELECT week, temperature_correlation, temperature_correlation - lag(temperature_correlation) OVER (ORDER BY week) AS correlation_change FROM w) SELECT week, correlation_change FROM c WHERE week >= '2026-04-20' AND correlation_change > 0 ORDER BY week;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On June 25, count fog-relay and vent-relay state transitions in each two-hour period. For each period, what were both counts and their signed changes from the preceding period, and what was the Pearson correlation between the two series of period-to-period changes? List the periods chronologically.",
+      "gold_query": "WITH sequenced AS (\n SELECT ts,(eq_fog IS DISTINCT FROM lag(eq_fog) OVER(ORDER BY ts))::integer AS fog_transition,\n           (eq_vent IS DISTINCT FROM lag(eq_vent) OVER(ORDER BY ts))::integer AS vent_transition\n FROM greenhouse_replay WHERE ts < '2026-06-26'\n), binned AS (\n SELECT time_bucket('2 hours',ts) AS interval_start,\n        sum(fog_transition) AS fog_transitions,sum(vent_transition) AS vent_transitions\n FROM sequenced WHERE ts >= '2026-06-24 22:00:00' GROUP BY 1\n), changed AS (\n SELECT *,fog_transitions-lag(fog_transitions) OVER(ORDER BY interval_start) AS fog_change,\n          vent_transitions-lag(vent_transitions) OVER(ORDER BY interval_start) AS vent_change\n FROM binned\n)\nSELECT interval_start,fog_transitions,vent_transitions,fog_change,vent_change,\n       corr(fog_change,vent_change) OVER() AS change_correlation\nFROM changed WHERE interval_start >= '2026-06-25' ORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "interval_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "interval_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "fog_transitions": "fog_transitions",
+              "vent_transitions": "vent_transitions",
+              "fog_change": "fog_change",
+              "vent_change": "vent_change",
+              "change_correlation": "change_correlation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On July 1, which hours had the largest and smallest absolute gaps between average indoor and outdoor temperature? Keep every tie at either extreme.",
+      "gold_query": "WITH hourly AS (SELECT date_trunc('hour', ts) AS hour_start, avg(temp_avg) AS indoor_temp_f, avg(outdoor_temp_f) AS outdoor_temp_f, abs(avg(temp_avg) - avg(outdoor_temp_f)) AS temperature_gap_f FROM greenhouse_replay WHERE ts >= '2026-07-01' AND ts < '2026-07-02' GROUP BY 1), ranked AS (SELECT *, rank() OVER (ORDER BY temperature_gap_f DESC NULLS LAST) AS largest_gap_rank, rank() OVER (ORDER BY temperature_gap_f ASC NULLS LAST) AS smallest_gap_rank FROM hourly) SELECT hour_start, CASE WHEN largest_gap_rank = 1 AND smallest_gap_rank = 1 THEN 'both' WHEN largest_gap_rank = 1 THEN 'largest' ELSE 'smallest' END AS gap_extreme FROM ranked WHERE largest_gap_rank = 1 OR smallest_gap_rank = 1 ORDER BY CASE WHEN largest_gap_rank = 1 THEN 1 ELSE 2 END, hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each calendar week in June, order days from highest to lowest by the share of readings with fogging and ventilation active together, using the earlier day to break ties, and split them as evenly as possible into high, middle, and low groups. Which group did each day fall into?",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day', ts) AS day, avg((eq_fog AND eq_vent)::int) AS joint_on_share FROM greenhouse_replay WHERE ts >= '2026-06-01' AND ts < '2026-07-01' GROUP BY day), r AS (SELECT day, joint_on_share, ntile(3) OVER (PARTITION BY time_bucket('1 week', day) ORDER BY joint_on_share DESC, day) AS weekly_tercile FROM d) SELECT time_bucket('1 week',day) AS week_start,day,CASE weekly_tercile WHEN 1 THEN 'high' WHEN 2 THEN 'middle' ELSE 'low' END AS weekly_share_band FROM r ORDER BY time_bucket('1 week', day), weekly_tercile, joint_on_share DESC, day;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "week_start"
+          ],
+          "order_by": [
+            {
+              "column": "week_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From April through July, in which months did the number of days with fogging exceed the number of Timescale chunks that began?",
+      "gold_query": "WITH m AS (SELECT time_bucket('1 month', range_start) AS month, count(*) AS chunks_started FROM timescaledb_information.chunks WHERE hypertable_schema = 'public' AND hypertable_name = 'greenhouse_replay' GROUP BY month), f AS (SELECT time_bucket('1 month', ts) AS month, count(DISTINCT time_bucket('1 day', ts)) AS fog_active_days FROM greenhouse_replay WHERE ts >= '2026-04-01' AND ts < '2026-08-01' AND eq_fog GROUP BY month) SELECT f.month, f.fog_active_days, m.chunks_started FROM f JOIN m USING (month) WHERE f.fog_active_days > m.chunks_started ORDER BY f.month;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For indoor and outdoor relative humidity on March 15, 2026, what were the mean values from midnight to noon and from noon to midnight, and what was each signed change calculated as the second-half mean minus the first-half mean? Order the two series by absolute change from largest to smallest, and give the first and last sample times for each.",
+      "gold_query": "WITH s AS (SELECT s.sensor_series, AVG(s.observed_value) FILTER(WHERE g.ts<'2026-03-15T12:00:00+00:00') AS first_half_mean,AVG(s.observed_value) FILTER(WHERE g.ts>='2026-03-15T12:00:00+00:00') AS second_half_mean,AVG(s.observed_value) FILTER(WHERE g.ts>='2026-03-15T12:00:00+00:00')-AVG(s.observed_value) FILTER(WHERE g.ts<'2026-03-15T12:00:00+00:00') AS change_value,MIN(g.ts) AS first_sample,MAX(g.ts) AS last_sample FROM greenhouse_replay g CROSS JOIN LATERAL (VALUES ('indoor relative humidity',g.rh_avg),('outdoor relative humidity',g.outdoor_rh_pct)) s(sensor_series,observed_value) WHERE g.ts>='2026-03-15T00:00:00+00:00' AND g.ts<'2026-03-16T00:00:00+00:00' AND s.observed_value IS NOT NULL GROUP BY s.sensor_series) SELECT * FROM s ORDER BY ABS(change_value) DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "sensor_series",
+              "first_sample",
+              "last_sample"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_half_mean": "first_half_mean",
+              "second_half_mean": "second_half_mean",
+              "change_value": "change_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which controller setpoints ranked fourth through sixth by the absolute change in observed-value coverage between the first and second weeks of May?",
+      "gold_query": "WITH catalog AS (SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'greenhouse_replay' AND column_name LIKE 'sp_%'), x AS (SELECT CASE WHEN g.ts < '2026-05-08' THEN 'first' ELSE 'second' END AS period, j.key AS field_name, avg((j.value <> 'null'::jsonb)::int) AS coverage FROM greenhouse_replay g CROSS JOIN LATERAL jsonb_each(to_jsonb(g)) j WHERE g.ts >= '2026-05-01' AND g.ts < '2026-05-15' AND j.key IN (SELECT column_name FROM catalog) GROUP BY period,j.key), p AS (SELECT field_name, max(coverage) FILTER (WHERE period = 'first') AS first_week_coverage, max(coverage) FILTER (WHERE period = 'second') AS second_week_coverage FROM x GROUP BY field_name), r AS (SELECT field_name, first_week_coverage, second_week_coverage, second_week_coverage - first_week_coverage AS coverage_change, row_number() OVER (ORDER BY abs(second_week_coverage - first_week_coverage) DESC, field_name) AS coverage_change_rank FROM p WHERE first_week_coverage IS NOT NULL AND second_week_coverage IS NOT NULL) SELECT field_name FROM r WHERE coverage_change_rank BETWEEN 4 AND 6 ORDER BY coverage_change_rank;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-054",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On May 15, 2026, rank controller states from lowest to highest mean indoor dew-point margin, defined as indoor temperature minus indoor dew point and rounded to two decimal places. Break equal rounded means by the earlier time at which the state reached its minimum margin, then by state name.",
+      "gold_query": "SELECT greenhouse_state FROM greenhouse_replay WHERE ts >= '2026-05-15' AND ts < '2026-05-16' AND temp_avg IS NOT NULL AND indoor_dew_point IS NOT NULL GROUP BY greenhouse_state ORDER BY round(avg(temp_avg-indoor_dew_point)::numeric,2), (array_agg(ts ORDER BY temp_avg-indoor_dew_point,ts))[1], greenhouse_state;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each quarter, order chunk starts by how much the time since the preceding chunk's creation shortened or lengthened relative to the prior inter-chunk creation gap, from the greatest shortening to the greatest lengthening. Use the earlier chunk start to break ties.",
+      "gold_query": "WITH s AS (SELECT range_start, chunk_creation_time - lag(chunk_creation_time) OVER (ORDER BY range_start) AS creation_gap FROM timescaledb_information.chunks WHERE hypertable_schema = 'public' AND hypertable_name = 'greenhouse_replay'), d AS (SELECT range_start, creation_gap - lag(creation_gap) OVER (ORDER BY range_start) AS creation_delay_change FROM s), r AS (SELECT range_start, creation_delay_change, row_number() OVER (PARTITION BY time_bucket('3 months', range_start) ORDER BY creation_delay_change, range_start) AS quarterly_rank FROM d WHERE creation_delay_change IS NOT NULL) SELECT time_bucket('3 months',range_start) AS quarter_start,range_start FROM r ORDER BY time_bucket('3 months', range_start), quarterly_rank, range_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "quarter_start"
+          ],
+          "order_by": [
+            {
+              "column": "quarter_start",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each month, which Timescale chunks had the greatest and least change in total storage from the preceding chunk? Retain every tie at either extreme.",
+      "gold_query": "WITH s AS (SELECT c.range_start, z.total_bytes, lag(z.total_bytes) OVER (ORDER BY c.range_start) AS previous_bytes FROM timescaledb_information.chunks c JOIN chunks_detailed_size('public.greenhouse_replay') z USING (chunk_schema, chunk_name) WHERE c.hypertable_schema = 'public' AND c.hypertable_name = 'greenhouse_replay'), d AS (SELECT range_start, total_bytes - previous_bytes AS byte_change FROM s WHERE previous_bytes IS NOT NULL), r AS (SELECT range_start, byte_change, rank() OVER (PARTITION BY time_bucket('1 month', range_start) ORDER BY byte_change DESC) AS greatest_change_rank, rank() OVER (PARTITION BY time_bucket('1 month', range_start) ORDER BY byte_change) AS least_change_rank FROM d) SELECT range_start, CASE WHEN greatest_change_rank = 1 AND least_change_rank = 1 THEN 'both' WHEN greatest_change_rank = 1 THEN 'greatest' ELSE 'least' END AS change_extreme FROM r WHERE greatest_change_rank = 1 OR least_change_rank = 1 ORDER BY time_bucket('1 month', range_start), CASE WHEN greatest_change_rank = 1 THEN 1 ELSE 2 END, range_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each month, which chunks ranked second through fourth by the largest absolute change in index-to-table storage ratio from the preceding chunk, with the signed change calculated as the current ratio minus the preceding ratio and earlier chunk starts breaking ties?",
+      "gold_query": "WITH s AS (SELECT c.range_start, z.index_bytes::numeric / nullif(z.table_bytes, 0) AS index_to_table_ratio FROM timescaledb_information.chunks c JOIN chunks_detailed_size('public.greenhouse_replay') z USING (chunk_schema, chunk_name) WHERE c.hypertable_schema = 'public' AND c.hypertable_name = 'greenhouse_replay'), d AS (SELECT range_start, index_to_table_ratio - lag(index_to_table_ratio) OVER (ORDER BY range_start) AS ratio_change FROM s), r AS (SELECT range_start, ratio_change, row_number() OVER (PARTITION BY time_bucket('1 month', range_start) ORDER BY abs(ratio_change) DESC, range_start) AS monthly_rank FROM d WHERE ratio_change IS NOT NULL) SELECT range_start, monthly_rank FROM r WHERE monthly_rank BETWEEN 2 AND 4 ORDER BY time_bucket('1 month', range_start), monthly_rank, range_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each month, when did cumulative base-68°F growing-degree hours first reach half of that month's total?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour', ts) AS hour, greatest(avg(temp_avg) - 68, 0) AS growing_degree_hours FROM greenhouse_replay GROUP BY hour), c AS (SELECT hour, growing_degree_hours, sum(growing_degree_hours) OVER (PARTITION BY time_bucket('1 month', hour) ORDER BY hour) AS cumulative_degree_hours, sum(growing_degree_hours) OVER (PARTITION BY time_bucket('1 month', hour)) AS monthly_degree_hours FROM h), r AS (SELECT hour, cumulative_degree_hours, monthly_degree_hours, row_number() OVER (PARTITION BY time_bucket('1 month', hour) ORDER BY hour) AS milestone_order FROM c WHERE monthly_degree_hours > 0 AND cumulative_degree_hours >= monthly_degree_hours / 2.0) SELECT hour FROM r WHERE milestone_order = 1 ORDER BY hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On June 15, when did the ten-reading rolling relationship between indoor temperature and vapor-pressure deficit change most sharply?",
+      "gold_query": "WITH rolling AS (\n  SELECT ts,\n         corr(temp_avg, vpd_avg) OVER (ORDER BY ts ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) AS rolling_correlation,\n         count(*) OVER (ORDER BY ts ROWS BETWEEN 9 PRECEDING AND CURRENT ROW) AS window_size\n  FROM greenhouse_replay\n  WHERE ts >= '2026-06-15' AND ts < '2026-06-16'\n), changed AS (\n  SELECT ts, rolling_correlation,\n         rolling_correlation - lag(rolling_correlation) OVER (ORDER BY ts) AS correlation_change\n  FROM rolling\n  WHERE window_size = 10\n)\nSELECT ts, rolling_correlation, correlation_change\nFROM changed\nWHERE correlation_change IS NOT NULL\nORDER BY abs(correlation_change) DESC, ts\nLIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On July 1, for each hour after the first, calculate the fog-on share minus the vent-on share and its signed change from the preceding hour. List the hours from largest to smallest absolute change, using the earlier hour to break ties.",
+      "gold_query": "WITH hourly AS (SELECT date_trunc('hour', ts) AS hour_start, avg(eq_fog::integer::numeric) AS fog_on_share, avg(eq_vent::integer::numeric) AS vent_on_share FROM greenhouse_replay WHERE ts >= '2026-07-01' AND ts < '2026-07-02' GROUP BY 1), changed AS (SELECT hour_start, fog_on_share, vent_on_share, (fog_on_share - vent_on_share) - lag(fog_on_share - vent_on_share) OVER (ORDER BY hour_start) AS share_gap_change FROM hourly), ranked AS (SELECT hour_start, fog_on_share, vent_on_share, share_gap_change, row_number() OVER (ORDER BY abs(share_gap_change) DESC, hour_start) AS change_rank FROM changed WHERE share_gap_change IS NOT NULL) SELECT hour_start, fog_on_share-vent_on_share AS share_gap, share_gap_change FROM ranked ORDER BY change_rank, hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "share_gap": "share_gap",
+              "share_gap_change": "share_gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Since April 21, which three Timescale chunks had the largest absolute change from the preceding chunk in the mean temperature gap, where the gap is indoor temperature minus outdoor temperature and the signed change is the current chunk's mean gap minus the preceding chunk's? Break ties by the earlier chunk start.",
+      "gold_query": "WITH x AS (SELECT c.range_start, avg(g.temp_avg - g.outdoor_temp_f) AS mean_gap_f FROM timescaledb_information.chunks c JOIN greenhouse_replay g ON g.ts >= c.range_start AND g.ts < c.range_end WHERE c.hypertable_schema = 'public' AND c.hypertable_name = 'greenhouse_replay' GROUP BY c.range_start), d AS (SELECT range_start, mean_gap_f - lag(mean_gap_f) OVER (ORDER BY range_start) AS gap_change_f FROM x) SELECT range_start FROM d WHERE range_start >= '2026-04-21' AND gap_change_f IS NOT NULL ORDER BY abs(gap_change_f) DESC, range_start LIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_verdify-qa-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each Timescale chunk with at least two upward crossings of 1.0 kPa vapor-pressure deficit that were followed by a fogging activation within 12 hours, calculate the mean time from crossing to activation. Since April 21, which chunk had the largest reduction in this mean response time from the preceding eligible chunk, and what was the signed change in seconds? If chunks tied, choose the earlier start.",
+      "gold_query": "WITH t AS (SELECT ts, vpd_avg, eq_fog, lag(vpd_avg) OVER (ORDER BY ts) AS previous_vpd, lag(eq_fog) OVER (ORDER BY ts) AS previous_fog FROM greenhouse_replay), s AS (SELECT *, eq_fog AND NOT coalesce(previous_fog,false) AS fog_start FROM t), g AS (SELECT *, sum(fog_start::int) OVER (ORDER BY ts DESC ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS next_fog_group FROM s), n AS (SELECT ts, vpd_avg, previous_vpd, min(ts) FILTER (WHERE fog_start) OVER (PARTITION BY next_fog_group) AS next_fog_time FROM g), paired AS (SELECT ts, next_fog_time FROM n WHERE vpd_avg >= 1.0 AND previous_vpd < 1.0 AND next_fog_time <= ts + interval '12 hours'), x AS (SELECT c.range_start, avg(extract(epoch FROM p.next_fog_time - p.ts)) AS mean_response_seconds FROM timescaledb_information.chunks c JOIN paired p ON p.ts >= c.range_start AND p.ts < c.range_end WHERE c.hypertable_schema = 'public' AND c.hypertable_name = 'greenhouse_replay' GROUP BY c.range_start HAVING count(*) >= 2), d AS (SELECT range_start, mean_response_seconds - lag(mean_response_seconds) OVER (ORDER BY range_start) AS response_change_seconds FROM x) SELECT range_start, response_change_seconds FROM d WHERE range_start >= '2026-04-21' AND response_change_seconds < 0 ORDER BY response_change_seconds, range_start LIMIT 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

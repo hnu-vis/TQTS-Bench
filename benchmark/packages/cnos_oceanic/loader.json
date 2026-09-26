@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "database_id": "cnos_oceanic",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CnosDB/cnos_oceanic",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "exclude_suffixes": [".aria2", ".tmp"], "exclude_zero_bytes": true},
+    "files": [
+      {"path": "data/raw_oceanic_station.txt", "role": "build input; complete official CnosDB Line Protocol fixture", "bytes": 13966677, "sha256": "c55bfe24f8164685b369eb2e6ed5b272ea2e8a2bd9198e6fb2064938bb99cb71"}
+    ]
+  },
+  "transformation": {"mode": "none", "mapping": "Native Line Protocol is validated and submitted unchanged at nanosecond precision.", "persisted_intermediate": false},
+  "target": {"tsdb": "CnosDB Community", "version": "2.4.3.4-community-1", "database": "cnos_oceanic", "tables": ["air", "wind", "sea"], "container": "cnosdb-final"},
+  "steps": [
+    {"type": "local_exec", "command": ["python3", "scripts/check_docker_network_safety.py", "--compose", "runtime/cnosdb/docker-compose.yml", "--protect-ip", "192.168.71.165", "--check-active"]},
+    {"type": "docker_compose_up", "compose": "runtime/cnosdb/docker-compose.yml", "service": "cnosdb-final", "container": "cnosdb-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cnosdb.py", "health", "--base-url", "http://127.0.0.1:28902", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["uv", "run", "--extra", "cnosdb", "python", "scripts/import_final_cnosdb.py", "load", "--package", "cnos_oceanic", "--base-url", "http://127.0.0.1:28902", "--timeout", "21600", "--reuse-verified"]}
+  ]
+}

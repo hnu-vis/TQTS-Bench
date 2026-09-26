@@ -1,0 +1,234 @@
+{
+  "package": {
+    "id": "dolphin_quotes_trades",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "DolphinDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "DolphinDB nanosecond quotes and trades",
+      "description": "Official DolphinDB companion AAPL and FB quote and trade records, documented as NYSE-derived data from 2016-10-24 and stored in two native TSDB partitioned tables. The physical Time fields contain only nanosecond-resolution time of day; neither a calendar date nor a time zone is stored.",
+      "engine": {
+        "name": "dolphindb",
+        "version": "3.00.6"
+      },
+      "query_language": "DolphinDB SQL: Query the physical tables with loadTable(\"dfs://dolphin_quotes_trades\", `quotes) or loadTable(\"dfs://dolphin_quotes_trades\", `trades). Time is NANOTIME, so use time-of-day literals such as 10:00:00.000000000 without inventing a date or time zone. The source-documented trade-to-quote navigation is an as-of join on `Symbol`Time: for each trade, match the same Symbol and the most recent quote Time at or before the trade Time; DolphinDB expresses this with aj rather than an equality join on Time.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "quotes",
+          "description": "Each row is one quote record for an AAPL or FB symbol at a nanosecond-resolution time of day, carrying a bid price and size and an offer price and size. The TSDB table retains all appended rows, is hash-partitioned by Symbol into four partitions, and is physically sorted by Symbol then Time.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "Time",
+              "type": "NANOTIME",
+              "role": "time",
+              "description": "Nanosecond-resolution time of day at which the quote record was reported. The physical value has no calendar date or time-zone component.",
+              "nullable": true
+            },
+            {
+              "name": "Symbol",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Stock ticker symbol to which the quote applies.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AAPL",
+                    "description": "AAPL ticker in the fixed NYSE-derived tutorial replay."
+                  },
+                  {
+                    "value": "FB",
+                    "description": "FB ticker in the fixed NYSE-derived tutorial replay."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Bid_Price",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid-side price reported by the quote record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "A price value on the bid side of the quoted market; the source does not declare its currency."
+            },
+            {
+              "name": "Bid_Size",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quoted size paired with Bid_Price on the bid side of the record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "A non-negative source quantity for the quoted bid; the source does not declare the quantity unit or lot conversion."
+            },
+            {
+              "name": "Offer_Price",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Offer-side price reported by the quote record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "A price value on the offer side of the quoted market; the source does not declare its currency."
+            },
+            {
+              "name": "Offer_Size",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quoted size paired with Offer_Price on the offer side of the record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "A non-negative source quantity for the quoted offer; the source does not declare the quantity unit or lot conversion."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "Symbol",
+                "Time"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "Time"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "Symbol"
+            ],
+            "description": "The DolphinDB TSDB table is hash-partitioned by Symbol across four partitions."
+          }
+        },
+        {
+          "name": "trades",
+          "description": "Each row is one trade record for an AAPL or FB symbol at a nanosecond-resolution time of day, carrying the reported trade volume and price. The TSDB table retains all appended rows, is hash-partitioned by Symbol into four partitions, and is physically sorted by Symbol then Time. DolphinDB's source example associates a trade with the latest quote for the same Symbol at or before the trade Time by an as-of join, not by Time equality.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "Time",
+              "type": "NANOTIME",
+              "role": "time",
+              "description": "Nanosecond-resolution time of day at which the trade record was reported. The physical value has no calendar date or time-zone component.",
+              "nullable": true
+            },
+            {
+              "name": "Symbol",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Stock ticker symbol to which the trade applies.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AAPL",
+                    "description": "AAPL ticker in the fixed NYSE-derived tutorial replay."
+                  },
+                  {
+                    "value": "FB",
+                    "description": "FB ticker in the fixed NYSE-derived tutorial replay."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Trade_Volume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Trade volume reported for the trade record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "A non-negative source volume associated with the recorded trade; the source does not declare the volume unit or lot conversion."
+            },
+            {
+              "name": "Trade_Price",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Price reported for the trade record.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "The recorded trade price; the source does not declare its currency."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "Symbol",
+                "Time"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "Time"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "Symbol"
+            ],
+            "description": "The DolphinDB TSDB table is hash-partitioned by Symbol across four partitions."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "DolphinDB Tutorials_EN quotes and trades CSV data",
+      "uri": "https://github.com/dolphindb/Tutorials_EN/tree/a5b27c0954046764250a4f13ef61aa601c34543f/data",
+      "version": "git commit a5b27c0954046764250a4f13ef61aa601c34543f",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "DolphinDB Python API table and as-of join documentation",
+      "uri": "https://docs.dolphindb.com/en/pydoc/AdvancedOperations/ObjectOrientedOperationsOnDdbOBjects/Table.html",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "dolphindb_rest",
+    "config": {
+      "base_url": "http://127.0.0.1:25848",
+      "database": "dolphin_quotes_trades",
+      "tables": [
+        "quotes",
+        "trades"
+      ],
+      "result_limit": 10000,
+      "username_secret": "username",
+      "password_secret": "password",
+      "secrets": {
+        "username": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "username"
+        },
+        "password": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "password"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,3160 @@
+{
+  "database_id": "influx2_bts_flights_2005_11",
+  "qa": [
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For flights with scheduled-departure calendar tokens from 2005-11-01 inclusive through 2005-12-01 exclusive, which five reporting-airline codes had the most cancellations attributed to the carrier? Use the BTS cancellation category A (Carrier), and return the airline code and cancellation count from highest to lowest.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"record_present\" and r.cancelled == \"true\" and r.cancellation_code == \"A\")\n  |> group(columns: [\"reporting_airline\"])\n  |> count(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"reporting_airline\", \"_value\"])\n  |> rename(columns: {_value: \"carrier_cancellations\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "carrier_cancellations",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-002",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Using the package's scheduled-departure calendar dates, for each date from 2005-11-01 through 2005-11-30, what was the mean signed arrival delay in minutes for AA flights from JFK to LAX among records that have an arrival-delay value? Return the date and mean delay in chronological order.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"AA\" and r.origin_airport == \"JFK\" and r.destination_airport == \"LAX\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"mean_arrival_delay_minutes\"})\n  |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full archive, how did reporting airlines compare by their maximum signed arrival delay? Return every airline and its maximum so their peak levels can be compared; no ordering is required.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\") |> group(columns: [\"reporting_airline\"]) |> max() |> keep(columns: [\"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full archive, what were the five largest increases in signed arrival delay, in minutes, from one flight to the next in scheduled departure order across all airlines? Consider only flights with a recorded arrival delay.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference()\n  |> top(n: 5, columns: [\"_value\"])\n  |> drop(columns: [\"_time\"])\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full archive, which five flights had the largest increases in signed departure delay, in minutes, over the preceding flight in scheduled departure order across all airlines? Consider only flights with a recorded departure delay.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> top(n: 5, columns: [\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "In November 2005, at which scheduled departure times did the cancellation reason differ from that of the preceding cancelled flight in recorded local schedule order? Use scores of 1 for carrier cancellations, 2 for weather, 3 for the National Air System, and 4 for security to express the signed change between the two reasons.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"cancellation_reason\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if r.cancellation_code == \"A\" then 1 else if r.cancellation_code == \"B\" then 2 else if r.cancellation_code == \"C\" then 3 else 4}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For each cancellation reason in November 2005, how many minutes separated successive cancelled flights on the recorded local scheduled-departure calendar?",
+      "gold_query": "import \"date\"\nfrom(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"cancellation_reason\")\n  |> group(columns: [\"cancellation_code\"])\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _time: date.truncate(t: r._time, unit: 1m)}))\n  |> elapsed(unit: 1m)\n  |> keep(columns: [\"_time\", \"cancellation_code\", \"elapsed\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0,
+            "relative_tolerance": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among November 2005 flights in recorded local scheduled-departure order, when did diversion status differ between consecutive flights? Express a change from not diverted to diverted as +1 and the reverse as -1.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if r.diverted == \"true\" then 1 else 0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each cancellation reason in November 2005, when were the last five cancelled flights scheduled to depart, or all such flights if fewer than five were recorded?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"cancellation_reason\")\n  |> group(columns: [\"cancellation_code\"])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"cancellation_code\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In November 2005, how did departure delay change between successive days with service for the last qualifying WN flight of each day from LAS to LAX? Consider flights under 250 miles, scheduled to depart between 9:00 and 10:00 p.m. and arrive between 10:00 and 11:00 p.m. local time, that were neither cancelled nor diverted.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\" and r.reporting_airline == \"WN\" and r.origin_airport == \"LAS\" and r.destination_airport == \"LAX\" and r.distance_group == \"1\" and r.departure_time_block == \"2100-2159\" and r.arrival_time_block == \"2200-2259\" and r.cancelled == \"false\" and r.diverted == \"false\")\n  |> window(every: 1d)\n  |> last()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In November 2005, how did gate-to-takeoff time change between successive days with service for the last qualifying AA flight of each day from JFK to LAX? Consider flights from 2,250 through 2,499 miles, scheduled to depart between 8:00 and 9:00 a.m. and arrive between 11:00 a.m. and noon local time, that were neither cancelled nor diverted.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.reporting_airline == \"AA\" and r.origin_airport == \"JFK\" and r.destination_airport == \"LAX\" and r.distance_group == \"10\" and r.departure_time_block == \"0800-0859\" and r.arrival_time_block == \"1100-1159\" and r.cancelled == \"false\" and r.diverted == \"false\")\n  |> window(every: 1d)\n  |> last()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day from November 1 through 7, 2005, how did the signed arrival delays of American's and Southwest's last scheduled flights with recorded arrival delays compare? Give the two delays in minutes and the American-minus-Southwest difference, using scheduled departure order to identify each airline's last flight of the day.",
+      "gold_query": "aa = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"AA\") |> group() |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1d, fn: last, createEmpty: false) |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"american\"})\nsouthwest = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"WN\") |> group() |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1d, fn: last, createEmpty: false) |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"southwest\"})\njoin(tables: {aa: aa, wn: southwest}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, american: r.american, southwest: r.southwest, gap: r.american - r.southwest}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "american": "american",
+              "southwest": "southwest",
+              "gap": "gap"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From November 20 through 27, 2005, how did the taxi-out durations of the last scheduled departures with recorded taxi-out times from Atlanta and Chicago O'Hare compare in each six-hour period beginning at midnight, 6 a.m., noon, or 6 p.m. on each airport's local clock? For periods with observations at both airports, give the two durations in minutes and the Atlanta-minus-O'Hare difference.",
+      "gold_query": "atl = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-20T00:00:00Z, stop: 2005-11-28T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.origin_airport == \"ATL\") |> group() |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 6h, fn: last, createEmpty: false) |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"atlanta\"})\nord = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-20T00:00:00Z, stop: 2005-11-28T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.origin_airport == \"ORD\") |> group() |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 6h, fn: last, createEmpty: false) |> keep(columns: [\"_time\", \"_value\"]) |> rename(columns: {_value: \"ohare\"})\njoin(tables: {atl: atl, ord: ord}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, atlanta: r.atlanta, ohare: r.ohare, gap: r.atlanta - r.ohare}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "atlanta": "atlanta",
+              "ohare": "ohare",
+              "gap": "gap"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among flights scheduled to depart in November 2005 that were cancelled because of weather, when were consecutive flights across all airlines scheduled at least seven hours apart, and how many whole hours separated their scheduled departures?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\" and r.cancelled == \"true\" and r.cancellation_code == \"B\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1h)\n  |> filter(fn: (r) => r.elapsed > 6)\n  |> keep(columns: [\"_time\", \"elapsed\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across American, Delta, and Southwest, how much did signed arrival delay change, in minutes, from each airline’s first to last scheduled flight during November 1–5, 2005? Include only flights with a recorded arrival delay, and calculate the change as the last flight’s delay minus the first flight’s delay.",
+      "gold_query": "base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-06T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"])\nfirsts = base |> sort(columns: [\"_time\"]) |> first()\nlasts = base |> sort(columns: [\"_time\"]) |> last()\njoin(tables: {firsts: firsts, lasts: lasts}, on: [\"reporting_airline\"]) |> map(fn: (r) => ({reporting_airline: r.reporting_airline, delay_change: r._value_lasts - r._value_firsts}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For departures scheduled on November 23, 2005, from Atlanta, Chicago O'Hare, and Los Angeles, what was each airport's change in taxi-out duration, in minutes, from its first scheduled flight to its last? Consider only flights with a recorded taxi-out duration, and subtract the first flight's duration from the last flight's duration.",
+      "gold_query": "base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-23T00:00:00Z, stop: 2005-11-24T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and (r.origin_airport == \"ATL\" or r.origin_airport == \"ORD\" or r.origin_airport == \"LAX\")) |> group(columns: [\"origin_airport\"])\nfirsts = base |> sort(columns: [\"_time\"]) |> first()\nlasts = base |> sort(columns: [\"_time\"]) |> last()\njoin(tables: {firsts: firsts, lasts: lasts}, on: [\"origin_airport\"]) |> map(fn: (r) => ({origin_airport: r.origin_airport, taxi_out_change: r._value_lasts - r._value_firsts}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did mean arrival delay change between consecutive daily flight windows?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> difference()",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did mean taxi-out duration change between consecutive twelve-hour windows?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\")\n  |> group()\n  |> aggregateWindow(every: 12h, fn: mean, createEmpty: false)\n  |> difference()",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each scheduled departure day in November 2005, what percentage of flights with a reported arrival status arrived less than 15 minutes late, including early arrivals?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delayed_15_minutes\") |> map(fn: (r) => ({r with _value: if r._value then 0.0 else 100.0})) |> group() |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full archive, what were the three largest increases, in minutes, from one day's last scheduled flight's signed departure delay to the next day's? Consider flights across all airlines with recorded departure delays.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\")\n  |> group()\n  |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> sort(columns: [\"_time\"]) |> difference()\n  |> top(n: 3, columns: [\"_value\"])\n  |> drop(columns: [\"_time\"])\n |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What are the endpoints of the three latest daily windows that contain a scheduled flight?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On which scheduled departure days in November 2005 did cancelled flights across all airlines and routes have an average scheduled gate-to-gate duration exceeding 30 minutes, and what was the average on each of those days?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"scheduled_elapsed_minutes\" and r.cancelled == \"true\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._value > 30.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first half of November, on which days did Southwest schedule fewer than 3,000 flights?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\" and r.reporting_airline == \"WN\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> filter(fn: (r) => r._value < 3000)\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the final week of November, which six-hour periods had mean taxi-out duration above 20 minutes for Atlanta departures?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-24T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.origin_airport == \"ATL\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._value > 20.0)\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each scheduled departure day from November 21 through 30, 2005, what was the average arrival delay in minutes for American, Delta, and Southwest? Include early arrivals as negative delays and omit flights with no recorded arrival delay.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-21T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"]) |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "reporting_airline"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During November's first week, when did the magnitude of Atlanta departure delay increase by more than 30 minutes from the preceding flight?",
+      "gold_query": "import \"math\"\n\nfrom(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\" and r.origin_airport == \"ATL\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: math.abs(x: float(v: r._value))}))\n  |> difference()\n  |> filter(fn: (r) => r._value > 30.0)\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, which three airlines had the largest average increase in delay between departure and arrival, considering only flights with both delays reported and treating early departures and arrivals as negative delays?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and (r._field == \"arrival_delay_minutes_signed\" or r._field == \"departure_delay_minutes_signed\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.arrival_delay_minutes_signed and exists r.departure_delay_minutes_signed)\n  |> map(fn: (r) => ({reporting_airline: r.reporting_airline, _value: r.arrival_delay_minutes_signed - r.departure_delay_minutes_signed}))\n  |> group(columns: [\"reporting_airline\"])\n  |> mean()\n  |> group()\n  |> top(n: 3, columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which three airlines had the most cancelled flights covering at least 2,000 miles in November 2005?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\" and r.cancelled == \"true\" and (r.distance_group == \"9\" or r.distance_group == \"10\" or r.distance_group == \"11\"))\n  |> group(columns: [\"reporting_airline\"])\n  |> sum()\n  |> group()\n  |> top(n: 3, columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-029",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "How many distinct DOT airline IDs appeared in the November 2005 flight records, how many were listed in the complete airline directory, and what percentage of the directory's IDs appeared in those flight records?",
+      "gold_query": "active = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"airline_id\") |> group() |> distinct(column: \"_value\") |> count() |> map(fn: (r) => ({key: \"airlines\", active_ids: r._value}))\ndirectory = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"airline_directory\" and r._field == \"record_present\") |> group() |> count() |> map(fn: (r) => ({key: \"airlines\", directory_ids: r._value}))\njoin(tables: {active: active, directory: directory}, on: [\"key\"]) |> map(fn: (r) => ({active_ids: r.active_ids, directory_ids: r.directory_ids, coverage_percent: 100.0 * float(v: r.active_ids) / float(v: r.directory_ids)}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "active_ids": "active_ids",
+              "directory_ids": "directory_ids",
+              "coverage_percent": "coverage_percent"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, on which days did the signed arrival delay of American’s last flight of the day fall below the previous day’s final value, and what was the change in minutes? Identify each day’s last flight by scheduled departure order among flights with a recorded arrival delay, and calculate the change as that day’s delay minus the previous day’s delay.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"AA\")\n  |> group()\n  |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 1d, fn: last, createEmpty: false)\n  |> sort(columns: [\"_time\"]) |> difference()\n  |> filter(fn: (r) => r._value < 0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During November 24–30, 2005, when did the last flight’s recorded taxi-out duration at Atlanta change from one six-hour scheduled departure period to the next, and by how many minutes? Use periods starting at midnight, 6 a.m., noon, and 6 p.m., identify each period’s last flight by scheduled departure order, and calculate each change as the later duration minus the earlier one.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-24T00:00:00Z, stop: 2005-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.origin_airport == \"ATL\")\n  |> group()\n  |> sort(columns: [\"_time\"]) |> aggregateWindow(every: 6h, fn: last, createEmpty: false)\n  |> sort(columns: [\"_time\"]) |> difference()\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On November 14, when did departure delay first change between consecutive Atlanta departures? Return that later flight's timestamp and the signed change.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-14T00:00:00Z, stop: 2005-11-15T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\" and r.origin_airport == \"ATL\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0.0) |> first() |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On November 24, when did scheduled-flight distance last change between consecutive cancelled flight records? Return that later flight's timestamp and the signed distance change.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-24T00:00:00Z, stop: 2005-11-25T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"distance_miles\" and r.cancelled == \"true\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0) |> last() |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-034",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For American, Delta, and Southwest, what was each airline's change in signed arrival delay, in minutes, from its first scheduled flight to its last over November 1–7, 2005? Consider only flights with a recorded arrival delay and rank the airlines from largest to smallest last-minus-first change.",
+      "gold_query": "base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"])\nfirsts = base |> sort(columns: [\"_time\"]) |> first()\nlasts = base |> sort(columns: [\"_time\"]) |> last()\njoin(tables: {firsts: firsts, lasts: lasts}, on: [\"reporting_airline\"]) |> map(fn: (r) => ({reporting_airline: r.reporting_airline, delay_change: r._value_lasts - r._value_firsts})) |> group() |> sort(columns: [\"delay_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "delay_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, which reporting airline had the greatest absolute change in signed arrival delay between its first and last scheduled flights, considering only flights that were neither cancelled nor diverted and had recorded arrival delays? Give the last-minus-first change in minutes and its absolute magnitude.",
+      "gold_query": "base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.cancelled == \"false\" and r.diverted == \"false\") |> group(columns: [\"reporting_airline\"])\nstarts = base |> sort(columns: [\"_time\"]) |> first() |> map(fn: (r) => ({reporting_airline: r.reporting_airline, first_delay: r._value}))\nends = base |> sort(columns: [\"_time\"]) |> last() |> map(fn: (r) => ({reporting_airline: r.reporting_airline, last_delay: r._value}))\njoin(tables: {starts: starts, ends: ends}, on: [\"reporting_airline\"]) |> map(fn: (r) => ({reporting_airline: r.reporting_airline, delay_change: r.last_delay - r.first_delay, magnitude: if r.last_delay < r.first_delay then r.first_delay - r.last_delay else r.last_delay - r.first_delay})) |> group() |> sort(columns: [\"magnitude\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "reporting_airline"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "delay_change": "delay_change",
+              "magnitude": "magnitude"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full archive, combine all carrier and route series, count scheduled flights in each one-day window, and return the three window-end timestamps with the largest counts.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: sum, createEmpty: false)\n  |> top(n: 3, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-037",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which five six-hour windows had the highest mean departure delay?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\")\n  |> group()\n  |> aggregateWindow(every: 6h, fn: mean, createEmpty: false)\n  |> top(n: 5, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-038",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three daily windows had the lowest mean taxi-out duration?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> bottom(n: 3, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-039",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank reporting airlines by their median daily flight volume.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\") |> group(columns: [\"reporting_airline\"]) |> aggregateWindow(every: 1d, fn: sum, createEmpty: false) |> group(columns: [\"reporting_airline\"]) |> median() |> group() |> sort(columns: [\"_value\"], desc: true) |> keep(columns: [\"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In November 2005, which 15 origin airports had the highest 90th percentile of their daily average recorded taxi-out durations, and what was that percentile in minutes for each? Group flights by scheduled departure day and list the airports from highest to lowest percentile.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\") |> group(columns: [\"origin_airport\"]) |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> group(columns: [\"origin_airport\"]) |> quantile(q: 0.9) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 15) |> keep(columns: [\"origin_airport\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first two weeks of November, how did daily mean arrival delay move from the prior day for American and Delta?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-15T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\")) |> group(columns: [\"reporting_airline\"]) |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "reporting_airline"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first half of November, how did the daily mean arrival-delay gap between American and Southwest change from day to day?",
+      "gold_query": "aa = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"AA\") |> group() |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> keep(columns: [\"_time\",\"_value\"]) |> rename(columns: {_value:\"aa\"})\nwn = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"WN\") |> group() |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> keep(columns: [\"_time\",\"_value\"]) |> rename(columns: {_value:\"wn\"})\njoin(tables:{aa:aa,wn:wn},on:[\"_time\"]) |> map(fn:(r)=>({_time:r._time,_value:r.aa-r.wn})) |> difference()",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three daily reporting cutoffs marked the highest mean arrival delays for WN flights from LAS to LAX during November 14–20, 2005, with each cutoff at the midnight closing that day? Consider flights under 250 miles, scheduled to depart between 9:00 and 10:00 p.m. and arrive between 10:00 and 11:00 p.m. local time, that were neither cancelled nor diverted; early arrivals count as negative delays.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-14T00:00:00Z, stop: 2005-11-21T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and r.reporting_airline == \"WN\" and r.origin_airport == \"LAS\" and r.destination_airport == \"LAX\" and r.distance_group == \"1\" and r.departure_time_block == \"2100-2159\" and r.arrival_time_block == \"2200-2259\" and r.cancelled == \"false\" and r.diverted == \"false\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> top(n: 3, columns: [\"_value\"]) |> keep(columns: [\"_time\", \"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three six-hour reporting periods, identified by their closing times, contained the most qualifying WN flights from LAS to LAX during November 1–15, 2005? The periods begin at midnight each day; qualifying flights cover under 250 miles, are scheduled to depart between 9:00 and 10:00 p.m. and arrive between 10:00 and 11:00 p.m. local time, and are neither cancelled nor diverted.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"flight_count\" and r.reporting_airline==\"WN\" and r.origin_airport==\"LAS\" and r.destination_airport==\"LAX\" and r.distance_group==\"1\" and r.departure_time_block==\"2100-2159\" and r.arrival_time_block==\"2200-2259\" and r.cancelled==\"false\" and r.diverted==\"false\") |> aggregateWindow(every:6h,fn:sum,createEmpty:false) |> top(n:3,columns:[\"_value\"]) |> keep(columns:[\"_time\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, which 15 origin airports had the largest sample standard deviations in cancelled-flight counts across six-hour scheduled departure periods, and what was the standard deviation for each? Use periods beginning at midnight, 6 a.m., noon, and 6 p.m., consider only periods containing cancellations at that airport, and rank the airports from highest to lowest standard deviation.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\" and r.cancelled == \"true\") |> group(columns: [\"origin_airport\"]) |> aggregateWindow(every: 6h, fn: sum, createEmpty: false) |> group(columns: [\"origin_airport\"]) |> stddev() |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 15) |> keep(columns: [\"origin_airport\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the second half of November, which three airlines had the highest peak daily mean arrival delay?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\") |> group(columns:[\"reporting_airline\"]) |> aggregateWindow(every:1d,fn:mean,createEmpty:false) |> max() |> group() |> top(n:3,columns:[\"_value\"]) |> drop(columns:[\"_time\"]) |> keep(columns: [\"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During November's first week, when did Atlanta departures have the five largest increases in absolute arrival delay?",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-01T00:00:00Z,stop:2005-11-08T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\" and r.origin_airport==\"ATL\") |> group() |> sort(columns:[\"_time\"]) |> map(fn:(r)=>({r with _value:math.abs(x:float(v:r._value))})) |> difference() |> top(n:5,columns:[\"_value\"]) |> keep(columns:[\"_time\",\"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the second half of November, when did the five steepest drops in weather-attributed delay occur?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"weather_delay_minutes\") |> group() |> sort(columns:[\"_time\"]) |> map(fn:(r)=>({r with _value:float(v:r._value)})) |> difference() |> bottom(n:5,columns:[\"_value\"]) |> keep(columns:[\"_time\",\"_value\"]) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three airlines had the largest increase in mean arrival delay from the first half of November to the second?",
+      "gold_query": "first = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\") |> group(columns:[\"reporting_airline\"]) |> mean() |> rename(columns:{_value:\"first\"})\nsecond = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\") |> group(columns:[\"reporting_airline\"]) |> mean() |> rename(columns:{_value:\"second\"})\njoin(tables:{first:first,second:second},on:[\"reporting_airline\"]) |> map(fn:(r)=>({reporting_airline:r.reporting_airline,_value:r.second-r.first})) |> group() |> top(n:3,columns:[\"_value\"]) |> keep(columns: [\"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three airlines improved mean taxi-out duration the most from November's first week to its final week?",
+      "gold_query": "first = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-01T00:00:00Z,stop:2005-11-08T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"taxi_out_minutes\") |> group(columns:[\"reporting_airline\"]) |> mean() |> rename(columns:{_value:\"first\"})\nlast = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-24T00:00:00Z,stop:2005-12-01T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"taxi_out_minutes\") |> group(columns:[\"reporting_airline\"]) |> mean() |> rename(columns:{_value:\"last\"})\njoin(tables:{first:first,last:last},on:[\"reporting_airline\"]) |> map(fn:(r)=>({reporting_airline:r.reporting_airline,_value:r.first-r.last})) |> group() |> top(n:3,columns:[\"_value\"]) |> keep(columns: [\"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among diverted flights scheduled to depart in November 2005, which up to five measures—signed arrival delay, signed departure delay, taxi-in duration, taxi-out duration, actual gate-to-gate duration, airborne duration, or flight count—had data for the most flights, and for each, how many flights had data and what was the earliest scheduled departure of a flight with that measure recorded?",
+      "gold_query": "base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r.diverted == \"true\" and (r._field == \"arrival_delay_minutes_signed\" or r._field == \"departure_delay_minutes_signed\" or r._field == \"taxi_in_minutes\" or r._field == \"taxi_out_minutes\" or r._field == \"actual_elapsed_minutes\" or r._field == \"air_time_minutes\" or r._field == \"flight_count\")) |> keep(columns: [\"_time\", \"_field\", \"_value\"])\ncounts = base |> group(columns: [\"_field\"]) |> count(column: \"_value\") |> rename(columns: {_value: \"populated_count\"})\nstarts = base |> group(columns: [\"_field\"]) |> sort(columns: [\"_time\"]) |> first() |> rename(columns: {_time: \"first_time\"})\njoin(tables: {counts: counts, starts: starts}, on: [\"_field\"]) |> group() |> sort(columns: [\"populated_count\"], desc: true) |> limit(n: 5) |> keep(columns: [\"_field\", \"populated_count\", \"first_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_field"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "populated_count": "populated_count",
+              "first_time": "first_time"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among flights of at least 2,000 miles, which three airlines had the best BTS on-time arrival rate?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:2005-11-01T00:00:00Z,stop:2005-12-01T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\" and (r.distance_group==\"9\" or r.distance_group==\"10\" or r.distance_group==\"11\")) |> group(columns:[\"reporting_airline\"]) |> map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0})) |> mean() |> map(fn:(r)=>({r with _value:100.0*r._value})) |> group() |> top(n:3,columns:[\"_value\"]) |> keep(columns: [\"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-053",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What were the three largest day-to-day improvements in the BTS on-time arrival rate?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start:0) |> filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\") |> group() |> map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0})) |> aggregateWindow(every:1d,fn:mean,createEmpty:false) |> map(fn:(r)=>({r with _value:100.0*r._value})) |> difference() |> top(n:3,columns:[\"_value\"]) |> drop(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first half of November, what were the five largest day-to-day increases in the mean arrival-delay gap between American and Southwest?",
+      "gold_query": "aa=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\" and r.reporting_airline==\"AA\")|>group()|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"aa\"})\nwn=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\" and r.reporting_airline==\"WN\")|>group()|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"wn\"})\njoin(tables:{aa:aa,wn:wn},on:[\"_time\"])|>map(fn:(r)=>({_time:r._time,_value:r.aa-r.wn}))|>difference()|>top(n:5,columns:[\"_value\"])|>drop(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From November 24 through 30, 2005, what were the five largest day-to-day drops in Atlanta's scheduled departure count minus Chicago O'Hare's? Express each drop as that day's count difference minus the preceding day's difference.",
+      "gold_query": "atl=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-24T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"flight_count\" and r.origin_airport==\"ATL\")|>group()|>aggregateWindow(every:1d,fn:sum,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"atl\"})\nord=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-24T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"flight_count\" and r.origin_airport==\"ORD\")|>group()|>aggregateWindow(every:1d,fn:sum,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"ord\"})\njoin(tables:{atl:atl,ord:ord},on:[\"_time\"])|>map(fn:(r)=>({_time:r._time,_value:r.atl-r.ord}))|>difference()|>bottom(n:5,columns:[\"_value\"])|>drop(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At each midnight closing a day from November 25 through 30, 2005, how much had the daily average arrival delay changed from the preceding day for AA, DL, and WN, counting early arrivals as negative delays?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-24T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"]) |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "reporting_airline"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From November 21 through 27, 2005, how did the number of distinct arrival-delay causes recorded across all flights change from one six-hour scheduled departure window to the next? Count carrier, weather, National Air System, security, and late-arriving aircraft delays when they have at least one recorded delay value in a window. Use windows starting at midnight, 6 a.m., noon, and 6 p.m., and report each later window’s ending time and its count minus the preceding window’s count, including zero changes.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-21T00:00:00Z, stop: 2005-11-28T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and (r._field == \"carrier_delay_minutes\" or r._field == \"weather_delay_minutes\" or r._field == \"nas_delay_minutes\" or r._field == \"security_delay_minutes\" or r._field == \"late_aircraft_delay_minutes\")) |> group() |> window(every: 6h) |> distinct(column: \"_field\") |> count(column: \"_value\") |> map(fn: (r) => ({_time: r._stop, _value: r._value})) |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For American and Delta, how did the number of distinct operational measures with at least one recorded value change from one scheduled departure day to the next from November 1 through 7, 2005? Consider signed arrival delay, signed departure delay, taxi-in duration, taxi-out duration, actual gate-to-gate duration, and airborne duration, and give each airline's later-day count minus its preceding-day count.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\") and (r._field == \"arrival_delay_minutes_signed\" or r._field == \"departure_delay_minutes_signed\" or r._field == \"taxi_in_minutes\" or r._field == \"taxi_out_minutes\" or r._field == \"actual_elapsed_minutes\" or r._field == \"air_time_minutes\")) |> group(columns: [\"reporting_airline\"]) |> window(every: 1d) |> distinct(column: \"_field\") |> count(column: \"_value\") |> map(fn: (r) => ({_time: r._stop, reporting_airline: r.reporting_airline, _value: r._value})) |> group(columns: [\"reporting_airline\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "reporting_airline"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among AA and WN flights during November 1–15, 2005, which five airline-day combinations had the highest average arrival delay, counting early arrivals as negative delays and identifying each day by its closing midnight?",
+      "gold_query": "from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\" and (r.reporting_airline==\"AA\" or r.reporting_airline==\"WN\"))|>group(columns:[\"reporting_airline\"])|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>group()|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\",\"reporting_airline\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During November's final week, which five airport-day combinations had the lowest mean taxi-out time across Atlanta and Chicago O'Hare?",
+      "gold_query": "from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-24T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"taxi_out_minutes\" and (r.origin_airport==\"ATL\" or r.origin_airport==\"ORD\"))|>group(columns:[\"origin_airport\"])|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>group()|>bottom(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\",\"origin_airport\",\"_value\"]) |> keep(columns: [\"_time\", \"origin_airport\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, on which three scheduled departure days was the number of flights under 250 miles minus the number of flights of at least 2,500 miles largest, and what was the difference on each?",
+      "gold_query": "short=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"flight_count\" and r.distance_group==\"1\")|>group()|>aggregateWindow(every:1d,fn:sum,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"short\"})\nlong=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"flight_count\" and r.distance_group==\"11\")|>group()|>aggregateWindow(every:1d,fn:sum,createEmpty:false)|>keep(columns:[\"_time\",\"_value\"])|>rename(columns:{_value:\"long\"})\njoin(tables:{short:short,long:long},on:[\"_time\"])|>map(fn:(r)=>({_time:r._time,_value:r.short-r.long}))|>top(n:3,columns:[\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which cancellation-reason codes occurred among flights scheduled to depart from November 15 through 21, 2005, and how did those categories rank by their largest single-day cancellation counts? Give the observed codes in alphabetical order and each category's peak daily count from highest to lowest.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nschema.tagValues(bucket: \"influx2_bts_flights_2005_11\", tag: \"cancellation_code\", predicate: (r) => r._measurement == \"flights\", start: 2005-11-15T00:00:00Z, stop: 2005-11-22T00:00:00Z) |> sort(columns: [\"_value\"]) |> yield(name: \"reason_codes\")\nfrom(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-15T00:00:00Z, stop: 2005-11-22T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"record_present\" and r.cancelled == \"true\") |> group(columns: [\"cancellation_code\"]) |> aggregateWindow(every: 1d, fn: count, createEmpty: false) |> max() |> group() |> sort(columns: [\"_value\"], desc: true) |> keep(columns: [\"cancellation_code\", \"_value\"]) |> yield(name: \"peak_daily_counts\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-063",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For American and Delta, how many of the following six operational measures had at least one recorded value on each scheduled departure day from November 1 through 7, 2005: signed arrival delay, signed departure delay, taxi-in duration, taxi-out duration, actual gate-to-gate duration, and airborne duration?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\") and (r._field == \"arrival_delay_minutes_signed\" or r._field == \"departure_delay_minutes_signed\" or r._field == \"taxi_in_minutes\" or r._field == \"taxi_out_minutes\" or r._field == \"actual_elapsed_minutes\" or r._field == \"air_time_minutes\")) |> group(columns: [\"reporting_airline\"]) |> window(every: 1d) |> distinct(column: \"_field\") |> count(column: \"_value\") |> map(fn: (r) => ({_time: r._stop, reporting_airline: r.reporting_airline, _value: r._value})) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "reporting_airline"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In the final week, when and how many different delay-cause attributes were populated in each twelve-hour period for Atlanta and Chicago O'Hare departures?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-24T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and (r.origin_airport == \"ATL\" or r.origin_airport == \"ORD\") and (r._field == \"carrier_delay_minutes\" or r._field == \"weather_delay_minutes\" or r._field == \"nas_delay_minutes\" or r._field == \"security_delay_minutes\" or r._field == \"late_aircraft_delay_minutes\")) |> group(columns: [\"origin_airport\"]) |> window(every: 12h) |> distinct(column: \"_field\") |> count(column: \"_value\") |> map(fn: (r) => ({_time: r._stop, origin_airport: r.origin_airport, _value: r._value})) |> keep(columns: [\"_time\", \"origin_airport\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "origin_airport"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From November 5 through 15, on which dates were all 20 carrier values discoverable while more than 250 origin-airport values were present?",
+      "gold_query": "carriers = from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-05T00:00:00Z, stop: 2005-11-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\")\n  |> group()\n  |> window(every: 1d)\n  |> group(columns: [\"_start\"])\n  |> distinct(column: \"reporting_airline\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, _value: int(v: r._value)}))\n  |> group() |> rename(columns: {_value: \"carriers\"})\n\norigins = from(bucket: \"influx2_bts_flights_2005_11\")\n  |> range(start: 2005-11-05T00:00:00Z, stop: 2005-11-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\")\n  |> group()\n  |> window(every: 1d)\n  |> group(columns: [\"_start\"])\n  |> distinct(column: \"origin_airport\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, _value: int(v: r._value)}))\n  |> group() |> rename(columns: {_value: \"origins\"})\n\njoin(tables: {carriers: carriers, origins: origins}, on: [\"_time\"])\n  |> filter(fn: (r) => r.carriers == 20 and r.origins > 250) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-066",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first half of November, on which days did American's BTS on-time arrival rate exceed Southwest's?",
+      "gold_query": "aa=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\" and r.reporting_airline==\"AA\")|>group()|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"aa\"})\nwn=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\" and r.reporting_airline==\"WN\")|>group()|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"wn\"})\njoin(tables:{aa:aa,wn:wn},on:[\"_time\"])|>filter(fn:(r)=>r.aa>r.wn)|>map(fn:(r)=>({_time:r._time,american:100.0*r.aa,southwest:100.0*r.wn})) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the second half of November, on which days did Hawaiian's BTS on-time arrival rate lead JetBlue's by more than ten percentage points?",
+      "gold_query": "ha=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\" and r.reporting_airline==\"HA\")|>group()|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"ha\"})\nb6=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\" and r.reporting_airline==\"B6\")|>group()|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>rename(columns:{_value:\"b6\"})\njoin(tables:{ha:ha,b6:b6},on:[\"_time\"])|>filter(fn:(r)=>100.0*(r.ha-r.b6)>10.0)|>map(fn:(r)=>({_time:r._time,hawaiian:100.0*r.ha,jetblue:100.0*r.b6})) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-068",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first week, when were the ten largest absolute flight-to-flight changes in arrival delay across American, Delta, and Southwest?",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-08T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: if r._value < 0 then -1.0 * float(v: r._value) else float(v: r._value)})) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 10) |> keep(columns: [\"_time\", \"reporting_airline\", \"_value\"]) |> keep(columns: [\"_time\", \"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In the final week, when did the third-longest interval between scheduled departures end for each of American, Delta, and Southwest?",
+      "gold_query": "import \"date\"\ngaps = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-24T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"flight_count\" and (r.reporting_airline == \"AA\" or r.reporting_airline == \"DL\" or r.reporting_airline == \"WN\")) |> group(columns: [\"reporting_airline\"]) |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with _time: date.truncate(t: r._time, unit: 1m)}))\n  |> elapsed(unit: 1m) \ncutoffs = gaps |> keep(columns: [\"reporting_airline\", \"elapsed\"])\n  |> distinct(column: \"elapsed\") |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2) |> rename(columns: {_value: \"third_gap\"})\njoin(tables: {gaps: gaps, cutoffs: cutoffs}, on: [\"reporting_airline\"])\n  |> filter(fn: (r) => r.elapsed == r.third_gap)\n  |> keep(columns: [\"reporting_airline\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among Atlanta, Chicago O'Hare, and Dallas/Fort Worth departures scheduled from November 24 through 27, 2005, which airport had the largest absolute change in signed departure delay between successive flights from that airport in scheduled departure order, and when was the later flight scheduled? Consider only flights with recorded departure delays and give the later-minus-earlier change in minutes and its absolute magnitude.",
+      "gold_query": "from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-24T00:00:00Z, stop: 2005-11-28T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\" and contains(value: r.origin_airport, set: [\"ATL\", \"ORD\", \"DFW\"])) |> group(columns: [\"origin_airport\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, origin_airport: r.origin_airport, signed_change: r._value, change_magnitude: if r._value < 0 then -r._value else r._value})) |> group() |> sort(columns: [\"change_magnitude\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "origin_airport"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "signed_change": "signed_change",
+              "change_magnitude": "change_magnitude"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among cancelled flights scheduled in November 2005, which of the following details tied for the largest increase in the number of flights with a recorded value from November 1–15 to November 16–30: aircraft tail number, airline name, IATA airline code, origin city, destination city, flight date, and cancellation reason? Give each increase as the second half's count minus the first half's count, together with the earliest scheduled departure in the second half with that detail recorded.",
+      "gold_query": "import \"date\"\nfirst_half = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r.cancelled == \"true\" and (r._field == \"tail_number\" or r._field == \"airline_description\" or r._field == \"iata_airline_code\" or r._field == \"origin_city_name\" or r._field == \"destination_city_name\" or r._field == \"flight_date\" or r._field == \"cancellation_reason\")) |> group(columns: [\"_field\"]) |> count(column: \"_value\") |> rename(columns: {_value: \"first_count\"})\nsecond_base = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-16T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r.cancelled == \"true\" and (r._field == \"tail_number\" or r._field == \"airline_description\" or r._field == \"iata_airline_code\" or r._field == \"origin_city_name\" or r._field == \"destination_city_name\" or r._field == \"flight_date\" or r._field == \"cancellation_reason\"))\nsecond_half = second_base |> group(columns: [\"_field\"]) |> count(column: \"_value\") |> rename(columns: {_value: \"second_count\"})\nstarts = second_base |> group(columns: [\"_field\"]) |> sort(columns: [\"_time\"]) |> first() |> rename(columns: {_time: \"first_time\"})\nchanges = join(tables: {first_half: first_half, second_half: second_half}, on: [\"_field\"]) |> map(fn: (r) => ({_field: r._field, count_change: r.second_count - r.first_count}))\nall_details = join(tables: {changes: changes, starts: starts}, on: [\"_field\"]) |> group() \npeak = all_details |> max(column: \"count_change\") |> findRecord(fn: (key) => true, idx: 0)\nall_details |> filter(fn: (r) => r.count_change == peak.count_change)\n  |> keep(columns: [\"_field\", \"count_change\", \"first_time\"])\n  |> map(fn: (r) => ({r with first_time: date.truncate(t: r.first_time, unit: 1m)}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_field"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "count_change": "count_change",
+              "first_time": "first_time"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which taxi durations, taxi-in or taxi-out, were recorded for flights scheduled on November 15, 2005? Among that day's departures from Chicago O'Hare with recorded taxi-out durations, when did the largest absolute change occur between successive flights in scheduled departure order, and what were the later-minus-earlier change and its magnitude in minutes?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nschema.measurementFieldKeys(bucket: \"influx2_bts_flights_2005_11\", measurement: \"flights\", start: 2005-11-15T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._value =~ /^taxi_(in|out)_minutes$/) |> sort(columns: [\"_value\"]) |> yield(name: \"taxi_fields\")\nfrom(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-15T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"taxi_out_minutes\" and r.origin_airport == \"ORD\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, signed_change: r._value, change_magnitude: if r._value < 0 then -r._value else r._value})) |> sort(columns: [\"change_magnitude\"], desc: true) |> limit(n: 1) |> yield(name: \"largest_change\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-073",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three airlines improved their BTS on-time arrival rate the most from the first half of November to the second?",
+      "gold_query": "first=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\")|>group(columns:[\"reporting_airline\"])|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>mean()|>rename(columns:{_value:\"first\"})\nsecond=from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-16T00:00:00Z,stop:2005-12-01T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delayed_15_minutes\")|>group(columns:[\"reporting_airline\"])|>map(fn:(r)=>({r with _value:if r._value then 0.0 else 1.0}))|>mean()|>rename(columns:{_value:\"second\"})\njoin(tables:{first:first,second:second},on:[\"reporting_airline\"])|>map(fn:(r)=>({reporting_airline:r.reporting_airline,_value:100.0*(r.second-r.first)}))|>group()|>top(n:3,columns:[\"_value\"]) |> keep(columns: [\"reporting_airline\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full archive, for each reporting airline compute mean signed arrival delay in one-day windows, then subtract the preceding day's mean for that same airline. After combining all airlines, return the five airline-day window endpoints with the largest positive increases, including airline and increase.",
+      "gold_query": "from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:0)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\")|>group(columns:[\"reporting_airline\"])|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>difference()|>group()|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\",\"reporting_airline\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In November 2005, on which scheduled departure day did the total arrival-delay minutes attributed to carrier, weather, National Air System, security, and late-arriving aircraft delays increase the most from the previous day, and by how many minutes?",
+      "gold_query": "changes = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and (r._field == \"carrier_delay_minutes\" or r._field == \"weather_delay_minutes\" or r._field == \"nas_delay_minutes\" or r._field == \"security_delay_minutes\" or r._field == \"late_aircraft_delay_minutes\")) |> group() |> aggregateWindow(every: 1d, fn: sum, createEmpty: false, timeSrc: \"_start\") |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\npeak = changes |> max() |> findRecord(fn: (key) => true, idx: 0)\nchanges |> filter(fn: (r) => r._value == peak._value) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0,
+            "relative_tolerance": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From November 1 through 15, 2005, which five airline-and-day combinations among American and Southwest had the largest positive increases in average signed arrival delay over the same airline's preceding scheduled departure day, and how many minutes was each increase? Use recorded arrival delays and rank the combinations together from largest to smallest increase.",
+      "gold_query": "from(bucket:\"influx2_bts_flights_2005_11\")|>range(start:2005-11-01T00:00:00Z,stop:2005-11-16T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"flights\" and r._field==\"arrival_delay_minutes_signed\" and (r.reporting_airline==\"AA\" or r.reporting_airline==\"WN\"))|>group(columns:[\"reporting_airline\"])|>aggregateWindow(every:1d,fn:mean,createEmpty:false)|>difference()|>filter(fn:(r)=>r._value>0.0)|>group()|>top(n:5,columns:[\"_value\"])|>keep(columns:[\"_time\",\"reporting_airline\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_field",
+            "_measurement"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-bts-flights-2005-11-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first half of November, when did the six-hour gap between mean departure and arrival delay change most at Atlanta, Chicago O'Hare, or Los Angeles?",
+      "gold_query": "departures = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"departure_delay_minutes_signed\" and (r.origin_airport == \"ATL\" or r.origin_airport == \"ORD\" or r.origin_airport == \"LAX\")) |> group(columns: [\"origin_airport\"]) |> aggregateWindow(every: 6h, fn: mean, createEmpty: false) |> rename(columns: {_value: \"departure_mean\"})\narrivals = from(bucket: \"influx2_bts_flights_2005_11\") |> range(start: 2005-11-01T00:00:00Z, stop: 2005-11-16T00:00:00Z) |> filter(fn: (r) => r._measurement == \"flights\" and r._field == \"arrival_delay_minutes_signed\" and (r.origin_airport == \"ATL\" or r.origin_airport == \"ORD\" or r.origin_airport == \"LAX\")) |> group(columns: [\"origin_airport\"]) |> aggregateWindow(every: 6h, fn: mean, createEmpty: false) |> rename(columns: {_value: \"arrival_mean\"})\njoin(tables: {departures: departures, arrivals: arrivals}, on: [\"_time\", \"origin_airport\"]) |> map(fn: (r) => ({_time: r._time, origin_airport: r.origin_airport, _value: r.departure_mean - r.arrival_mean})) |> group(columns: [\"origin_airport\"]) |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value})) |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"origin_airport\", \"_value\"]) |> keep(columns: [\"_time\", \"origin_airport\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

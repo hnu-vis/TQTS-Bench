@@ -1,0 +1,1940 @@
+{
+  "database_id": "arc_largest",
+  "qa": [
+    {
+      "id": "arc_largest-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many Caltrans traffic sensors are included in the San Diego dataset?",
+      "gold_query": "SELECT count(*) FROM arc_largest.sensors",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the average number of vehicles recorded per sensor per five-minute interval across the network during the final hour of 2019?",
+      "gold_query": "SELECT AVG(flow_vehicles_per_5min) FROM arc_largest.traffic_flow WHERE time > now() - INTERVAL 1 HOUR",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How did average traffic flow across San Diego's sensors vary by hour on December 31, 2019?",
+      "gold_query": "SELECT DATE_TRUNC('hour', time) AS hour, AVG(flow_vehicles_per_5min) AS avg_flow FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL 24 HOUR GROUP BY hour",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For the full year of traffic data, what was the average recorded flow across all sensors for each hour, in chronological order?",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 hour', time) AS bucket, avg(flow_vehicles_per_5min) FROM arc_largest.traffic_flow GROUP BY 1 ORDER BY 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "During the final hour of 2019, what was the network-wide average traffic flow at each five-minute reading, starting with the latest?",
+      "gold_query": "SELECT time_bucket(INTERVAL '5 minutes', time) AS bucket, AVG(flow_vehicles_per_5min) AS avg_flow FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL '1 hour' GROUP BY bucket ORDER BY bucket DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which sensors were busiest on average during December 31, 2019? Rank all sensors from highest to lowest average flow, with their peak flow and number of scheduled five-minute slots as context.",
+      "gold_query": "SELECT sensor_id, AVG(flow_vehicles_per_5min) AS avg_flow, MAX(flow_vehicles_per_5min) AS max_flow, COUNT(*) AS slot_count FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL '24 hours' GROUP BY sensor_id ORDER BY avg_flow DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "avg_flow",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-007",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "On December 31, 2019, which sensor-hours averaged fewer than 10 vehicles per five-minute interval? Show the most recent hours first.",
+      "gold_query": "WITH hourly_avg AS (SELECT DATE_TRUNC('hour', time) AS hour, sensor_id, AVG(flow_vehicles_per_5min) AS avg_flow FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL 24 HOUR GROUP BY hour, sensor_id) SELECT * FROM hourly_avg WHERE avg_flow < 10 ORDER BY hour DESC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "hour",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show all traffic-flow observations for sensor 1108580 during the final hour of 2019, up to 100 records.",
+      "gold_query": "SELECT * FROM arc_largest.traffic_flow WHERE time > now() - INTERVAL '1 hour' AND sensor_id = '1108580' LIMIT 100",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Return all traffic-flow observations for sensor 1120611 on December 31, 2019, up to 1,000 records.",
+      "gold_query": "SELECT * FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL 24 HOUR AND sensor_id = '1120611' LIMIT 1000",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What traffic-flow observations were recorded across the network between 8:00 and 8:05 a.m. on July 4, 2019? List them chronologically, with sensors at the same time ordered by ID.",
+      "gold_query": "SELECT * FROM arc_largest.traffic_flow WHERE time BETWEEN TIMESTAMP '2019-07-04 08:00:00' AND TIMESTAMP '2019-07-04 08:05:00' ORDER BY time ASC, sensor_id ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            },
+            {
+              "column": "sensor_id",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For 2019, what was each sensor's average recorded traffic flow and how many scheduled five-minute slots did it have? List the sensors by ID.",
+      "gold_query": "SELECT date_trunc('year', time) AS year, sensor_id, AVG(flow_vehicles_per_5min) AS avg_flow, COUNT(*) AS slot_count FROM arc_largest.traffic_flow GROUP BY date_trunc('year', time), sensor_id ORDER BY year ASC, sensor_id ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "sensor_id",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For sensor 1108580, when was its metadata snapshot taken, where is it located, and which freeway does it monitor?",
+      "gold_query": "SELECT time, latitude, longitude, freeway FROM arc_largest.sensors WHERE sensor_id = '1108580' ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were the ten most recent traffic-flow observations for sensor 1115838?",
+      "gold_query": "SELECT * FROM arc_largest.traffic_flow WHERE sensor_id = '1115838' ORDER BY time DESC LIMIT 10",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What traffic-flow readings did sensor 1122479 record during the final hour of 2019, shown chronologically?",
+      "gold_query": "SELECT time, flow_vehicles_per_5min AS traffic_flow, sensor_id FROM arc_largest.traffic_flow WHERE time >= NOW() - INTERVAL '1 hour' AND sensor_id = '1122479' ORDER BY time ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "time",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the final hour of 2019, what was sensor 1108562's trailing 50-minute average five-minute traffic count at each reading, including that reading and using only readings from that hour, and what was the current count minus its average since the hour began?",
+      "gold_query": "SELECT time, AVG(flow_vehicles_per_5min) OVER (PARTITION BY sensor_id ORDER BY time ROWS BETWEEN 10 PRECEDING AND CURRENT ROW) AS moving_avg, flow_vehicles_per_5min - AVG(flow_vehicles_per_5min) OVER (PARTITION BY sensor_id ORDER BY time ROWS BETWEEN 60 PRECEDING AND CURRENT ROW) AS deviation FROM arc_largest.traffic_flow WHERE time > NOW() - INTERVAL '1 hour' AND sensor_id = '1108562'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each freeway, list its sensors by ID with their average recorded traffic flow on December 31, 2019.",
+      "gold_query": "SELECT d.freeway, r.sensor_id, AVG(r.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow AS r LEFT JOIN arc_largest.sensors AS d ON d.sensor_id = r.sensor_id WHERE r.time > NOW() - INTERVAL '24 hours' GROUP BY d.freeway, r.sensor_id ORDER BY d.freeway ASC, r.sensor_id ASC",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "partitioned",
+          "partition_by": [
+            "freeway"
+          ],
+          "order_by": [
+            {
+              "column": "sensor_id",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "strict"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which two PeMS detectors have the earliest observations in this collection, and when do those observations occur?",
+      "gold_query": "SELECT sensor_id, time FROM arc_largest.traffic_flow ORDER BY time, sensor_id LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Comparing successive five-minute readings taken from 6 a.m. up to but not including 10 a.m. on January 8, 2019, when did detector 1108285's traffic count fall by at least 10 percent from the immediately preceding reading, provided that preceding count was positive?",
+      "gold_query": "WITH readings AS (SELECT time, flow_vehicles_per_5min AS flow, LAG(flow_vehicles_per_5min) OVER (ORDER BY time) AS previous_flow FROM arc_largest.traffic_flow WHERE sensor_id = '1108285' AND time >= TIMESTAMPTZ '2019-01-08 06:00:00+00' AND time < TIMESTAMPTZ '2019-01-08 10:00:00+00') SELECT time FROM readings WHERE previous_flow > 0 AND 100.0 * (flow - previous_flow) / previous_flow <= -10 ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the afternoon of September 15, at what times did detector 1108291 gain at least 40 vehicles over the previous five-minute interval?",
+      "gold_query": "WITH readings AS (SELECT time, flow_vehicles_per_5min AS flow, LAG(flow_vehicles_per_5min) OVER (ORDER BY time) AS previous_flow FROM arc_largest.traffic_flow WHERE sensor_id = '1108291' AND time >= TIMESTAMPTZ '2019-09-15 12:00:00+00' AND time < TIMESTAMPTZ '2019-09-15 18:00:00+00') SELECT time, flow, previous_flow, flow - previous_flow AS increase FROM readings WHERE flow IS NOT NULL AND previous_flow IS NOT NULL AND flow - previous_flow >= 40 ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For sensor 1108285, how much did its average five-minute vehicle count between 7 and 10 a.m. on Mondays through Fridays change from January to July 2019, both in vehicles and as a percentage of January’s average?",
+      "gold_query": "SELECT AVG(flow_vehicles_per_5min) FILTER (WHERE time >= TIMESTAMPTZ '2019-07-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-08-01 00:00:00+00') - AVG(flow_vehicles_per_5min) FILTER (WHERE time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-02-01 00:00:00+00') AS vehicle_change, 100.0 * (AVG(flow_vehicles_per_5min) FILTER (WHERE time >= TIMESTAMPTZ '2019-07-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-08-01 00:00:00+00') / NULLIF(AVG(flow_vehicles_per_5min) FILTER (WHERE time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-02-01 00:00:00+00'), 0) - 1) AS percent_change FROM arc_largest.traffic_flow WHERE sensor_id = '1108285' AND EXTRACT(ISODOW FROM time) BETWEEN 1 AND 5 AND EXTRACT(HOUR FROM time) >= 7 AND EXTRACT(HOUR FROM time) < 10 AND ((time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-02-01 00:00:00+00') OR (time >= TIMESTAMPTZ '2019-07-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-08-01 00:00:00+00'))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "measure": "metric",
+            "statistic": "metric",
+            "_field": "metric",
+            "_value": "value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "vehicle_change": "vehicle_change",
+              "percent_change": "percent_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On February 3, 2019, in which clock hours was sensor 1108289's last available five-minute traffic count lower than its first available count within that hour?",
+      "gold_query": "SELECT time_bucket(INTERVAL '1 hour', time) AS hour_start FROM arc_largest.traffic_flow WHERE sensor_id = '1108289' AND time >= TIMESTAMPTZ '2019-02-03 00:00:00+00' AND time < TIMESTAMPTZ '2019-02-04 00:00:00+00' AND flow_vehicles_per_5min IS NOT NULL GROUP BY hour_start HAVING LAST(flow_vehicles_per_5min ORDER BY time) < FIRST(flow_vehicles_per_5min ORDER BY time) ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which quarter-hour readings did sensor 1115838 reverse from a decrease to an increase during the July 1 morning commute?",
+      "gold_query": "WITH sampled AS (SELECT time, flow_vehicles_per_5min AS flow FROM arc_largest.traffic_flow WHERE sensor_id = '1115838' AND time >= TIMESTAMPTZ '2019-07-01 06:00:00+00' AND time < TIMESTAMPTZ '2019-07-01 10:00:00+00' AND EXTRACT(MINUTE FROM time)::INTEGER % 15 = 0), moved AS (SELECT time, flow, flow - LAG(flow) OVER (ORDER BY time) AS movement FROM sampled), turning AS (SELECT time, flow, movement, LAG(movement) OVER (ORDER BY time) AS previous_movement FROM moved) SELECT time FROM turning WHERE previous_movement < 0 AND movement > 0 ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which half-hour checkpoints did sensor 1108536 cross the 700-vehicle level in either direction on the morning of July 1?",
+      "gold_query": "WITH sampled AS (SELECT time, flow_vehicles_per_5min AS flow FROM arc_largest.traffic_flow WHERE sensor_id = '1108536' AND time >= TIMESTAMPTZ '2019-07-01 05:00:00+00' AND time < TIMESTAMPTZ '2019-07-01 12:00:00+00' AND EXTRACT(MINUTE FROM time)::INTEGER % 30 = 0), compared AS (SELECT time, flow, LAG(flow) OVER (ORDER BY time) AS previous_flow FROM sampled) SELECT time, flow, previous_flow FROM compared WHERE (previous_flow < 700 AND flow >= 700) OR (previous_flow >= 700 AND flow < 700) ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After discarding each day's largest rise and largest fall, what was the average magnitude of the remaining hour-to-hour changes in network-wide flow?",
+      "gold_query": "WITH hourly AS (SELECT date_trunc('day', time) AS day, time_bucket(INTERVAL '1 hour', time) AS hour_start, AVG(flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow GROUP BY day, hour_start), changes AS (SELECT day, hour_start, average_flow - LAG(average_flow) OVER (PARTITION BY day ORDER BY hour_start) AS hourly_change FROM hourly), ranked AS (SELECT day, hour_start, hourly_change, ROW_NUMBER() OVER (PARTITION BY day ORDER BY hourly_change) AS rise_rank, ROW_NUMBER() OVER (PARTITION BY day ORDER BY hourly_change DESC) AS fall_rank FROM changes WHERE hourly_change IS NOT NULL) SELECT AVG(ABS(hourly_change)) AS trimmed_mean_change FROM ranked WHERE rise_rank > 1 AND fall_rank > 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the largest absolute month-to-month change in the network's total traffic volume during 2019?",
+      "gold_query": "WITH monthly AS (SELECT date_trunc('month', time) AS month, SUM(flow_vehicles_per_5min) AS total_flow FROM arc_largest.traffic_flow GROUP BY month), changes AS (SELECT month, total_flow - LAG(total_flow) OVER (ORDER BY month) AS monthly_change FROM monthly) SELECT monthly_change FROM changes WHERE monthly_change IS NOT NULL ORDER BY ABS(monthly_change) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-026",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did the monthly average traffic change from one month to the next for each travel direction?",
+      "gold_query": "WITH monthly AS (SELECT time_bucket(INTERVAL '1 month', f.time) AS month, s.direction, AVG(f.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY month, s.direction) SELECT month, direction, average_flow, average_flow - LAG(average_flow) OVER (PARTITION BY direction ORDER BY month) AS change_from_prior_month FROM monthly ORDER BY direction, month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each freeway in 2019, what was the Pearson correlation between daily average five-minute traffic counts in opposite directions during each Monday-to-Sunday week, and how much did it increase or decrease from the previous week?",
+      "gold_query": "WITH daily AS (SELECT time_bucket(INTERVAL '1 day', f.time) AS day, split_part(s.freeway, '-', 1) AS route, s.direction, AVG(f.flow_vehicles_per_5min) AS daily_average FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY day, route, s.direction), paired_daily AS (SELECT a.day, a.route, a.direction AS first_direction, b.direction AS second_direction, a.daily_average AS first_average, b.daily_average AS second_average FROM daily a LEFT JOIN daily b ON a.day = b.day AND a.route = b.route AND a.direction < b.direction WHERE b.direction IS NOT NULL), weekly AS (SELECT time_bucket(INTERVAL '7 days', day, TIMESTAMPTZ '2000-01-03 00:00:00+00') AS week, route, first_direction, second_direction, corr(first_average, second_average) AS synchronization FROM paired_daily GROUP BY week, route, first_direction, second_direction) SELECT week, route, synchronization, synchronization - LAG(synchronization) OVER (PARTITION BY route, first_direction, second_direction ORDER BY week) AS synchronization_change FROM weekly ORDER BY route, week",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each route and calendar month in 2019, how much did the absolute difference between opposite directions' average five-minute vehicle counts change from days 1-15 to day 16 through the end of the month, measured as the second period's gap minus the first period's?",
+      "gold_query": "WITH half_month_direction AS (SELECT split_part(s.freeway, '-', 1) AS route, s.direction, date_trunc('month', f.time) AS month_start, CASE WHEN extract(day FROM f.time) <= 15 THEN 'first half' ELSE 'second half' END AS month_half, avg(f.flow_vehicles_per_5min) AS mean_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY route, s.direction, month_start, month_half), half_gaps AS (SELECT route, month_start, month_half, CASE WHEN count(mean_flow) = 2 THEN max(mean_flow) - min(mean_flow) END AS directional_gap FROM half_month_direction GROUP BY route, month_start, month_half HAVING count(*) >= 2), compared AS (SELECT route, month_start, max(directional_gap) FILTER (WHERE month_half = 'first half') AS first_half_gap, max(directional_gap) FILTER (WHERE month_half = 'second half') AS second_half_gap FROM half_gaps GROUP BY route, month_start) SELECT route, month_start, second_half_gap - first_half_gap AS gap_change FROM compared ORDER BY route, month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-029",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For every sensor, on what dates did the first and last changes in its longest run of increases or decreases in daily closing flow occur, using each day's last available five-minute count and ignoring days with no change? Choose the run with the most changes and, if tied, the earliest one.",
+      "gold_query": "WITH daily_final AS (SELECT sensor_id, date_trunc('day', time) AS day, last(flow_vehicles_per_5min ORDER BY time) AS final_flow FROM arc_largest.traffic_flow WHERE flow_vehicles_per_5min IS NOT NULL GROUP BY sensor_id, day), movements AS (SELECT sensor_id, day, SIGN(final_flow - LAG(final_flow) OVER (PARTITION BY sensor_id ORDER BY day)) AS movement_direction FROM daily_final), directed AS (SELECT sensor_id, day, movement_direction FROM movements WHERE movement_direction <> 0), marked AS (SELECT sensor_id, day, movement_direction, CASE WHEN LAG(movement_direction) OVER (PARTITION BY sensor_id ORDER BY day) = movement_direction THEN 0 ELSE 1 END AS new_run FROM directed), grouped AS (SELECT sensor_id, day, movement_direction, SUM(new_run) OVER (PARTITION BY sensor_id ORDER BY day) AS run_id FROM marked), runs AS (SELECT sensor_id, movement_direction, run_id, MIN(day) AS run_start, MAX(day) AS run_end, COUNT(*) AS run_length FROM grouped GROUP BY sensor_id, movement_direction, run_id), ranked AS (SELECT sensor_id, movement_direction, run_start, run_end, ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY run_length DESC, run_start) AS run_rank FROM runs) SELECT s.sensor_id, r.run_start, r.run_end FROM arc_largest.sensors s LEFT JOIN ranked r ON s.sensor_id = r.sensor_id AND r.run_rank = 1 ORDER BY s.sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor, when did it have its third-largest signed change from the opening to the closing reading of a four-hour period?",
+      "gold_query": "WITH periods AS (SELECT sensor_id, time_bucket(INTERVAL '4 hours', time) AS period_start, last(flow_vehicles_per_5min ORDER BY time) - first(flow_vehicles_per_5min ORDER BY time) AS endpoint_change FROM arc_largest.traffic_flow WHERE flow_vehicles_per_5min IS NOT NULL GROUP BY sensor_id, period_start), ranked AS (SELECT sensor_id, period_start, endpoint_change, ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY endpoint_change DESC, period_start) AS change_rank FROM periods) SELECT sensor_id, period_start, endpoint_change FROM ranked WHERE change_rank = 3 ORDER BY sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During January, how did the daily average northbound-versus-southbound traffic gap on I-5 evolve from one day to the next?",
+      "gold_query": "WITH daily_route AS (SELECT date_trunc('day', f.time) AS day_start, s.freeway, avg(f.flow_vehicles_per_5min) AS mean_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE f.time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-02-01 00:00:00+00' AND s.freeway IN ('I5-N', 'I5-S') AND f.flow_vehicles_per_5min IS NOT NULL GROUP BY day_start, s.freeway), daily_gap AS (SELECT day_start, max(mean_flow) FILTER (WHERE freeway = 'I5-N') AS northbound_mean, max(mean_flow) FILTER (WHERE freeway = 'I5-S') AS southbound_mean, max(mean_flow) FILTER (WHERE freeway = 'I5-N') - max(mean_flow) FILTER (WHERE freeway = 'I5-S') AS directional_gap FROM daily_route GROUP BY day_start), changed AS (SELECT *, directional_gap - lag(directional_gap) OVER (ORDER BY day_start) AS gap_change FROM daily_gap) SELECT day_start, gap_change FROM changed ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first week of August, what was the morning peak-hour factor for northbound and southbound Interstate 5 in each hour?",
+      "gold_query": "WITH quarters AS (SELECT time_bucket(INTERVAL '15 minutes', f.time) AS quarter_start, s.direction, SUM(f.flow_vehicles_per_5min) AS quarter_volume FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE s.freeway IN ('I5-N', 'I5-S') AND f.time >= TIMESTAMPTZ '2019-08-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-08-08 00:00:00+00' AND EXTRACT(HOUR FROM f.time) >= 6 AND EXTRACT(HOUR FROM f.time) < 10 GROUP BY quarter_start, s.direction), hours AS (SELECT time_bucket(INTERVAL '1 hour', quarter_start) AS hour_start, direction, SUM(quarter_volume) AS hourly_volume, MAX(quarter_volume) AS busiest_quarter FROM quarters GROUP BY hour_start, direction) SELECT hour_start, direction, hourly_volume / NULLIF(4.0 * busiest_quarter, 0) AS peak_hour_factor FROM hours ORDER BY hour_start, direction",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For I-5 between 7 and 9 a.m. on March 4 and September 2, 2019, what was the directional distribution factor on each day, defined as the busier direction's total recorded count divided by the combined total for both directions, and what was the September factor minus the March factor?",
+      "gold_query": "WITH period_route AS (SELECT CASE WHEN f.time < TIMESTAMPTZ '2019-06-01 00:00:00+00' THEN 'March 4' ELSE 'September 2' END AS period_name, s.freeway, sum(f.flow_vehicles_per_5min) AS total_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE ((f.time >= TIMESTAMPTZ '2019-03-04 07:00:00+00' AND f.time < TIMESTAMPTZ '2019-03-04 09:00:00+00') OR (f.time >= TIMESTAMPTZ '2019-09-02 07:00:00+00' AND f.time < TIMESTAMPTZ '2019-09-02 09:00:00+00')) AND s.freeway IN ('I5-N', 'I5-S') AND f.flow_vehicles_per_5min IS NOT NULL GROUP BY period_name, s.freeway), factors AS (SELECT period_name, greatest(max(total_flow) FILTER (WHERE freeway = 'I5-N'), max(total_flow) FILTER (WHERE freeway = 'I5-S')) / nullif(max(total_flow) FILTER (WHERE freeway = 'I5-N') + max(total_flow) FILTER (WHERE freeway = 'I5-S'), 0) AS directional_distribution_factor FROM period_route GROUP BY period_name) SELECT max(directional_distribution_factor) FILTER (WHERE period_name = 'March 4') AS march_factor, max(directional_distribution_factor) FILTER (WHERE period_name = 'September 2') AS september_factor, max(directional_distribution_factor) FILTER (WHERE period_name = 'September 2') - max(directional_distribution_factor) FILTER (WHERE period_name = 'March 4') AS factor_change FROM factors",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "measure": "metric",
+            "statistic": "metric",
+            "_field": "metric",
+            "_value": "value"
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "march_factor": "march_factor",
+              "september_factor": "september_factor",
+              "factor_change": "factor_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On July 4, which strongly adjacent sensor pair had the largest within-hour lead reversal, with one sensor beginning above the other but ending below it?",
+      "gold_query": "WITH pairs AS (SELECT source_sensor_id, target_sensor_id FROM arc_largest.sensor_edges WHERE NOT is_self AND adjacency_weight >= 0.9999), hourly AS (SELECT p.source_sensor_id, p.target_sensor_id, time_bucket(INTERVAL '1 hour', a.time) AS hour_start, first(a.flow_vehicles_per_5min ORDER BY a.time) AS source_open, last(a.flow_vehicles_per_5min ORDER BY a.time) AS source_close, first(b.flow_vehicles_per_5min ORDER BY b.time) AS target_open, last(b.flow_vehicles_per_5min ORDER BY b.time) AS target_close FROM pairs p LEFT JOIN arc_largest.traffic_flow a ON p.source_sensor_id = a.sensor_id LEFT JOIN arc_largest.traffic_flow b ON p.target_sensor_id = b.sensor_id AND a.time = b.time WHERE a.time >= TIMESTAMPTZ '2019-07-04 00:00:00+00' AND a.time < TIMESTAMPTZ '2019-07-05 00:00:00+00' AND a.flow_vehicles_per_5min IS NOT NULL AND b.flow_vehicles_per_5min IS NOT NULL GROUP BY p.source_sensor_id, p.target_sensor_id, hour_start) SELECT source_sensor_id, target_sensor_id FROM hourly WHERE (source_open - target_open) * (source_close - target_close) < 0 ORDER BY ABS((source_close - target_close) - (source_open - target_open)) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What were the first three quarter-hour moments on July 1 when both neighboring I-805 southbound sensors 1123072 and 1123069 recorded more than 100 vehicles?",
+      "gold_query": "WITH sampled AS (SELECT time, MAX(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1123072') AS first_flow, MAX(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1123069') AS second_flow FROM arc_largest.traffic_flow WHERE sensor_id IN ('1123072', '1123069') AND time >= TIMESTAMPTZ '2019-07-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-07-02 00:00:00+00' AND EXTRACT(MINUTE FROM time)::INTEGER % 15 = 0 GROUP BY time) SELECT time, first_flow, second_flow FROM sampled WHERE first_flow > 100 AND second_flow > 100 ORDER BY time LIMIT 3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On January 2, using the lower sensor ID to break simultaneous reports, which of sensors 1108437 and 1108417 supplied the final available reading in each hour, and when?",
+      "gold_query": "WITH candidates AS (SELECT time_bucket(INTERVAL '1 hour', time) AS hour_start, sensor_id, time, ROW_NUMBER() OVER (PARTITION BY time_bucket(INTERVAL '1 hour', time) ORDER BY time DESC, sensor_id) AS recency_rank FROM arc_largest.traffic_flow WHERE sensor_id IN ('1108437', '1108417') AND time >= TIMESTAMPTZ '2019-01-02 00:00:00+00' AND time < TIMESTAMPTZ '2019-01-03 00:00:00+00' AND flow_vehicles_per_5min IS NOT NULL) SELECT hour_start, sensor_id, time FROM candidates WHERE recency_rank = 1 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On January 5, what was the second half-hour period in which both sensors 1108285 and 1108287 had reported traffic readings?",
+      "gold_query": "WITH periods AS (SELECT time_bucket(INTERVAL '30 minutes', time) AS period_start, COUNT(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108285') AS first_sensor_readings, COUNT(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108287') AS second_sensor_readings FROM arc_largest.traffic_flow WHERE sensor_id IN ('1108285', '1108287') AND time >= TIMESTAMPTZ '2019-01-05 00:00:00+00' AND time < TIMESTAMPTZ '2019-01-06 00:00:00+00' GROUP BY period_start) SELECT period_start, period_start + INTERVAL '30 minutes' AS period_end FROM periods WHERE first_sensor_readings > 0 AND second_sensor_readings > 0 ORDER BY period_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 2019, which half-hour period had the largest increase over the preceding half-hour in the average five-minute vehicle count across all sensors, using periods starting on the hour or half-hour?",
+      "gold_query": "WITH periods AS (SELECT time_bucket(INTERVAL '30 minutes', time) AS period_start, AVG(flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow GROUP BY period_start), changes AS (SELECT period_start, average_flow - LAG(average_flow) OVER (ORDER BY period_start) AS increase FROM periods) SELECT period_start FROM changes WHERE increase = (SELECT MAX(increase) FROM changes) ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-039",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which freeway direction had the greatest average magnitude of week-to-week traffic-flow changes over the full year?",
+      "gold_query": "WITH weekly AS (SELECT s.freeway, date_trunc('week', f.time) AS week, AVG(f.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY s.freeway, week), changes AS (SELECT freeway, average_flow - LAG(average_flow) OVER (PARTITION BY freeway ORDER BY week) AS weekly_change FROM weekly), scores AS (SELECT freeway, AVG(ABS(weekly_change)) AS mean_change_magnitude FROM changes WHERE weekly_change IS NOT NULL GROUP BY freeway) SELECT freeway, mean_change_magnitude FROM scores ORDER BY mean_change_magnitude DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On October 7, during which hours did northbound traffic on I-15 and I-805 move in opposite directions from the preceding hour?",
+      "gold_query": "WITH hourly_route AS (SELECT time_bucket(INTERVAL '1 hour', f.time) AS hour_start, s.freeway, sum(f.flow_vehicles_per_5min) AS total_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE f.time >= TIMESTAMPTZ '2019-10-07 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-10-08 00:00:00+00' AND s.freeway IN ('I15-N', 'I805-N') AND f.flow_vehicles_per_5min IS NOT NULL GROUP BY hour_start, s.freeway), paired AS (SELECT hour_start, max(total_flow) FILTER (WHERE freeway = 'I15-N') AS i15_flow, max(total_flow) FILTER (WHERE freeway = 'I805-N') AS i805_flow FROM hourly_route GROUP BY hour_start), changed AS (SELECT hour_start, i15_flow - lag(i15_flow) OVER (ORDER BY hour_start) AS i15_change, i805_flow - lag(i805_flow) OVER (ORDER BY hour_start) AS i805_change FROM paired) SELECT hour_start, i15_change, i805_change FROM changed WHERE i15_change * i805_change < 0 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During August 1, when did the hourly traffic-flow gap between I-8 eastbound and westbound widen by more than ten vehicles per five-minute reading from the prior hour?",
+      "gold_query": "WITH hourly AS (SELECT time_bucket(INTERVAL '1 hour', f.time) AS hour_start, AVG(f.flow_vehicles_per_5min) FILTER (WHERE s.direction = 'E') AS east_average, AVG(f.flow_vehicles_per_5min) FILTER (WHERE s.direction = 'W') AS west_average FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE s.freeway IN ('I8-E', 'I8-W') AND f.time >= TIMESTAMPTZ '2019-08-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-08-02 00:00:00+00' GROUP BY hour_start), gaps AS (SELECT hour_start, ABS(east_average - west_average) AS directional_gap FROM hourly), changes AS (SELECT hour_start, directional_gap - LAG(directional_gap) OVER (ORDER BY hour_start) AS gap_change FROM gaps) SELECT hour_start, gap_change FROM changes WHERE gap_change > 10 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In which Monday-to-Sunday weeks of 2019 was the absolute difference between I-5's and I-15's data completeness larger than in the preceding week, where completeness is the percentage of scheduled sensor readings with an available traffic count?",
+      "gold_query": "WITH weekly AS (SELECT time_bucket(INTERVAL '7 days', f.time, TIMESTAMPTZ '2000-01-03 00:00:00+00') AS week, split_part(s.freeway, '-', 1) AS route, 100.0 * COUNT(f.flow_vehicles_per_5min) / COUNT(*) AS completeness_percent FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE split_part(s.freeway, '-', 1) IN ('I5', 'I15') GROUP BY week, route), paired AS (SELECT a.week, a.completeness_percent AS i5_completeness, b.completeness_percent AS i15_completeness, a.completeness_percent - b.completeness_percent AS completeness_gap FROM weekly a LEFT JOIN weekly b ON a.week = b.week AND b.route = 'I15' WHERE a.route = 'I5'), changes AS (SELECT week, completeness_gap, LAG(completeness_gap) OVER (ORDER BY week) AS previous_gap FROM paired) SELECT week FROM changes WHERE previous_gap IS NOT NULL AND ABS(completeness_gap) > ABS(previous_gap) ORDER BY week",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each available Interstate 8 detector series, how did its monthly average traffic change from January to February?",
+      "gold_query": "WITH monthly AS (SELECT f.sensor_id, time_bucket(INTERVAL '1 month', f.time) AS month, AVG(f.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE s.freeway IN ('I8-E', 'I8-W') AND f.time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-03-01 00:00:00+00' GROUP BY f.sensor_id, month), paired AS (SELECT sensor_id, MAX(average_flow) FILTER (WHERE month = TIMESTAMPTZ '2019-01-01 00:00:00+00') AS january_average, MAX(average_flow) FILTER (WHERE month = TIMESTAMPTZ '2019-02-01 00:00:00+00') AS february_average FROM monthly GROUP BY sensor_id) SELECT sensor_id, january_average, february_average, february_average - january_average AS monthly_change FROM paired WHERE january_average IS NOT NULL AND february_average IS NOT NULL ORDER BY sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For cataloged detectors serving at least four lanes, how did each freeway direction's monthly data completeness change from January to December?",
+      "gold_query": "WITH monthly AS (SELECT date_trunc('month', f.time) AS month, s.freeway, 100.0 * COUNT(f.flow_vehicles_per_5min) / COUNT(*) AS completeness_percent FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE s.lanes >= 4 AND ((f.time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-02-01 00:00:00+00') OR (f.time >= TIMESTAMPTZ '2019-12-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2020-01-01 00:00:00+00')) GROUP BY month, s.freeway), compared AS (SELECT j.freeway, j.completeness_percent AS january_completeness, d.completeness_percent AS december_completeness FROM monthly j LEFT JOIN monthly d ON j.freeway = d.freeway AND d.month = TIMESTAMPTZ '2019-12-01 00:00:00+00' WHERE j.month = TIMESTAMPTZ '2019-01-01 00:00:00+00') SELECT freeway, january_completeness, december_completeness, december_completeness - january_completeness AS percentage_point_change FROM compared WHERE december_completeness IS NOT NULL ORDER BY freeway",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On May 1, which hour had the greatest product of the average traffic counts at sensors 1108285 and 1108287, and when did it begin?",
+      "gold_query": "WITH hourly AS (SELECT time_bucket(INTERVAL '1 hour', time) AS hour_start, AVG(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108285') AS first_average, AVG(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108287') AS second_average FROM arc_largest.traffic_flow WHERE sensor_id IN ('1108285', '1108287') AND time >= TIMESTAMPTZ '2019-05-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-05-02 00:00:00+00' GROUP BY hour_start) SELECT hour_start, first_average * second_average AS joint_score FROM hourly ORDER BY joint_score DESC NULLS LAST LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On December 2, 2019, during which hours did pairs of distinct I-5 detectors with an adjacency score of at least 0.9999 have a Pearson correlation of at least 0.8 between their five-minute traffic counts, based on at least six simultaneous readings from both detectors within the hour?",
+      "gold_query": "WITH eligible AS (SELECT DISTINCT e.source_sensor_id, e.target_sensor_id, e.adjacency_weight FROM arc_largest.sensor_edges e LEFT JOIN arc_largest.sensors s1 ON e.source_sensor_id = s1.sensor_id LEFT JOIN arc_largest.sensors s2 ON e.target_sensor_id = s2.sensor_id WHERE e.is_self = false AND e.adjacency_weight >= 0.9999 AND s1.freeway LIKE 'I5-%' AND s2.freeway LIKE 'I5-%'), paired AS (SELECT e.source_sensor_id, e.target_sensor_id, e.adjacency_weight, a.time, a.flow_vehicles_per_5min AS source_flow, b.flow_vehicles_per_5min AS target_flow FROM eligible e LEFT JOIN arc_largest.traffic_flow a ON e.source_sensor_id = a.sensor_id LEFT JOIN arc_largest.traffic_flow b ON e.target_sensor_id = b.sensor_id AND a.time = b.time WHERE a.time >= TIMESTAMPTZ '2019-12-02 00:00:00+00' AND a.time < TIMESTAMPTZ '2019-12-03 00:00:00+00' AND a.flow_vehicles_per_5min IS NOT NULL AND b.flow_vehicles_per_5min IS NOT NULL), hourly AS (SELECT source_sensor_id, target_sensor_id, adjacency_weight, time_bucket(INTERVAL '1 hour', time) AS hour_start, corr(source_flow, target_flow) AS flow_correlation FROM paired GROUP BY source_sensor_id, target_sensor_id, adjacency_weight, hour_start HAVING count(*) >= 6) SELECT source_sensor_id, target_sensor_id, hour_start FROM hourly WHERE flow_correlation >= 0.8 ORDER BY source_sensor_id, target_sensor_id, hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On March 1, which sensor had the greatest increase from its first available reading to its last, and when was that last reading?",
+      "gold_query": "WITH endpoints AS (SELECT sensor_id, first(flow_vehicles_per_5min ORDER BY time) AS first_flow, last(flow_vehicles_per_5min ORDER BY time) AS last_flow, last(time ORDER BY time) AS last_time FROM arc_largest.traffic_flow WHERE time >= TIMESTAMPTZ '2019-03-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-03-02 00:00:00+00' AND flow_vehicles_per_5min IS NOT NULL GROUP BY sensor_id) SELECT sensor_id, last_time, last_flow - first_flow AS endpoint_change FROM endpoints ORDER BY endpoint_change DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On March 2, what was the first time that the combined absolute five-minute changes at sensors 1108289 and 1108291 exceeded 100 vehicles?",
+      "gold_query": "WITH paired AS (SELECT time, MAX(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108289') AS first_flow, MAX(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108291') AS second_flow FROM arc_largest.traffic_flow WHERE sensor_id IN ('1108289', '1108291') AND time >= TIMESTAMPTZ '2019-03-02 00:00:00+00' AND time < TIMESTAMPTZ '2019-03-03 00:00:00+00' GROUP BY time), moves AS (SELECT time, first_flow - LAG(first_flow) OVER (ORDER BY time) AS first_change, second_flow - LAG(second_flow) OVER (ORDER BY time) AS second_change FROM paired) SELECT time, ABS(first_change) + ABS(second_change) AS combined_movement FROM moves WHERE ABS(first_change) + ABS(second_change) > 100 ORDER BY time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On September 2, what was the latest reversal in the traffic lead between PeMS detectors 1108415 and 1108439?",
+      "gold_query": "WITH paired AS (SELECT a.time, a.flow_vehicles_per_5min - b.flow_vehicles_per_5min AS flow_difference FROM arc_largest.traffic_flow a LEFT JOIN arc_largest.traffic_flow b ON a.time = b.time AND b.sensor_id = '1108439' WHERE a.sensor_id = '1108415' AND a.time >= TIMESTAMPTZ '2019-09-02 00:00:00+00' AND a.time < TIMESTAMPTZ '2019-09-03 00:00:00+00' AND a.flow_vehicles_per_5min IS NOT NULL AND b.flow_vehicles_per_5min IS NOT NULL), changed AS (SELECT time, flow_difference, lag(flow_difference) OVER (ORDER BY time) AS previous_difference FROM paired) SELECT time, flow_difference FROM changed WHERE flow_difference * previous_difference < 0 ORDER BY time DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did all Interstate 5 detectors rank by percentage change in their average five-minute vehicle count from January to July 2019, using January as the baseline and giving tied percentages the same rank without gaps? List them from highest growth to lowest, with detectors whose growth cannot be calculated last.",
+      "gold_query": "WITH periods AS (SELECT f.sensor_id, AVG(f.flow_vehicles_per_5min) FILTER (WHERE f.time < TIMESTAMPTZ '2019-02-01 00:00:00+00') AS january_average, AVG(f.flow_vehicles_per_5min) FILTER (WHERE f.time >= TIMESTAMPTZ '2019-07-01 00:00:00+00') AS july_average FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id WHERE s.freeway IN ('I5-N', 'I5-S') AND ((f.time >= TIMESTAMPTZ '2019-01-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-02-01 00:00:00+00') OR (f.time >= TIMESTAMPTZ '2019-07-01 00:00:00+00' AND f.time < TIMESTAMPTZ '2019-08-01 00:00:00+00')) GROUP BY f.sensor_id) SELECT sensor_id, 100.0 * (july_average / NULLIF(january_average, 0) - 1) AS growth_percent, DENSE_RANK() OVER (ORDER BY 100.0 * (july_average / NULLIF(january_average, 0) - 1) DESC NULLS LAST) AS growth_rank FROM periods ORDER BY growth_rank, sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "growth_percent",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among freeway directions cataloged with at least ten sensors, which had the largest change in valid-reading rate between the first and second half of 2019?",
+      "gold_query": "WITH catalog AS (SELECT freeway FROM arc_largest.sensors GROUP BY freeway HAVING COUNT(*) >= 10), coverage AS (SELECT s.freeway, 100.0 * COUNT(f.flow_vehicles_per_5min) FILTER (WHERE f.time < TIMESTAMPTZ '2019-07-01 00:00:00+00') / COUNT(*) FILTER (WHERE f.time < TIMESTAMPTZ '2019-07-01 00:00:00+00') AS first_half_rate, 100.0 * COUNT(f.flow_vehicles_per_5min) FILTER (WHERE f.time >= TIMESTAMPTZ '2019-07-01 00:00:00+00') / COUNT(*) FILTER (WHERE f.time >= TIMESTAMPTZ '2019-07-01 00:00:00+00') AS second_half_rate FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY s.freeway) SELECT c.freeway FROM catalog c LEFT JOIN coverage x ON c.freeway = x.freeway ORDER BY ABS(x.second_half_rate - x.first_half_rate) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 27, 2019, which directed pair of distinct I-5 detectors with an adjacency score of at least 0.9999 and which reading time had the highest mean of the two simultaneous five-minute vehicle counts? If tied, choose the earliest time, then the lowest source detector ID and then the lowest target detector ID.",
+      "gold_query": "WITH eligible AS (SELECT e.source_sensor_id, e.target_sensor_id, e.adjacency_weight FROM arc_largest.sensor_edges e LEFT JOIN arc_largest.sensors s1 ON e.source_sensor_id = s1.sensor_id LEFT JOIN arc_largest.sensors s2 ON e.target_sensor_id = s2.sensor_id WHERE e.is_self = false AND e.adjacency_weight >= 0.9999 AND s1.freeway LIKE 'I5-%' AND s2.freeway LIKE 'I5-%'), paired AS (SELECT e.source_sensor_id, e.target_sensor_id, e.adjacency_weight, a.time, (a.flow_vehicles_per_5min + b.flow_vehicles_per_5min) / 2.0 AS pair_mean_flow FROM eligible e LEFT JOIN arc_largest.traffic_flow a ON e.source_sensor_id = a.sensor_id LEFT JOIN arc_largest.traffic_flow b ON e.target_sensor_id = b.sensor_id AND a.time = b.time WHERE a.time >= TIMESTAMPTZ '2019-11-27 00:00:00+00' AND a.time < TIMESTAMPTZ '2019-11-28 00:00:00+00' AND a.flow_vehicles_per_5min IS NOT NULL AND b.flow_vehicles_per_5min IS NOT NULL) SELECT source_sensor_id, target_sensor_id, time FROM paired ORDER BY pair_mean_flow DESC, time, source_sensor_id, target_sensor_id LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the cataloged connection with the highest adjacency score between two distinct I-805 southbound detectors, which five reading times from 7 a.m. up to but not including 8 a.m. on July 1, 2019, had the highest sum of the two detectors' individual five-minute vehicle counts per lane?",
+      "gold_query": "WITH chosen_pair AS (SELECT e.source_sensor_id, e.target_sensor_id, s.lanes AS source_lanes, t.lanes AS target_lanes FROM arc_largest.sensor_edges e LEFT JOIN arc_largest.sensors s ON e.source_sensor_id = s.sensor_id LEFT JOIN arc_largest.sensors t ON e.target_sensor_id = t.sensor_id WHERE e.is_self = false AND s.freeway = 'I805-S' AND t.freeway = 'I805-S' ORDER BY e.adjacency_weight DESC LIMIT 1), paired AS (SELECT f.time, MAX(f.flow_vehicles_per_5min) FILTER (WHERE f.sensor_id = p.source_sensor_id) / NULLIF(p.source_lanes, 0) + MAX(f.flow_vehicles_per_5min) FILTER (WHERE f.sensor_id = p.target_sensor_id) / NULLIF(p.target_lanes, 0) AS combined_per_lane FROM arc_largest.traffic_flow f LEFT JOIN chosen_pair p ON f.sensor_id IN (p.source_sensor_id, p.target_sensor_id) WHERE f.time >= TIMESTAMPTZ '2019-07-01 07:00:00+00' AND f.time < TIMESTAMPTZ '2019-07-01 08:00:00+00' GROUP BY f.time, p.source_sensor_id, p.target_sensor_id, p.source_lanes, p.target_lanes) SELECT time FROM paired WHERE combined_per_lane IS NOT NULL ORDER BY combined_per_lane DESC LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each travel direction, in which month did its average traffic change most sharply from the preceding month?",
+      "gold_query": "WITH monthly AS (SELECT date_trunc('month', f.time) AS month, s.direction, AVG(f.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY month, s.direction), changes AS (SELECT month, direction, average_flow, average_flow - LAG(average_flow) OVER (PARTITION BY direction ORDER BY month) AS flow_change FROM monthly), ranked AS (SELECT month, direction, average_flow, flow_change, ROW_NUMBER() OVER (PARTITION BY direction ORDER BY ABS(flow_change) DESC NULLS LAST, month) AS position FROM changes) SELECT direction, month, average_flow, flow_change FROM ranked WHERE position = 1 ORDER BY direction",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On which date did the four travel directions undergo the largest combined shift in their average-traffic rankings from the day before?",
+      "gold_query": "WITH daily AS (SELECT time_bucket(INTERVAL '1 day', f.time) AS day, s.direction, AVG(f.flow_vehicles_per_5min) AS average_flow FROM arc_largest.traffic_flow f LEFT JOIN arc_largest.sensors s ON f.sensor_id = s.sensor_id GROUP BY day, s.direction), ranked AS (SELECT day, direction, average_flow, RANK() OVER (PARTITION BY day ORDER BY average_flow DESC) AS daily_rank FROM daily), movements AS (SELECT day, direction, daily_rank, LAG(daily_rank) OVER (PARTITION BY direction ORDER BY day) AS previous_rank FROM ranked), daily_shift AS (SELECT day, SUM(ABS(daily_rank - previous_rank)) AS combined_rank_shift FROM movements WHERE previous_rank IS NOT NULL GROUP BY day) SELECT day, combined_rank_shift FROM daily_shift ORDER BY combined_rank_shift DESC, day LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first week of October, when did the hourly average traffic at sensors 1108285 and 1108287 show their greatest difference in hour-to-hour change?",
+      "gold_query": "WITH hourly AS (SELECT time_bucket(INTERVAL '1 hour', time) AS hour_start, AVG(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108285') AS first_average, AVG(flow_vehicles_per_5min) FILTER (WHERE sensor_id = '1108287') AS second_average FROM arc_largest.traffic_flow WHERE sensor_id IN ('1108285', '1108287') AND time >= TIMESTAMPTZ '2019-10-01 00:00:00+00' AND time < TIMESTAMPTZ '2019-10-08 00:00:00+00' GROUP BY hour_start), changes AS (SELECT hour_start, first_average - LAG(first_average) OVER (ORDER BY hour_start) AS first_change, second_average - LAG(second_average) OVER (ORDER BY hour_start) AS second_change FROM hourly) SELECT hour_start, first_change, second_change, ABS(first_change - second_change) AS divergence FROM changes WHERE first_change IS NOT NULL AND second_change IS NOT NULL ORDER BY divergence DESC NULLS LAST LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which five sensor-days had the largest rise from the day's first valid traffic reading to its last?",
+      "gold_query": "WITH daily AS (SELECT sensor_id, date_trunc('day', time) AS day_start, first(flow_vehicles_per_5min ORDER BY time) AS first_flow, last(flow_vehicles_per_5min ORDER BY time) AS last_flow FROM arc_largest.traffic_flow WHERE flow_vehicles_per_5min IS NOT NULL GROUP BY sensor_id, day_start) SELECT sensor_id, day_start, last_flow - first_flow AS endpoint_change FROM daily ORDER BY endpoint_change DESC, sensor_id, day_start LIMIT 5",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "arc_largest-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On September 3, 2019, which directed connection between two distinct detectors each serving at least four lanes, with an adjacency score of at least 0.9999, had the greatest absolute change from the preceding hour of that day in the source detector's percentage of their combined hourly vehicle count, and during which hour? Measure the change in percentage points. If change magnitudes tie, choose the earliest hour, then the lowest source detector ID and then the lowest target detector ID.",
+      "gold_query": "WITH eligible_edges AS (SELECT e.source_sensor_id, e.target_sensor_id, e.adjacency_weight FROM arc_largest.sensor_edges e LEFT JOIN arc_largest.sensors ss ON e.source_sensor_id = ss.sensor_id LEFT JOIN arc_largest.sensors ts ON e.target_sensor_id = ts.sensor_id WHERE e.is_self = false AND e.adjacency_weight >= 0.9999 AND ss.lanes >= 4 AND ts.lanes >= 4), hourly AS (SELECT time_bucket(INTERVAL '1 hour', a.time) AS hour, e.source_sensor_id, e.target_sensor_id, e.adjacency_weight, 100.0 * SUM(a.flow_vehicles_per_5min) / NULLIF((SUM(a.flow_vehicles_per_5min) + SUM(b.flow_vehicles_per_5min)), 0) AS source_share_percent FROM eligible_edges e LEFT JOIN arc_largest.traffic_flow a ON e.source_sensor_id = a.sensor_id LEFT JOIN arc_largest.traffic_flow b ON e.target_sensor_id = b.sensor_id AND a.time = b.time WHERE a.time >= TIMESTAMPTZ '2019-09-03 00:00:00+00' AND a.time < TIMESTAMPTZ '2019-09-04 00:00:00+00' GROUP BY hour, e.source_sensor_id, e.target_sensor_id, e.adjacency_weight), changes AS (SELECT hour, source_sensor_id, target_sensor_id, adjacency_weight, source_share_percent, source_share_percent - LAG(source_share_percent) OVER (PARTITION BY source_sensor_id, target_sensor_id ORDER BY hour) AS share_change FROM hourly) SELECT hour, source_sensor_id, target_sensor_id, share_change FROM changes WHERE share_change IS NOT NULL ORDER BY ABS(share_change) DESC, hour, source_sensor_id, target_sensor_id LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

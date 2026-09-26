@@ -1,0 +1,2095 @@
+{
+  "database_id": "druid_chicago_taxi",
+  "qa": [
+    {
+      "id": "druid_chicago_taxi-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the average base fare for trips paid by credit card?",
+      "gold_query": "SELECT AVG(\"fare\") AS average_fare FROM \"druid_chicago_taxi\" WHERE \"payment_type\" = 'Credit Card';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the maximum reported trip duration, in seconds, for trips paid by credit card?",
+      "gold_query": "SELECT MAX(\"trip_seconds\") AS maximum_trip_seconds FROM \"druid_chicago_taxi\" WHERE \"payment_type\" = 'Credit Card';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How much was reported in tips in total for credit-card trips?",
+      "gold_query": "SELECT SUM(\"tips\") AS total_tips FROM \"druid_chicago_taxi\" WHERE \"payment_type\" = 'Credit Card';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full snapshot, about how many distinct taxis never picked up a passenger in Near North Side, the Loop, or O'Hare?",
+      "gold_query": "SELECT THETA_SKETCH_ESTIMATE(THETA_SKETCH_NOT(DS_THETA(\"taxi_id\"), DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 8), DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 32), DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 76))) AS estimate_not FROM \"druid_chicago_taxi\";",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full snapshot, about how many distinct taxis picked up passengers in all three of Near North Side, the Loop, and O'Hare?",
+      "gold_query": "SELECT THETA_SKETCH_ESTIMATE(THETA_SKETCH_INTERSECT(DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 8), DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 32), DS_THETA(\"taxi_id\") FILTER (WHERE \"pickup_community_area\" = 76))) AS estimate_intersection FROM \"druid_chicago_taxi\";",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Across the full snapshot, what were the total trip charges for each payment method, together with the overall total?",
+      "gold_query": "SELECT CASE WHEN GROUPING(\"payment_type\") = 1 THEN 'Total' ELSE \"payment_type\" END AS \"payment_method\", SUM(\"trip_total\") AS \"total_charges\" FROM \"druid_chicago_taxi\" GROUP BY GROUPING SETS (\"payment_type\", ());",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "payment_type": "payment_method"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "payment_method": {
+              "Overall total": "Total",
+              "Grand total": "Total",
+              "ALL": "Total",
+              "Overall Total": "Total",
+              "overall total": "Total",
+              "Grand Total": "Total"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full snapshot, about how many distinct taxis picked up passengers in at least one of Near North Side, the Loop, or O'Hare?",
+      "gold_query": "SELECT COUNT(*) AS distinct_taxis FROM (SELECT taxi_id FROM druid_chicago_taxi WHERE pickup_community_area IN (8,32,76) AND taxi_id IS NOT NULL GROUP BY taxi_id)",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 0.01
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, how many pickups used each payment method in Near North Side and the Loop, and which usage tier did each method belong to within its area? The three tiers should run from most to least used, contain nearly equal numbers of methods, and assign any extra methods to the higher-usage tiers.",
+      "gold_query": "SELECT \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", NTILE(3) OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") DESC) AS \"usage_tier\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area",
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "pickup_area": {
+              "Loop": "32",
+              "Near North Side": "8"
+            }
+          },
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "pickup_area",
+              "payment_method"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "num_trips": "num_trips",
+              "usage_tier": "usage_tier"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, for each payment method used for pickups in Near North Side and the Loop, how many trips used it, and which method followed it when methods were ordered from most to least used within the same area?",
+      "gold_query": "SELECT \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", LEAD(\"payment_type\") OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") DESC) AS \"next_method\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area",
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "pickup_area": {
+              "Loop": "32",
+              "Near North Side": "8"
+            }
+          },
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "pickup_area",
+              "payment_method"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "num_trips": "num_trips",
+              "next_method": "next_method"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, how many pickup trips used each payment method in Near North Side and the Loop, and what was its dense rank by trip count within each area?",
+      "gold_query": "SELECT \"pickup_area\", \"payment_method\", \"num_trips\", \"usage_rank\"\nFROM (\nSELECT FLOOR(\"__time\" TO DAY) AS \"trip_day\", \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", DENSE_RANK() OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") DESC) AS \"usage_rank\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2, 3\n) AS answer;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area",
+            "_field": "metric",
+            "_value": "value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          },
+          "aliases": {
+            "pickup_area": {
+              "Near North Side": "8",
+              "Loop": "32"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "pickup_area",
+              "payment_method"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "num_trips": "num_trips",
+              "usage_rank": "usage_rank"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, separately within Near North Side and the Loop, number the payment methods from most to least used for pickups alongside their trip counts.",
+      "gold_query": "SELECT \"pickup_area\", \"payment_method\", \"num_trips\", \"row_num\"\nFROM (\nSELECT FLOOR(\"__time\" TO DAY) AS \"trip_day\", \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", ROW_NUMBER() OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") DESC) AS \"row_num\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2, 3\n) AS answer;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area",
+            "_field": "metric",
+            "_value": "value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          },
+          "aliases": {
+            "pickup_area": {
+              "Near North Side": "8",
+              "Loop": "32"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "pickup_area",
+              "payment_method"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "num_trips": "num_trips",
+              "row_num": "row_num"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Across the full snapshot, how did the recorded payment-method categories compare with a cleaned version that treats Unknown as missing, and how many trips were in each category?",
+      "gold_query": "SELECT \"payment_type\" AS \"recorded_payment_method\", NULLIF(\"payment_type\", 'Unknown') AS \"standardized_payment_method\", COUNT(*) AS \"trip_count\" FROM \"druid_chicago_taxi\" GROUP BY 1, 2 ORDER BY \"trip_count\" DESC, \"recorded_payment_method\" ASC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among trips whose total charge exceeded the base fare, what was the largest gap, both as base fare minus total charge and as a positive amount?",
+      "gold_query": "SELECT MIN(\"fare\" - \"trip_total\") AS \"base_fare_gap\", ABS(MIN(\"fare\" - \"trip_total\")) AS \"gap_magnitude\" FROM \"druid_chicago_taxi\" WHERE (\"fare\" - \"trip_total\") < 0;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "base_fare_gap": "base_fare_gap",
+              "gap_magnitude": "gap_magnitude"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What are the three lowest encoded taxi-company IDs when standardized to four digits with leading zeros?",
+      "gold_query": "SELECT \"four_digit_company_id\"\nFROM (\nSELECT \"company\" AS \"encoded_company_id\", LPAD(\"company\", 4, '0') AS \"four_digit_company_id\" FROM \"druid_chicago_taxi\" WHERE \"company\" IS NOT NULL GROUP BY 1, 2 ORDER BY CAST(\"company\" AS BIGINT) ASC LIMIT 3\n) AS answer;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "four_digit_company_id": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which five taxi companies generated the most base fare from Edison Park pickups while having no pickups in Burnside, and what were their estimated fare totals?",
+      "gold_query": "SELECT \"company\", ARRAY_OFFSET(DS_TUPLE_DOUBLES_METRICS_SUM_ESTIMATE(DS_TUPLE_DOUBLES_NOT(DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 9), DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 47))), 0) AS \"estimated_base_fare\" FROM \"druid_chicago_taxi\" WHERE \"company\" IS NOT NULL GROUP BY 1 HAVING COUNT(*) FILTER (WHERE \"pickup_community_area\" = 9) > 0 AND COUNT(*) FILTER (WHERE \"pickup_community_area\" = 47) = 0 ORDER BY \"estimated_base_fare\" DESC, \"company\" ASC LIMIT 5;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "company": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which five taxi companies generated the most combined base fare from pickups in Near North Side or the Loop, and what were their estimated totals?",
+      "gold_query": "SELECT \"company\", ARRAY_OFFSET(DS_TUPLE_DOUBLES_METRICS_SUM_ESTIMATE(DS_TUPLE_DOUBLES_UNION(DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 8), DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 32))), 0) AS \"estimated_base_fare\" FROM \"druid_chicago_taxi\" WHERE \"company\" IS NOT NULL GROUP BY 1 HAVING COUNT(*) FILTER (WHERE \"pickup_community_area\" IN (8, 32)) > 0 ORDER BY \"estimated_base_fare\" DESC, \"company\" ASC LIMIT 5;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "company": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which two payment methods accounted for the most combined base fares and tips across the full snapshot, and what were the estimated fare and tip totals for each?",
+      "gold_query": "SELECT \"payment_type\", ARRAY_OFFSET(DS_TUPLE_DOUBLES_METRICS_SUM_ESTIMATE(DS_TUPLE_DOUBLES(\"payment_type\", \"fare\", \"tips\")), 0) AS \"estimated_fare\", ARRAY_OFFSET(DS_TUPLE_DOUBLES_METRICS_SUM_ESTIMATE(DS_TUPLE_DOUBLES(\"payment_type\", \"fare\", \"tips\")), 1) AS \"estimated_tips\" FROM \"druid_chicago_taxi\" WHERE \"payment_type\" IS NOT NULL GROUP BY 1 ORDER BY (SUM(\"fare\") + SUM(\"tips\")) DESC, \"payment_type\" ASC LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "estimated_fare": "estimated_fare",
+              "estimated_tips": "estimated_tips"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "payment_type"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Across the full snapshot, what were the longest reported trip distance in miles and the average trip duration in seconds for each of the three busiest pickup community areas?",
+      "gold_query": "SELECT \"pickup_community_area\" AS \"pickup_area\", MAX(\"trip_miles\") AS \"longest_trip_miles\", AVG(\"trip_seconds\") AS \"average_trip_seconds\" FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IS NOT NULL GROUP BY 1 ORDER BY COUNT(*) DESC, \"pickup_area\" ASC LIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value",
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "average_trip_seconds": "average_trip_seconds",
+              "longest_trip_miles": "longest_trip_miles"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "pickup_area"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "pickup_area": {
+              "Loop": "32",
+              "Near North Side": "8",
+              "Near West Side": "28"
+            }
+          },
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Which two taxi companies collected the most in combined base fares and tips across the full snapshot, and how much fare and tips did each collect?",
+      "gold_query": "SELECT \"company\", SUM(\"fare\") AS \"total_fare\", SUM(\"tips\") AS \"total_tips\" FROM \"druid_chicago_taxi\" WHERE \"company\" IS NOT NULL GROUP BY 1 ORDER BY (SUM(\"fare\") + SUM(\"tips\")) DESC, \"company\" ASC LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "total_fare": "total_fare",
+              "total_tips": "total_tips"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "company"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "company": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among taxi companies that picked up passengers in both Edison Park and Burnside, which five generated the most combined base fare across those two areas, and what were their estimated totals?",
+      "gold_query": "SELECT \"company\", ARRAY_OFFSET(DS_TUPLE_DOUBLES_METRICS_SUM_ESTIMATE(DS_TUPLE_DOUBLES_INTERSECT(DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 9), DS_TUPLE_DOUBLES(\"company\", \"fare\") FILTER (WHERE \"pickup_community_area\" = 47))), 0) AS \"estimated_base_fare\" FROM \"druid_chicago_taxi\" WHERE \"company\" IS NOT NULL GROUP BY 1 HAVING COUNT(*) FILTER (WHERE \"pickup_community_area\" = 9) > 0 AND COUNT(*) FILTER (WHERE \"pickup_community_area\" = 47) > 0 ORDER BY \"estimated_base_fare\" DESC, \"company\" ASC LIMIT 5;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "company": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, which payment method was used for the fewest pickups in each of Near North Side and the Loop, and how many trips used it?",
+      "gold_query": "SELECT \"pickup_area\", \"payment_method\", \"num_trips\" FROM (SELECT FLOOR(\"__time\" TO DAY) AS \"trip_day\", \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", ROW_NUMBER() OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") ASC, \"payment_type\" ASC) AS \"bottom_rank\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2, 3) AS \"ranked\" WHERE \"bottom_rank\" = 1 ORDER BY \"pickup_area\" ASC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          },
+          "aliases": {
+            "pickup_area": {
+              "Near North Side": "8",
+              "Loop": "32"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-022",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On June 15, 2016, which payment method was used for the most pickups in each of Near North Side and the Loop, and how many trips used it?",
+      "gold_query": "SELECT \"pickup_area\", \"payment_method\", \"num_trips\" FROM (SELECT FLOOR(\"__time\" TO DAY) AS \"trip_day\", \"pickup_community_area\" AS \"pickup_area\", \"payment_type\" AS \"payment_method\", COUNT(\"payment_type\") AS \"num_trips\", ROW_NUMBER() OVER (PARTITION BY \"pickup_community_area\" ORDER BY COUNT(\"payment_type\") DESC, \"payment_type\" ASC) AS \"top_rank\" FROM \"druid_chicago_taxi\" WHERE FLOOR(\"__time\" TO DAY) = TIMESTAMP '2016-06-15 00:00:00' AND \"pickup_community_area\" IN (8, 32) GROUP BY 1, 2, 3) AS \"ranked\" WHERE \"top_rank\" = 1 ORDER BY \"pickup_area\" ASC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "area": "pickup_area",
+            "pickup_community_area": "pickup_area"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "pickup_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          },
+          "aliases": {
+            "pickup_area": {
+              "Near North Side": "8",
+              "Loop": "32"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering cash-paid trips in September 2016, on which days after September 1 did trip counts fall from the preceding day, and what was each day's signed change in trip count, measured as that day's count minus the preceding day's?",
+      "gold_query": "SELECT day_start, daily_change FROM (SELECT day_start, trip_count - LAG(trip_count) OVER (ORDER BY day_start) AS daily_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1D') AS day_start, COUNT(*) AS trip_count FROM \"druid_chicago_taxi\" WHERE \"payment_type\" = 'Cash' AND \"__time\" >= TIMESTAMP '2016-09-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-10-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1D'))) WHERE daily_change < 0 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only O'Hare pickups in October 2016, which Monday-Sunday calendar weeks had a longer average trip duration than the preceding week represented in that month, and what was the increase in seconds?",
+      "gold_query": "SELECT week_start, duration_change FROM (SELECT week_start, average_duration - LAG(average_duration) OVER (ORDER BY week_start) AS duration_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, AVG(\"trip_seconds\") AS average_duration FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" = 76 AND \"__time\" >= TIMESTAMP '2016-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-11-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W'))) WHERE duration_change > 0 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-025",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering credit-card pickups in Near North Side from Thanksgiving Day through New Year's Eve 2016 on Chicago's calendar, on which days did trip counts rise from the preceding day after that day's count had fallen from the day before, with all three days within this period, and how large was each increase?",
+      "gold_query": "SELECT day_start, daily_change FROM (SELECT day_start, daily_change, LAG(daily_change) OVER (ORDER BY day_start) AS prior_change FROM (SELECT day_start, trip_count - LAG(trip_count) OVER (ORDER BY day_start) AS daily_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1D', NULL, 'America/Chicago') AS day_start, COUNT(*) AS trip_count FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" = 8 AND \"payment_type\" = 'Credit Card' AND \"__time\" >= TIMESTAMP '2016-11-24 06:00:00' AND \"__time\" < TIMESTAMP '2017-01-01 06:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1D', NULL, 'America/Chicago')))) WHERE daily_change > 0 AND prior_change < 0 ORDER BY day_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Comparing September 1-7 with September 24-30, 2016, which of Lake View, Lincoln Park, Near North Side, and the Loop had the largest increase, or smallest decline, in its cash-minus-credit-card pickup-count gap, and what was the later period's gap minus the earlier period's?",
+      "gold_query": "SELECT \"pickup_community_area\", late_gap - early_gap AS gap_change FROM (SELECT \"pickup_community_area\", SUM(CASE WHEN \"__time\" < TIMESTAMP '2016-09-08 00:00:00' AND \"payment_type\" = 'Cash' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"__time\" < TIMESTAMP '2016-09-08 00:00:00' AND \"payment_type\" = 'Credit Card' THEN 1 ELSE 0 END) AS early_gap, SUM(CASE WHEN \"__time\" >= TIMESTAMP '2016-09-24 00:00:00' AND \"payment_type\" = 'Cash' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"__time\" >= TIMESTAMP '2016-09-24 00:00:00' AND \"payment_type\" = 'Credit Card' THEN 1 ELSE 0 END) AS late_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (6, 7, 8, 32) AND \"payment_type\" IN ('Cash', 'Credit Card') AND \"__time\" >= TIMESTAMP '2016-09-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-10-01 00:00:00' GROUP BY \"pickup_community_area\") ORDER BY gap_change DESC, \"pickup_community_area\" LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "pickup_community_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Chicago calendar month in the snapshot, what is the cash-minus-credit-card difference in average trip total, and what is the change in that value from the preceding month?",
+      "gold_query": "SELECT month_start, total_gap, total_gap - LAG(total_gap) OVER (ORDER BY month_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago') AS month_start, AVG(CASE WHEN \"payment_type\" = 'Cash' THEN \"trip_total\" END) - AVG(CASE WHEN \"payment_type\" = 'Credit Card' THEN \"trip_total\" END) AS total_gap FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago')) ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "gap_change": "gap_change",
+              "total_gap": "total_gap"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "month_start"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Monday-Sunday calendar week in the snapshot, what was the ratio of O'Hare pickup counts to Loop pickup counts, and how much did that ratio change from the preceding week, measured as this week's ratio minus the preceding week's?",
+      "gold_query": "SELECT week_start, pickup_ratio, pickup_ratio - LAG(pickup_ratio) OVER (ORDER BY week_start) AS ratio_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, 1.0 * SUM(CASE WHEN \"pickup_community_area\" = 76 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN \"pickup_community_area\" = 32 THEN 1 ELSE 0 END), 0) AS pickup_ratio FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1W')) ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "pickup_ratio": "pickup_ratio",
+              "ratio_change": "ratio_change"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "week_start"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Chicago calendar quarter in the snapshot, what was the squared difference between the average distances, in miles, of trips picked up in Lake View and Lincoln Park? And how much did that squared difference change from the preceding quarter, measured as this quarter's value minus the preceding quarter's?",
+      "gold_query": "SELECT quarter_start, squared_gap, squared_gap - LAG(squared_gap) OVER (ORDER BY quarter_start) AS gap_change FROM (SELECT quarter_start, distance_gap * distance_gap AS squared_gap FROM (SELECT TIME_FLOOR(\"__time\", 'P3M', NULL, 'America/Chicago') AS quarter_start, AVG(CASE WHEN \"pickup_community_area\" = 6 THEN \"trip_miles\" END) - AVG(CASE WHEN \"pickup_community_area\" = 7 THEN \"trip_miles\" END) AS distance_gap FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P3M', NULL, 'America/Chicago'))) ORDER BY quarter_start",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "_field": "metric",
+            "_value": "value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "normalization": {
+          "reshape": {
+            "field_columns": [
+              "metric"
+            ],
+            "fields": {
+              "gap_change": "gap_change",
+              "squared_gap": "squared_gap"
+            },
+            "missing_fields": "preserve",
+            "row_keys": [
+              "quarter_start"
+            ],
+            "type": "tabular",
+            "unknown_fields": "preserve",
+            "value_columns": {
+              "value": "{field}"
+            }
+          }
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which Chicago calendar quarter had the steepest decline in trip volume from the preceding quarter?",
+      "gold_query": "SELECT quarter_start FROM (SELECT quarter_start, trip_count - LAG(trip_count) OVER (ORDER BY quarter_start) AS volume_change FROM (SELECT TIME_FLOOR(\"__time\", 'P3M', NULL, 'America/Chicago') AS quarter_start, COUNT(*) AS trip_count FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P3M', NULL, 'America/Chicago'))) WHERE volume_change IS NOT NULL ORDER BY volume_change, quarter_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On a Chicago-calendar basis, which month had the second-largest absolute change in average trip duration from the preceding month?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start, average_duration - LAG(average_duration) OVER (ORDER BY month_start) AS duration_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago') AS month_start, AVG(\"trip_seconds\") AS average_duration FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago'))) WHERE duration_change IS NOT NULL ORDER BY ABS(duration_change) DESC, month_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which Monday-Sunday calendar week in the snapshot was the first whose total reported toll charges increased from the preceding week after that week's total had decreased from the week before, and how large was the increase?",
+      "gold_query": "SELECT week_start, toll_change FROM (SELECT week_start, toll_change, LAG(toll_change) OVER (ORDER BY week_start) AS prior_change FROM (SELECT week_start, total_tolls - LAG(total_tolls) OVER (ORDER BY week_start) AS toll_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, SUM(\"tolls\") AS total_tolls FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1W')))) WHERE toll_change > 0 AND prior_change < 0 ORDER BY week_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the taxi that made the most trips in the snapshot, at which recorded pickup time did its average speed, defined as reported miles divided by duration in hours, increase most from the immediately preceding trip, and by how many miles per hour? Trips are considered in pickup-time order, with drop-off times breaking ties, and only pairs of adjacent trips with known distances and positive durations are comparable.",
+      "gold_query": "SELECT \"__time\", speed_change FROM (SELECT \"__time\", \"taxi_id\", implied_mph - LAG(implied_mph) OVER (ORDER BY \"__time\", \"trip_end_time\") AS speed_change FROM (SELECT \"__time\", \"trip_end_time\", \"taxi_id\", CASE WHEN \"trip_seconds\" > 0 THEN 3600.0 * \"trip_miles\" / \"trip_seconds\" END AS implied_mph FROM \"druid_chicago_taxi\" WHERE \"taxi_id\" IN (SELECT \"taxi_id\" FROM \"druid_chicago_taxi\" WHERE \"taxi_id\" IS NOT NULL GROUP BY \"taxi_id\" ORDER BY COUNT(*) DESC LIMIT 1))) WHERE speed_change IS NOT NULL ORDER BY speed_change DESC, \"__time\" LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the taxi that covered the most reported miles in the snapshot, at which recorded pickup time did its base fare per mile fall most from the immediately preceding trip, and what was the signed change in dollars per mile? Trips are considered in pickup-time order, with drop-off times breaking ties, and only pairs of adjacent trips with positive reported distances are comparable.",
+      "gold_query": "SELECT \"__time\", rate_change FROM (SELECT \"__time\", \"taxi_id\", fare_per_mile - LAG(fare_per_mile) OVER (ORDER BY \"__time\", \"trip_end_time\") AS rate_change FROM (SELECT \"__time\", \"trip_end_time\", \"taxi_id\", CASE WHEN \"trip_miles\" > 0 THEN \"fare\" / \"trip_miles\" END AS fare_per_mile FROM \"druid_chicago_taxi\" WHERE \"taxi_id\" IN (SELECT \"taxi_id\" FROM \"druid_chicago_taxi\" WHERE \"taxi_id\" IS NOT NULL GROUP BY \"taxi_id\" ORDER BY SUM(\"trip_miles\") DESC LIMIT 1))) WHERE rate_change IS NOT NULL ORDER BY rate_change, \"__time\" LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only Loop pickups in October 2016, in which Monday-Sunday calendar weeks did relative trip-duration variability, defined as the population standard deviation divided by the mean duration, decrease from the preceding week represented in that month, and what was the signed change in this measure?",
+      "gold_query": "SELECT week_start, variability_change FROM (SELECT week_start, relative_variability - LAG(relative_variability) OVER (ORDER BY week_start) AS variability_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, SQRT(AVG(1.0 * \"trip_seconds\" * \"trip_seconds\") - POWER(AVG(1.0 * \"trip_seconds\"), 2)) / NULLIF(AVG(1.0 * \"trip_seconds\"), 0) AS relative_variability FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" = 32 AND \"__time\" >= TIMESTAMP '2016-10-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-11-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W'))) WHERE variability_change < 0 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering only pickups from September through November 2016, how do Lake View, Lincoln Park, Near North Side, and the Loop rank from largest to smallest by their largest signed week-to-week change in cash pickup counts minus credit-card pickup counts, using Monday-Sunday calendar weeks and measuring each change as the current week's gap minus the preceding week's?",
+      "gold_query": "SELECT \"pickup_community_area\", MAX(gap_change) AS largest_widening FROM (SELECT week_start, \"pickup_community_area\", payment_gap - LAG(payment_gap) OVER (PARTITION BY \"pickup_community_area\" ORDER BY week_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, \"pickup_community_area\", SUM(CASE WHEN \"payment_type\" = 'Cash' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"payment_type\" = 'Credit Card' THEN 1 ELSE 0 END) AS payment_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (6, 7, 8, 32) AND \"payment_type\" IN ('Cash', 'Credit Card') AND \"__time\" >= TIMESTAMP '2016-09-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-12-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W'), \"pickup_community_area\")) GROUP BY \"pickup_community_area\" ORDER BY largest_widening DESC, \"pickup_community_area\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_widening",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "pickup_community_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-037",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering only pickups from June through August 2016, which of the cash, credit-card, no-charge, and disputed payment groups had a month-to-month decrease in O'Hare pickup counts minus Loop pickup counts, and how do they rank from largest to smallest by their largest such decrease in trip counts?",
+      "gold_query": "SELECT \"payment_type\", MIN(gap_change) AS steepest_decline FROM (SELECT month_start, \"payment_type\", area_gap - LAG(area_gap) OVER (PARTITION BY \"payment_type\" ORDER BY month_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"payment_type\", SUM(CASE WHEN \"pickup_community_area\" = 76 THEN 1 ELSE 0 END) - SUM(CASE WHEN \"pickup_community_area\" = 32 THEN 1 ELSE 0 END) AS area_gap FROM \"druid_chicago_taxi\" WHERE \"payment_type\" IN ('Cash', 'Credit Card', 'No Charge', 'Dispute') AND \"pickup_community_area\" IN (76, 32) AND \"__time\" >= TIMESTAMP '2016-06-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-09-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1M'), \"payment_type\")) WHERE gap_change < 0 GROUP BY \"payment_type\" ORDER BY steepest_decline, \"payment_type\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "steepest_decline",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering only pickups from March through May 2016, what was each payment method's largest absolute week-to-week change in Lake View pickup counts minus Lincoln Park pickup counts, ranked from largest to smallest and using Monday-Sunday calendar weeks?",
+      "gold_query": "SELECT \"payment_type\", MAX(ABS(gap_change)) AS largest_reversal FROM (SELECT week_start, \"payment_type\", area_gap - LAG(area_gap) OVER (PARTITION BY \"payment_type\" ORDER BY week_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, \"payment_type\", SUM(CASE WHEN \"pickup_community_area\" = 6 THEN 1 ELSE 0 END) - SUM(CASE WHEN \"pickup_community_area\" = 7 THEN 1 ELSE 0 END) AS area_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (6, 7) AND \"__time\" >= TIMESTAMP '2016-03-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-06-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W'), \"payment_type\")) GROUP BY \"payment_type\" ORDER BY largest_reversal DESC, \"payment_type\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_reversal",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Considering only trips from June through August 2016, in which Monday-Sunday calendar weeks did the cash-minus-credit-card difference in average trip distance change sign from the preceding week, crossing directly from positive to negative or vice versa, and what was the difference in miles in each of those weeks?",
+      "gold_query": "SELECT week_start, distance_gap FROM (SELECT week_start, distance_gap, LAG(distance_gap) OVER (ORDER BY week_start) AS prior_gap FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, AVG(CASE WHEN \"payment_type\" = 'Cash' THEN \"trip_miles\" END) - AVG(CASE WHEN \"payment_type\" = 'Credit Card' THEN \"trip_miles\" END) AS distance_gap FROM \"druid_chicago_taxi\" WHERE \"payment_type\" IN ('Cash', 'Credit Card') AND \"__time\" >= TIMESTAMP '2016-06-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-09-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W'))) WHERE distance_gap * prior_gap < 0 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During Chicago's final 2016 quarter, on which days did the absolute pickup-volume gap between the Near North Side and the Loop widen by more than 1,000 trips from the preceding day?",
+      "gold_query": "SELECT day_start FROM (SELECT day_start, volume_gap, LAG(volume_gap) OVER (ORDER BY day_start) AS prior_gap FROM (SELECT TIME_FLOOR(\"__time\", 'P1D', NULL, 'America/Chicago') AS day_start, SUM(CASE WHEN \"pickup_community_area\" = 8 THEN 1 ELSE 0 END) - SUM(CASE WHEN \"pickup_community_area\" = 32 THEN 1 ELSE 0 END) AS volume_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (8, 32) AND \"__time\" >= TIMESTAMP '2016-10-01 05:00:00' AND \"__time\" < TIMESTAMP '2017-01-01 06:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1D', NULL, 'America/Chicago'))) WHERE ABS(volume_gap) - ABS(prior_gap) > 1000 ORDER BY day_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For credit-card pickups of at least two miles from July through September 2016, how do Lake View, Lincoln Park, Near North Side, and the Loop rank from largest to smallest by their average difference from O'Hare in base fare per mile? Each monthly difference is the area's average of individual trips' base fare per mile minus O'Hare's corresponding average, and the three months have equal weight.",
+      "gold_query": "SELECT area_rates.\"pickup_community_area\", AVG(area_rates.fare_per_mile - airport_rates.fare_per_mile) AS average_premium FROM (SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, \"pickup_community_area\", AVG(\"fare\" / \"trip_miles\") AS fare_per_mile FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (6, 7, 8, 32) AND \"payment_type\" = 'Credit Card' AND \"trip_miles\" >= 2 AND \"__time\" >= TIMESTAMP '2016-07-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-10-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1M'), \"pickup_community_area\") AS area_rates INNER JOIN (SELECT TIME_FLOOR(\"__time\", 'P1M') AS month_start, AVG(\"fare\" / \"trip_miles\") AS fare_per_mile FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" = 76 AND \"payment_type\" = 'Credit Card' AND \"trip_miles\" >= 2 AND \"__time\" >= TIMESTAMP '2016-07-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-10-01 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1M')) AS airport_rates ON area_rates.month_start = airport_rates.month_start GROUP BY area_rates.\"pickup_community_area\" ORDER BY average_premium DESC, area_rates.\"pickup_community_area\"",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "average_premium",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "by_column": {
+              "pickup_community_area": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            },
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only pickups from October through December 2016, in which Chicago Monday-Sunday calendar weeks was O'Hare's mean trip-average speed at least five miles per hour higher than the Loop's, and by how much? Each trip's average speed is its reported distance divided by its duration in hours; only trips with known distances and positive durations contribute to the means.",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'P1W', NULL, 'America/Chicago') AS week_start, AVG(CASE WHEN \"pickup_community_area\" = 76 AND \"trip_seconds\" > 0 THEN 3600.0 * \"trip_miles\" / \"trip_seconds\" END) - AVG(CASE WHEN \"pickup_community_area\" = 32 AND \"trip_seconds\" > 0 THEN 3600.0 * \"trip_miles\" / \"trip_seconds\" END) AS speed_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (76, 32) AND \"__time\" >= TIMESTAMP '2016-10-01 05:00:00' AND \"__time\" < TIMESTAMP '2017-01-01 06:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W', NULL, 'America/Chicago') HAVING AVG(CASE WHEN \"pickup_community_area\" = 76 AND \"trip_seconds\" > 0 THEN 3600.0 * \"trip_miles\" / \"trip_seconds\" END) - AVG(CASE WHEN \"pickup_community_area\" = 32 AND \"trip_seconds\" > 0 THEN 3600.0 * \"trip_miles\" / \"trip_seconds\" END) >= 5 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On Chicago's July 4 calendar day in the Near North Side, when did the cash-minus-card average trip-total difference increase the most from the preceding recorded start time?",
+      "gold_query": "SELECT start_time FROM (SELECT start_time, total_gap - LAG(total_gap) OVER (ORDER BY start_time) AS gap_change FROM (SELECT \"__time\" AS start_time, AVG(CASE WHEN \"payment_type\" = 'Cash' THEN \"trip_total\" END) - AVG(CASE WHEN \"payment_type\" = 'Credit Card' THEN \"trip_total\" END) AS total_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" = 8 AND \"payment_type\" IN ('Cash', 'Credit Card') AND \"__time\" >= TIMESTAMP '2016-07-04 05:00:00' AND \"__time\" < TIMESTAMP '2016-07-05 05:00:00' GROUP BY \"__time\")) WHERE gap_change IS NOT NULL ORDER BY gap_change DESC, start_time LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During September, when did Lake View's average trip distance at a shared recorded start time first overtake Lincoln Park's after trailing at the preceding time?",
+      "gold_query": "SELECT start_time FROM (SELECT start_time, distance_gap, LAG(distance_gap) OVER (ORDER BY start_time) AS prior_gap FROM (SELECT \"__time\" AS start_time, AVG(CASE WHEN \"pickup_community_area\" = 6 THEN \"trip_miles\" END) - AVG(CASE WHEN \"pickup_community_area\" = 7 THEN \"trip_miles\" END) AS distance_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (6, 7) AND \"__time\" >= TIMESTAMP '2016-09-01 00:00:00' AND \"__time\" < TIMESTAMP '2016-10-01 00:00:00' GROUP BY \"__time\")) WHERE distance_gap > 0 AND prior_gap < 0 ORDER BY start_time LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which Chicago calendar month had the second-largest absolute change in the average toll-charge gap between the Near West Side and the Near South Side?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start, toll_gap - LAG(toll_gap) OVER (ORDER BY month_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago') AS month_start, AVG(CASE WHEN \"pickup_community_area\" = 28 THEN \"tolls\" END) - AVG(CASE WHEN \"pickup_community_area\" = 33 THEN \"tolls\" END) AS toll_gap FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1M', NULL, 'America/Chicago'))) WHERE gap_change IS NOT NULL ORDER BY ABS(gap_change) DESC, month_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which Monday-Sunday calendar week in the snapshot had the largest decrease, in dollars, from the preceding week in the absolute difference between the average total trip charges for Rogers Park pickups and Hyde Park pickups, and what was the signed change in that absolute difference?",
+      "gold_query": "SELECT week_start, gap_change FROM (SELECT week_start, ABS(total_gap) - LAG(ABS(total_gap)) OVER (ORDER BY week_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W') AS week_start, AVG(CASE WHEN \"pickup_community_area\" = 1 THEN \"trip_total\" END) - AVG(CASE WHEN \"pickup_community_area\" = 41 THEN \"trip_total\" END) AS total_gap FROM \"druid_chicago_taxi\" GROUP BY TIME_FLOOR(\"__time\", 'P1W'))) WHERE gap_change IS NOT NULL ORDER BY gap_change, week_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across Chicago calendar weeks from October through December, which week had the second-largest increase in the average trip-duration gap between the Near North Side and O'Hare?",
+      "gold_query": "SELECT week_start FROM (SELECT week_start, duration_gap - LAG(duration_gap) OVER (ORDER BY week_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'P1W', NULL, 'America/Chicago') AS week_start, AVG(CASE WHEN \"pickup_community_area\" = 8 THEN \"trip_seconds\" END) - AVG(CASE WHEN \"pickup_community_area\" = 76 THEN \"trip_seconds\" END) AS duration_gap FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\" IN (8, 76) AND \"__time\" >= TIMESTAMP '2016-10-01 05:00:00' AND \"__time\" < TIMESTAMP '2017-01-01 06:00:00' GROUP BY TIME_FLOOR(\"__time\", 'P1W', NULL, 'America/Chicago'))) WHERE gap_change IS NOT NULL ORDER BY gap_change DESC, week_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the first quarter ending whose final observed trip lasted longer than the final observed trip of the preceding quarter (latest pickup ties: longest duration)?",
+      "gold_query": "WITH quarter_ends AS (\n  SELECT TIME_FLOOR(\"__time\", 'P3M') AS quarter_start,\n         MAX(\"__time\") AS last_pickup\n  FROM \"druid_chicago_taxi\"\n  GROUP BY 1\n), final_trips AS (\n  SELECT q.quarter_start, MAX(t.\"trip_seconds\") AS final_seconds\n  FROM \"druid_chicago_taxi\" AS t\n  INNER JOIN quarter_ends AS q ON t.\"__time\" = q.last_pickup\n  GROUP BY 1\n), changes AS (\n  SELECT quarter_start, final_seconds,\n         LAG(final_seconds) OVER (ORDER BY quarter_start) AS previous_seconds\n  FROM final_trips\n)\nSELECT TIME_FORMAT(\n         TIME_SHIFT(MIN(quarter_start), 'P3M', 1) - INTERVAL '1' DAY,\n         'yyyy-MM-dd'\n       ) AS quarter_ending\nFROM changes\nWHERE final_seconds > previous_seconds;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Near North Side pickups in the first half of 2016, in which months after January was the average base fare more than 10 cents higher than in the preceding month?",
+      "gold_query": "SELECT month_start FROM (SELECT month_start, average_fare-LAG(average_fare) OVER (ORDER BY month_start) AS fare_change FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start, AVG(\"fare\") AS average_fare FROM \"druid_chicago_taxi\" WHERE \"pickup_community_area\"=8 AND \"__time\">=TIMESTAMP '2016-01-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-07-01 00:00:00' GROUP BY 1)) WHERE fare_change>0.1 ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-050",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the first January trip start whose reported end fell on a later calendar date?",
+      "gold_query": "SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-01-01 06:00:00' AND \"__time\"<TIMESTAMP '2016-02-01 00:00:00' AND \"trip_end_time\" IS NOT NULL AND TIME_FLOOR(TIME_PARSE(\"trip_end_time\"),'P1D')>TIME_FLOOR(\"__time\",'P1D') ORDER BY \"__time\" LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each of the first three June days, what was the first rounded start time shared by trips from pickup communities 8 and 32?",
+      "gold_query": "SELECT day_start,shared_start FROM (SELECT TIME_FLOOR(a.trip_start,'P1D') AS day_start,a.trip_start AS shared_start,ROW_NUMBER() OVER(PARTITION BY TIME_FLOOR(a.trip_start,'P1D') ORDER BY a.trip_start) AS rnk FROM (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-06-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-06-04 00:00:00' AND \"pickup_community_area\"=8 GROUP BY 1) a INNER JOIN (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-06-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-06-04 00:00:00' AND \"pickup_community_area\"=32 GROUP BY 1) b ON a.trip_start=b.trip_start) WHERE rnk=1 ORDER BY day_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-052",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In each of the weeks July 4-10 and July 11-17, 2016, what was the earliest recorded rounded pickup time shared by at least one trip from Near North Side to the Loop and at least one trip from the Loop to Near North Side?",
+      "gold_query": "SELECT week_start,shared_start FROM (SELECT TIME_FLOOR(a.trip_start,'P1W') AS week_start,a.trip_start AS shared_start,ROW_NUMBER() OVER(PARTITION BY TIME_FLOOR(a.trip_start,'P1W') ORDER BY a.trip_start) AS rnk FROM (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-07-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-07-18 00:00:00' AND \"pickup_community_area\"=8 AND \"dropoff_community_area\"=32 GROUP BY 1) a INNER JOIN (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-07-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-07-18 00:00:00' AND \"pickup_community_area\"=32 AND \"dropoff_community_area\"=8 GROUP BY 1) b ON a.trip_start=b.trip_start) WHERE rnk=1 AND week_start>=TIMESTAMP '2016-07-04 00:00:00' ORDER BY week_start LIMIT 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Considering only August 2016 trips, what was the earliest recorded rounded pickup time in each Monday-Sunday calendar week at which at least one cash-paid trip started but no trip recorded as Pcard started?",
+      "gold_query": "SELECT week_start,cash_only_start FROM (SELECT TIME_FLOOR(a.trip_start,'P1W') AS week_start,a.trip_start AS cash_only_start,ROW_NUMBER() OVER(PARTITION BY TIME_FLOOR(a.trip_start,'P1W') ORDER BY a.trip_start) AS rnk FROM (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-08-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-09-01 00:00:00' AND \"payment_type\"='Cash' GROUP BY 1) a LEFT JOIN (SELECT \"__time\" AS trip_start FROM \"druid_chicago_taxi\" WHERE \"__time\">=TIMESTAMP '2016-08-01 00:00:00' AND \"__time\"<TIMESTAMP '2016-09-01 00:00:00' AND \"payment_type\"='Pcard' GROUP BY 1) b ON a.trip_start=b.trip_start WHERE b.trip_start IS NULL) WHERE rnk=1 ORDER BY week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_chicago_taxi-qa-054",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each month after the first in the snapshot, which payment category had the largest signed change in average base fare from its preceding available month, and what was that change in dollars, measured as the current month's average minus that category's preceding available monthly average?",
+      "gold_query": "SELECT month_start,payment,fare_increase FROM (SELECT month_start,payment,fare_increase,ROW_NUMBER() OVER(PARTITION BY month_start ORDER BY fare_increase DESC) AS rnk FROM (SELECT month_start,payment,mean_fare-LAG(mean_fare) OVER(PARTITION BY payment ORDER BY month_start) AS fare_increase FROM (SELECT TIME_FLOOR(\"__time\",'P1M') AS month_start,\"payment_type\" AS payment,AVG(\"fare\") AS mean_fare FROM \"druid_chicago_taxi\" GROUP BY 1,2))) WHERE fare_increase IS NOT NULL AND rnk=1 ORDER BY month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

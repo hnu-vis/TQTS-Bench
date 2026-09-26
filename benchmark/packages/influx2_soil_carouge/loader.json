@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_soil_carouge",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 2.x/influx2_soil_carouge",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/soil_sensors_data_raw_210301-221130_mean_20minutes.csv", "role": "build input", "bytes": 99367135, "sha256": "4fbf7087a64b12ead6497e4667ca68ab4566481ea6b178d470a541126b732990"}
+    ]
+  },
+  "target": {"tsdb": "InfluxDB 2.x", "version": "2.9.0", "org": "tsbench", "bucket": "influx2_soil_carouge", "container": "influxdb2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_soil_carouge", "--output-dir", "benchmark/packages/influx2_soil_carouge/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_soil_carouge"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_soil_carouge", "--output-dir", "benchmark/packages/influx2_soil_carouge/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_soil_carouge", "--output-dir", "benchmark/packages/influx2_soil_carouge/data/line_protocol"]}
+  ]
+}

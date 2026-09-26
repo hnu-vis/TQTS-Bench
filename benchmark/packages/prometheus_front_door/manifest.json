@@ -1,0 +1,2736 @@
+{
+  "package": {
+    "id": "prometheus_front_door",
+    "domain": "Cloud Services",
+    "schema_model": "metric_label",
+    "query_language": "PromQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Prometheus host-network-stack latency testbed",
+      "description": "Controlled HTTP front-door experiments combining OHA load-generator summaries, netstacklat/eBPF latency telemetry, and node_exporter CPU, network, and pressure metrics from a three-host testbed across 2,322 experiments.",
+      "engine": {
+        "name": "prometheus",
+        "version": "2.54.1"
+      },
+      "query_language": "PromQL: Prometheus Query Language. Use physical metric selectors and label matchers, range vectors such as [5d], last_over_time() for one OHA summary point per experiment, rate() or increase() for cumulative counters, and aggregators such as avg(); instant queries execute at the fixed benchmark current_time.",
+      "time": {
+        "current_time": "2025-11-08T01:46:56Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2025-11-03T20:08:42Z",
+            "end": "2025-11-08T01:46:56Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "shared_labels": [
+        {
+          "name": "dataset",
+          "type": "STRING",
+          "role": "label",
+          "description": "Constant provenance label added by the loader to every native and OHA-derived series.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "prom_front_door",
+                "description": "Identifies every series imported from the front-door testbed dataset."
+              }
+            ]
+          }
+        },
+        {
+          "name": "suite",
+          "type": "STRING",
+          "role": "label",
+          "description": "Source experiment suite encoded by the archive path.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "httpworkloads_multitool_overhead_test",
+                "description": "Comparative experiments measuring overhead from multiple network-monitoring tools."
+              },
+              {
+                "value": "httpworkloads_netstacklat_test",
+                "description": "The 144 workload combinations used to evaluate netstacklat."
+              }
+            ]
+          }
+        },
+        {
+          "name": "experiment_date",
+          "type": "STRING",
+          "role": "label",
+          "description": "Source date or dated campaign identifier encoded by the archive path.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "20251103",
+                "description": "November 3 netstacklat workload-evaluation campaign."
+              },
+              {
+                "value": "20251105",
+                "description": "November 5 comparative overhead campaign with nine repetitions."
+              },
+              {
+                "value": "multiworkloads_20251107",
+                "description": "November 7 multi-workload generalization campaign with one repetition per combination."
+              }
+            ]
+          }
+        },
+        {
+          "name": "tool",
+          "type": "STRING",
+          "role": "label",
+          "description": "Monitoring-tool configuration active on the DuT during the experiment.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "none",
+                "description": "Archive paths in the netstacklat evaluation suite have no explicit tool component."
+              },
+              {
+                "value": "baseline",
+                "description": "Explicit control experiment without an active monitoring tool."
+              },
+              {
+                "value": "kyanos",
+                "description": "Experiment with the Kyanos network observability tool active."
+              },
+              {
+                "value": "lattrace",
+                "description": "Experiment with the lattrace latency tool active."
+              },
+              {
+                "value": "netstacklat",
+                "description": "Experiment with netstacklat active."
+              },
+              {
+                "value": "pwru",
+                "description": "Experiment with the pwru packet-path tracing tool active."
+              },
+              {
+                "value": "pwru-netstacklat",
+                "description": "Experiment with pwru and netstacklat active together."
+              },
+              {
+                "value": "retis",
+                "description": "Experiment with the Retis network tracing tool active."
+              },
+              {
+                "value": "retis-netstacklat",
+                "description": "Experiment with Retis and netstacklat active together."
+              }
+            ]
+          }
+        },
+        {
+          "name": "run",
+          "type": "STRING",
+          "role": "label",
+          "description": "One-based repetition identifier within a workload/tool configuration.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "1",
+                "description": "Experiment repetition 1; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "2",
+                "description": "Experiment repetition 2; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "3",
+                "description": "Experiment repetition 3; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "4",
+                "description": "Experiment repetition 4; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "5",
+                "description": "Experiment repetition 5; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "6",
+                "description": "Experiment repetition 6; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "7",
+                "description": "Experiment repetition 7; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "8",
+                "description": "Experiment repetition 8; the November 5 campaign contains all nine repetitions."
+              },
+              {
+                "value": "9",
+                "description": "Experiment repetition 9; the November 5 campaign contains all nine repetitions."
+              }
+            ]
+          }
+        },
+        {
+          "name": "server_config",
+          "type": "STRING",
+          "role": "label",
+          "description": "HTTP server implementation, direct-server or reverse-proxy role, and listening port on the DuT.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "apache.revproxy:4343",
+                "description": "Apache reverse proxy on the DuT, listening on port 4343 and fetching from the origin server."
+              },
+              {
+                "value": "apache.server:4343",
+                "description": "Apache HTTP server on the DuT, listening on port 4343."
+              },
+              {
+                "value": "nginx.revproxy:4242",
+                "description": "nginx reverse proxy on the DuT, listening on port 4242 and fetching from the origin server."
+              },
+              {
+                "value": "nginx.server:4242",
+                "description": "nginx HTTP server on the DuT, listening on port 4242."
+              }
+            ]
+          }
+        },
+        {
+          "name": "request",
+          "type": "STRING",
+          "role": "label",
+          "description": "HTTP file workload requested from the configured server.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "pi_1k",
+                "description": "HTTP request for approximately 1 kB of pi digits."
+              },
+              {
+                "value": "pi_10k",
+                "description": "HTTP request for approximately 10 kB of pi digits."
+              },
+              {
+                "value": "pi_100k",
+                "description": "HTTP request for approximately 100 kB of pi digits."
+              },
+              {
+                "value": "pi_1M",
+                "description": "HTTP request for approximately 1 MB of pi digits."
+              }
+            ]
+          }
+        },
+        {
+          "name": "concurrent_connections",
+          "type": "STRING",
+          "role": "label",
+          "description": "Number of concurrent OHA client connections configured for the experiment.",
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": "1",
+                "description": "Experiment configured with 1 concurrent client connection."
+              },
+              {
+                "value": "5",
+                "description": "Experiment configured with 5 concurrent client connections."
+              },
+              {
+                "value": "10",
+                "description": "Experiment configured with 10 concurrent client connections."
+              },
+              {
+                "value": "50",
+                "description": "Experiment configured with 50 concurrent client connections."
+              },
+              {
+                "value": "100",
+                "description": "Experiment configured with 100 concurrent client connections."
+              },
+              {
+                "value": "500",
+                "description": "Experiment configured with 500 concurrent client connections."
+              },
+              {
+                "value": "1000",
+                "description": "Experiment configured with 1000 concurrent client connections."
+              },
+              {
+                "value": "2000",
+                "description": "Experiment configured with 2000 concurrent client connections."
+              },
+              {
+                "value": "4000",
+                "description": "Experiment configured with 4000 concurrent client connections."
+              }
+            ]
+          }
+        }
+      ],
+      "metrics": [
+        {
+          "name": "node_cpu_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds each logical CPU on a testbed host spent in the labelled Linux CPU mode.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "cpu",
+              "type": "STRING",
+              "role": "label",
+              "description": "Zero-based logical CPU index on the emitting host; the complete selected source domain is 0 through 19.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^(?:[0-9]|1[0-9])$",
+                "description": "Decimal logical CPU index in the source-verified inclusive range 0 through 19."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "mode",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux /proc/stat CPU accounting mode.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "idle",
+                    "description": "CPU had no runnable task and executed the idle task."
+                  },
+                  {
+                    "value": "iowait",
+                    "description": "Time attributed to waiting for I/O completion; Linux warns this per-CPU figure is not fully reliable."
+                  },
+                  {
+                    "value": "irq",
+                    "description": "CPU serviced hardware interrupts."
+                  },
+                  {
+                    "value": "nice",
+                    "description": "CPU executed niced processes in user mode."
+                  },
+                  {
+                    "value": "softirq",
+                    "description": "CPU serviced software interrupts."
+                  },
+                  {
+                    "value": "steal",
+                    "description": "CPU experienced involuntary wait while a hypervisor served another virtual CPU."
+                  },
+                  {
+                    "value": "system",
+                    "description": "CPU executed processes in kernel mode."
+                  },
+                  {
+                    "value": "user",
+                    "description": "CPU executed normal processes in user mode."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A per-logical-CPU /proc/stat counter; use rate() or increase() for interval consumption and account for host restarts or CPU hotplug.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_network_receive_packets_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of network packets received by the labelled interface on a testbed host.",
+          "unit": "packets",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-interface name to which the receive or transmit counter applies.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "docker0",
+                    "description": "Docker bridge interface docker0."
+                  },
+                  {
+                    "value": "eno1",
+                    "description": "Physical network interface recorded as eno1."
+                  },
+                  {
+                    "value": "enp101s0f0np0",
+                    "description": "Physical network interface recorded as enp101s0f0np0."
+                  },
+                  {
+                    "value": "enp101s0f1np1",
+                    "description": "Physical network interface recorded as enp101s0f1np1."
+                  },
+                  {
+                    "value": "enp1s0f0np0",
+                    "description": "Physical network interface recorded as enp1s0f0np0."
+                  },
+                  {
+                    "value": "enp1s0f1",
+                    "description": "Physical network interface recorded as enp1s0f1."
+                  },
+                  {
+                    "value": "enp2s0",
+                    "description": "Physical network interface recorded as enp2s0."
+                  },
+                  {
+                    "value": "enp6s0",
+                    "description": "Physical network interface recorded as enp6s0."
+                  },
+                  {
+                    "value": "ens3f0",
+                    "description": "Physical network interface recorded as ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "Physical network interface recorded as ens3f1."
+                  },
+                  {
+                    "value": "tun0",
+                    "description": "Tunnel interface tun0."
+                  },
+                  {
+                    "value": "virbr0",
+                    "description": "Virtual bridge interface virbr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A node_exporter interface counter; use rate() or increase() for interval packet volume and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_network_transmit_packets_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of network packets transmitted by the labelled interface on a testbed host.",
+          "unit": "packets",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-interface name to which the receive or transmit counter applies.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "docker0",
+                    "description": "Docker bridge interface docker0."
+                  },
+                  {
+                    "value": "eno1",
+                    "description": "Physical network interface recorded as eno1."
+                  },
+                  {
+                    "value": "enp101s0f0np0",
+                    "description": "Physical network interface recorded as enp101s0f0np0."
+                  },
+                  {
+                    "value": "enp101s0f1np1",
+                    "description": "Physical network interface recorded as enp101s0f1np1."
+                  },
+                  {
+                    "value": "enp1s0f0np0",
+                    "description": "Physical network interface recorded as enp1s0f0np0."
+                  },
+                  {
+                    "value": "enp1s0f1",
+                    "description": "Physical network interface recorded as enp1s0f1."
+                  },
+                  {
+                    "value": "enp2s0",
+                    "description": "Physical network interface recorded as enp2s0."
+                  },
+                  {
+                    "value": "enp6s0",
+                    "description": "Physical network interface recorded as enp6s0."
+                  },
+                  {
+                    "value": "ens3f0",
+                    "description": "Physical network interface recorded as ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "Physical network interface recorded as ens3f1."
+                  },
+                  {
+                    "value": "tun0",
+                    "description": "Tunnel interface tun0."
+                  },
+                  {
+                    "value": "virbr0",
+                    "description": "Virtual bridge interface virbr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A node_exporter interface counter; use rate() or increase() for interval packet volume and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_network_receive_bytes_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of bytes received by the labelled network interface on a testbed host.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-interface name to which the receive or transmit counter applies.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "docker0",
+                    "description": "Docker bridge interface docker0."
+                  },
+                  {
+                    "value": "eno1",
+                    "description": "Physical network interface recorded as eno1."
+                  },
+                  {
+                    "value": "enp101s0f0np0",
+                    "description": "Physical network interface recorded as enp101s0f0np0."
+                  },
+                  {
+                    "value": "enp101s0f1np1",
+                    "description": "Physical network interface recorded as enp101s0f1np1."
+                  },
+                  {
+                    "value": "enp1s0f0np0",
+                    "description": "Physical network interface recorded as enp1s0f0np0."
+                  },
+                  {
+                    "value": "enp1s0f1",
+                    "description": "Physical network interface recorded as enp1s0f1."
+                  },
+                  {
+                    "value": "enp2s0",
+                    "description": "Physical network interface recorded as enp2s0."
+                  },
+                  {
+                    "value": "enp6s0",
+                    "description": "Physical network interface recorded as enp6s0."
+                  },
+                  {
+                    "value": "ens3f0",
+                    "description": "Physical network interface recorded as ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "Physical network interface recorded as ens3f1."
+                  },
+                  {
+                    "value": "tun0",
+                    "description": "Tunnel interface tun0."
+                  },
+                  {
+                    "value": "virbr0",
+                    "description": "Virtual bridge interface virbr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A node_exporter interface counter; use rate() or increase() for interval byte volume and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_network_transmit_bytes_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of bytes transmitted by the labelled network interface on a testbed host.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "device",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-interface name to which the receive or transmit counter applies.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "docker0",
+                    "description": "Docker bridge interface docker0."
+                  },
+                  {
+                    "value": "eno1",
+                    "description": "Physical network interface recorded as eno1."
+                  },
+                  {
+                    "value": "enp101s0f0np0",
+                    "description": "Physical network interface recorded as enp101s0f0np0."
+                  },
+                  {
+                    "value": "enp101s0f1np1",
+                    "description": "Physical network interface recorded as enp101s0f1np1."
+                  },
+                  {
+                    "value": "enp1s0f0np0",
+                    "description": "Physical network interface recorded as enp1s0f0np0."
+                  },
+                  {
+                    "value": "enp1s0f1",
+                    "description": "Physical network interface recorded as enp1s0f1."
+                  },
+                  {
+                    "value": "enp2s0",
+                    "description": "Physical network interface recorded as enp2s0."
+                  },
+                  {
+                    "value": "enp6s0",
+                    "description": "Physical network interface recorded as enp6s0."
+                  },
+                  {
+                    "value": "ens3f0",
+                    "description": "Physical network interface recorded as ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "Physical network interface recorded as ens3f1."
+                  },
+                  {
+                    "value": "tun0",
+                    "description": "Tunnel interface tun0."
+                  },
+                  {
+                    "value": "virbr0",
+                    "description": "Virtual bridge interface virbr0."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A node_exporter interface counter; use rate() or increase() for interval byte volume and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_pressure_cpu_waiting_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds processes on the host waited for CPU time because of CPU pressure.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A Linux pressure-stall waiting-time counter; use rate() or increase() for pressure over an interval and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_pressure_memory_waiting_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds processes on the host waited because of memory pressure.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A Linux pressure-stall waiting-time counter; use rate() or increase() for pressure over an interval and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "node_pressure_io_waiting_seconds_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds processes on the host waited because of I/O congestion.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.186:9100",
+                    "description": "node_exporter on the load-generator host."
+                  },
+                  {
+                    "value": "192.168.60.225:9100",
+                    "description": "node_exporter on the origin-server host used by reverse-proxy experiments."
+                  },
+                  {
+                    "value": "192.168.60.239:9100",
+                    "description": "node_exporter on the device under test (DuT)."
+                  },
+                  {
+                    "value": "localhost:9100",
+                    "description": "node_exporter endpoint recorded literally as localhost; the source README does not assign this alias another host role."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "node",
+                    "description": "node_exporter job for host telemetry."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A Linux pressure-stall waiting-time counter; use rate() or increase() for pressure over an interval and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_exporter_ebpf_program_info",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Cloudflare ebpf_exporter information series for each loaded netstacklat eBPF program, exposing its configuration, kernel program ID, program name, and tag.",
+          "unit": null,
+          "labels": [
+            {
+              "name": "config",
+              "type": "STRING",
+              "role": "label",
+              "description": "Cloudflare ebpf_exporter configuration that loaded the program.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "netstacklat",
+                    "description": "The netstacklat eBPF metric configuration used on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "program",
+              "type": "STRING",
+              "role": "label",
+              "description": "netstacklat eBPF program name loaded by Cloudflare ebpf_exporter.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "netstacklat_ip6_rcv_core",
+                    "description": "netstacklat eBPF program attached to the IPv6 receive-core path."
+                  },
+                  {
+                    "value": "netstacklat_ip_rcv_core",
+                    "description": "netstacklat eBPF program attached to the IPv4 receive-core path."
+                  },
+                  {
+                    "value": "netstacklat_skb_consume_udp",
+                    "description": "netstacklat eBPF program observing UDP socket-buffer consumption."
+                  },
+                  {
+                    "value": "netstacklat_tcp_queue_rcv",
+                    "description": "netstacklat eBPF program observing data queued to a TCP receive socket."
+                  },
+                  {
+                    "value": "netstacklat_tcp_recv_timestamp",
+                    "description": "netstacklat eBPF program observing TCP receive timestamps."
+                  },
+                  {
+                    "value": "netstacklat_tcp_v4_rcv",
+                    "description": "netstacklat eBPF program observing IPv4 TCP receive processing."
+                  },
+                  {
+                    "value": "netstacklat_tcp_v6_rcv",
+                    "description": "netstacklat eBPF program observing IPv6 TCP receive processing."
+                  },
+                  {
+                    "value": "netstacklat_udp_enqueue_schedule_skb",
+                    "description": "netstacklat eBPF program observing UDP socket-buffer enqueue scheduling."
+                  },
+                  {
+                    "value": "netstacklat_udp_rcv",
+                    "description": "netstacklat eBPF program observing IPv4 UDP receive processing."
+                  },
+                  {
+                    "value": "netstacklat_udpv6_rcv",
+                    "description": "netstacklat eBPF program observing IPv6 UDP receive processing."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "tag",
+              "type": "STRING",
+              "role": "label",
+              "description": "Kernel eBPF program tag emitted as a 16-character lowercase hexadecimal identifier.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9a-f]{16}$",
+                "description": "Sixteen-character lowercase hexadecimal eBPF program tag."
+              }
+            }
+          ],
+          "value_semantics": "The source exporter emits value 1 to indicate that the labelled program-information series exists.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ],
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": 1,
+                "description": "The labelled loaded-program information series is present."
+              }
+            ]
+          }
+        },
+        {
+          "name": "ebpf_exporter_ebpf_program_run_count_total",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of executions of the labelled eBPF program reported by Cloudflare ebpf_exporter.",
+          "unit": "runs",
+          "labels": [
+            {
+              "name": "id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative kernel BPF-program execution counter; join on id with ebpf_exporter_ebpf_program_info for program metadata and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_exporter_ebpf_program_run_time_seconds",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative seconds spent executing the labelled eBPF program, as reported by Cloudflare ebpf_exporter.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative BPF execution-time counter available when kernel BPF statistics are enabled; join on id with the info metric and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_exporter_netstack_latency_seconds_bucket",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative netstacklat histogram bucket count for latency observations at the labelled network-stack hook, interface, cgroup, and upper bound.",
+          "unit": "observations",
+          "labels": [
+            {
+              "name": "cgroup",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux cgroup whose application network-stack latency was measured.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/apache2.service",
+                    "description": "systemd cgroup for the Apache HTTP server service."
+                  },
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/nginx.service",
+                    "description": "systemd cgroup for the nginx HTTP server service."
+                  },
+                  {
+                    "value": "unknown_cgroup_id:0",
+                    "description": "Source sentinel for an observation not resolved to an application cgroup."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "hook",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-stack processing point delimiting the netstacklat latency observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ip-start",
+                    "description": "Start of IP-layer processing measured by netstacklat."
+                  },
+                  {
+                    "value": "tcp-socket-enqueued",
+                    "description": "Point at which received TCP data is enqueued to the socket."
+                  },
+                  {
+                    "value": "tcp-socket-read",
+                    "description": "Point at which the application reads received TCP data from the socket."
+                  },
+                  {
+                    "value": "tcp-start",
+                    "description": "Start of TCP-layer processing measured by netstacklat."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "iface",
+              "type": "STRING",
+              "role": "label",
+              "description": "DuT network interface associated with the netstacklat observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ens3f0",
+                    "description": "DuT network interface named ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "DuT network interface named ens3f1."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "le",
+              "type": "STRING",
+              "role": "label",
+              "description": "Inclusive upper latency bound in seconds for this cumulative Prometheus histogram bucket.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "+Inf",
+                    "description": "Catch-all positive-infinity histogram bucket."
+                  },
+                  {
+                    "value": "0.000131072",
+                    "description": "Cumulative bucket for observations no greater than 0.000131072 seconds."
+                  },
+                  {
+                    "value": "0.000262144",
+                    "description": "Cumulative bucket for observations no greater than 0.000262144 seconds."
+                  },
+                  {
+                    "value": "0.000524288",
+                    "description": "Cumulative bucket for observations no greater than 0.000524288 seconds."
+                  },
+                  {
+                    "value": "0.001048576",
+                    "description": "Cumulative bucket for observations no greater than 0.001048576 seconds."
+                  },
+                  {
+                    "value": "0.002097152",
+                    "description": "Cumulative bucket for observations no greater than 0.002097152 seconds."
+                  },
+                  {
+                    "value": "0.004194304",
+                    "description": "Cumulative bucket for observations no greater than 0.004194304 seconds."
+                  },
+                  {
+                    "value": "0.008388608",
+                    "description": "Cumulative bucket for observations no greater than 0.008388608 seconds."
+                  },
+                  {
+                    "value": "0.016777216",
+                    "description": "Cumulative bucket for observations no greater than 0.016777216 seconds."
+                  },
+                  {
+                    "value": "0.033554432",
+                    "description": "Cumulative bucket for observations no greater than 0.033554432 seconds."
+                  },
+                  {
+                    "value": "0.067108864",
+                    "description": "Cumulative bucket for observations no greater than 0.067108864 seconds."
+                  },
+                  {
+                    "value": "0.134217728",
+                    "description": "Cumulative bucket for observations no greater than 0.134217728 seconds."
+                  },
+                  {
+                    "value": "0.268435456",
+                    "description": "Cumulative bucket for observations no greater than 0.268435456 seconds."
+                  },
+                  {
+                    "value": "0.536870912",
+                    "description": "Cumulative bucket for observations no greater than 0.536870912 seconds."
+                  },
+                  {
+                    "value": "1.024e-06",
+                    "description": "Cumulative bucket for observations no greater than 1.024e-06 seconds."
+                  },
+                  {
+                    "value": "1.073741824",
+                    "description": "Cumulative bucket for observations no greater than 1.073741824 seconds."
+                  },
+                  {
+                    "value": "1.28e-07",
+                    "description": "Cumulative bucket for observations no greater than 1.28e-07 seconds."
+                  },
+                  {
+                    "value": "1.6384e-05",
+                    "description": "Cumulative bucket for observations no greater than 1.6384e-05 seconds."
+                  },
+                  {
+                    "value": "1.6e-08",
+                    "description": "Cumulative bucket for observations no greater than 1.6e-08 seconds."
+                  },
+                  {
+                    "value": "17.179869184",
+                    "description": "Cumulative bucket for observations no greater than 17.179869184 seconds."
+                  },
+                  {
+                    "value": "1e-09",
+                    "description": "Cumulative bucket for observations no greater than 1e-09 seconds."
+                  },
+                  {
+                    "value": "2.048e-06",
+                    "description": "Cumulative bucket for observations no greater than 2.048e-06 seconds."
+                  },
+                  {
+                    "value": "2.147483648",
+                    "description": "Cumulative bucket for observations no greater than 2.147483648 seconds."
+                  },
+                  {
+                    "value": "2.56e-07",
+                    "description": "Cumulative bucket for observations no greater than 2.56e-07 seconds."
+                  },
+                  {
+                    "value": "2e-09",
+                    "description": "Cumulative bucket for observations no greater than 2e-09 seconds."
+                  },
+                  {
+                    "value": "3.2768e-05",
+                    "description": "Cumulative bucket for observations no greater than 3.2768e-05 seconds."
+                  },
+                  {
+                    "value": "3.2e-08",
+                    "description": "Cumulative bucket for observations no greater than 3.2e-08 seconds."
+                  },
+                  {
+                    "value": "34.359738368",
+                    "description": "Cumulative bucket for observations no greater than 34.359738368 seconds."
+                  },
+                  {
+                    "value": "4.096e-06",
+                    "description": "Cumulative bucket for observations no greater than 4.096e-06 seconds."
+                  },
+                  {
+                    "value": "4.294967296",
+                    "description": "Cumulative bucket for observations no greater than 4.294967296 seconds."
+                  },
+                  {
+                    "value": "4e-09",
+                    "description": "Cumulative bucket for observations no greater than 4e-09 seconds."
+                  },
+                  {
+                    "value": "5.12e-07",
+                    "description": "Cumulative bucket for observations no greater than 5.12e-07 seconds."
+                  },
+                  {
+                    "value": "6.4e-08",
+                    "description": "Cumulative bucket for observations no greater than 6.4e-08 seconds."
+                  },
+                  {
+                    "value": "6.5536e-05",
+                    "description": "Cumulative bucket for observations no greater than 6.5536e-05 seconds."
+                  },
+                  {
+                    "value": "68.719476736",
+                    "description": "Cumulative bucket for observations no greater than 68.719476736 seconds."
+                  },
+                  {
+                    "value": "8.192e-06",
+                    "description": "Cumulative bucket for observations no greater than 8.192e-06 seconds."
+                  },
+                  {
+                    "value": "8.589934592",
+                    "description": "Cumulative bucket for observations no greater than 8.589934592 seconds."
+                  },
+                  {
+                    "value": "8e-09",
+                    "description": "Cumulative bucket for observations no greater than 8e-09 seconds."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "Each series is a cumulative Prometheus histogram bucket; le is the inclusive latency upper bound in seconds, and +Inf is the catch-all bucket.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_exporter_netstack_latency_seconds_count",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of netstacklat latency observations for the labelled network-stack hook, interface, and cgroup.",
+          "unit": "observations",
+          "labels": [
+            {
+              "name": "cgroup",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux cgroup whose application network-stack latency was measured.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/apache2.service",
+                    "description": "systemd cgroup for the Apache HTTP server service."
+                  },
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/nginx.service",
+                    "description": "systemd cgroup for the nginx HTTP server service."
+                  },
+                  {
+                    "value": "unknown_cgroup_id:0",
+                    "description": "Source sentinel for an observation not resolved to an application cgroup."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "hook",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-stack processing point delimiting the netstacklat latency observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ip-start",
+                    "description": "Start of IP-layer processing measured by netstacklat."
+                  },
+                  {
+                    "value": "tcp-socket-enqueued",
+                    "description": "Point at which received TCP data is enqueued to the socket."
+                  },
+                  {
+                    "value": "tcp-socket-read",
+                    "description": "Point at which the application reads received TCP data from the socket."
+                  },
+                  {
+                    "value": "tcp-start",
+                    "description": "Start of TCP-layer processing measured by netstacklat."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "iface",
+              "type": "STRING",
+              "role": "label",
+              "description": "DuT network interface associated with the netstacklat observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ens3f0",
+                    "description": "DuT network interface named ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "DuT network interface named ens3f1."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "The count component of the physical netstacklat latency histogram; use rate() or increase() for an interval and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_exporter_netstack_latency_seconds_sum",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative sum in seconds of netstacklat latency observations for the labelled network-stack hook, interface, and cgroup.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "cgroup",
+              "type": "STRING",
+              "role": "label",
+              "description": "Linux cgroup whose application network-stack latency was measured.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/apache2.service",
+                    "description": "systemd cgroup for the Apache HTTP server service."
+                  },
+                  {
+                    "value": "/sys/fs/cgroup/system.slice/nginx.service",
+                    "description": "systemd cgroup for the nginx HTTP server service."
+                  },
+                  {
+                    "value": "unknown_cgroup_id:0",
+                    "description": "Source sentinel for an observation not resolved to an application cgroup."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "hook",
+              "type": "STRING",
+              "role": "label",
+              "description": "Network-stack processing point delimiting the netstacklat latency observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ip-start",
+                    "description": "Start of IP-layer processing measured by netstacklat."
+                  },
+                  {
+                    "value": "tcp-socket-enqueued",
+                    "description": "Point at which received TCP data is enqueued to the socket."
+                  },
+                  {
+                    "value": "tcp-socket-read",
+                    "description": "Point at which the application reads received TCP data from the socket."
+                  },
+                  {
+                    "value": "tcp-start",
+                    "description": "Start of TCP-layer processing measured by netstacklat."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "iface",
+              "type": "STRING",
+              "role": "label",
+              "description": "DuT network interface associated with the netstacklat observation.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ens3f0",
+                    "description": "DuT network interface named ens3f0."
+                  },
+                  {
+                    "value": "ens3f1",
+                    "description": "DuT network interface named ens3f1."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:9435",
+                    "description": "Cloudflare ebpf_exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ebpf-exporter",
+                    "description": "Cloudflare ebpf_exporter job for netstacklat and exporter metrics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "The sum component of the physical netstacklat latency histogram; divide its rate by the count rate for mean latency and account for resets.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_program_info",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "DigitalOcean eBPF exporter information series for each loaded kernel eBPF program, including program ID, kernel name, program type, and tag.",
+          "unit": null,
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:11000",
+                    "description": "DigitalOcean generic eBPF exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "generic-ebpf-exporter",
+                    "description": "DigitalOcean generic eBPF exporter job for kernel program statistics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "prog_id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            },
+            {
+              "name": "prog_name",
+              "type": "STRING",
+              "role": "label",
+              "description": "Kernel-reported eBPF program name; a high-cardinality program identifier rather than a controlled business category."
+            },
+            {
+              "name": "prog_type",
+              "type": "STRING",
+              "role": "label",
+              "description": "Kernel eBPF program type.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "CGroupDevice",
+                    "description": "eBPF cgroup-device program type."
+                  },
+                  {
+                    "value": "CGroupSKB",
+                    "description": "eBPF cgroup socket-buffer program type."
+                  },
+                  {
+                    "value": "Extension",
+                    "description": "eBPF extension program type."
+                  },
+                  {
+                    "value": "Kprobe",
+                    "description": "eBPF kernel-probe program type."
+                  },
+                  {
+                    "value": "RawTracepoint",
+                    "description": "eBPF raw-tracepoint program type."
+                  },
+                  {
+                    "value": "TracePoint",
+                    "description": "eBPF tracepoint program type."
+                  },
+                  {
+                    "value": "Tracing",
+                    "description": "eBPF tracing program type."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "tag",
+              "type": "STRING",
+              "role": "label",
+              "description": "Kernel eBPF program tag emitted as a 16-character lowercase hexadecimal identifier.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9a-f]{16}$",
+                "description": "Sixteen-character lowercase hexadecimal eBPF program tag."
+              }
+            }
+          ],
+          "value_semantics": "The source exporter emits value 1 to indicate that the labelled program-information series exists.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ],
+          "values": {
+            "kind": "enum",
+            "completeness": "complete",
+            "items": [
+              {
+                "value": 1,
+                "description": "The labelled loaded-program information series is present."
+              }
+            ]
+          }
+        },
+        {
+          "name": "ebpf_program_run_count",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative number of executions of the labelled kernel eBPF program reported by the DigitalOcean exporter.",
+          "unit": "runs",
+          "labels": [
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:11000",
+                    "description": "DigitalOcean generic eBPF exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "generic-ebpf-exporter",
+                    "description": "DigitalOcean generic eBPF exporter job for kernel program statistics."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "prog_id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            }
+          ],
+          "value_semantics": "A cumulative BPF-program execution counter; prog_id identifies the corresponding ebpf_program_info series and resets are possible.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "ebpf_program_run_duration_nanoseconds",
+          "type": "counter",
+          "value_type": "DOUBLE",
+          "description": "Cumulative execution duration in nanoseconds of the labelled kernel eBPF program reported by the DigitalOcean exporter.",
+          "unit": "nanoseconds",
+          "labels": [
+            {
+              "name": "id",
+              "type": "STRING",
+              "role": "label",
+              "description": "Exporter-assigned numeric kernel eBPF program identifier used to correlate program statistics.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+$",
+                "description": "Decimal kernel eBPF program ID."
+              }
+            },
+            {
+              "name": "instance",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape endpoint identifying the host and exporter that emitted the native metric.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "192.168.60.239:11000",
+                    "description": "DigitalOcean generic eBPF exporter endpoint on the DuT."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "job",
+              "type": "STRING",
+              "role": "label",
+              "description": "Prometheus scrape-job name identifying the exporter family.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "generic-ebpf-exporter",
+                    "description": "DigitalOcean generic eBPF exporter job for kernel program statistics."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "A cumulative BPF-program execution-time counter; id corresponds to the program identifier exposed as prog_id by the info metric, and resets are possible.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_time_seconds",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "OHA experiment-level response-time summary value selected by the statistic label.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "average",
+                    "description": "Arithmetic mean across requests."
+                  },
+                  {
+                    "value": "fastest",
+                    "description": "Minimum observed duration."
+                  },
+                  {
+                    "value": "slowest",
+                    "description": "Maximum observed duration."
+                  },
+                  {
+                    "value": "total",
+                    "description": "Total duration accumulated across the experiment."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One gauge sample per experiment for average, fastest, slowest, or total response time, placed at that experiment’s final native Prometheus timestamp.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_success_ratio",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Fraction of OHA requests that completed successfully in an experiment.",
+          "unit": "ratio",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "successRate",
+                    "description": "Fraction of requests that completed successfully."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level gauge in the inclusive range 0 to 1, placed at the experiment’s final native Prometheus timestamp.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ],
+      "source_range": {
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        {
+          "name": "oha_requests_per_second",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "OHA request-rate summary, distribution statistic, or percentile selected by the statistic or quantile label.",
+          "unit": "requests per second",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "max",
+                    "description": "Maximum request rate."
+                  },
+                  {
+                    "value": "mean",
+                    "description": "Arithmetic mean of the request-rate distribution."
+                  },
+                  {
+                    "value": "min",
+                    "description": "Minimum request rate."
+                  },
+                  {
+                    "value": "requestsPerSec",
+                    "description": "Overall requests-per-second summary reported by OHA."
+                  },
+                  {
+                    "value": "stddev",
+                    "description": "Standard deviation of the request-rate distribution."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "quantile",
+              "type": "STRING",
+              "role": "label",
+              "description": "Percentile represented by this OHA distribution series; statistic is absent on these series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "p10",
+                    "description": "10th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p25",
+                    "description": "25th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p50",
+                    "description": "50th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p75",
+                    "description": "75th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p90",
+                    "description": "90th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p95",
+                    "description": "95th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99",
+                    "description": "99th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99.9",
+                    "description": "99.9th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99.99",
+                    "description": "99.99th percentile of the source distribution."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level request-throughput gauge for each emitted summary statistic or percentile; statistic and quantile identify disjoint series.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_data_bytes_total",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Total response-body data received by OHA during one experiment.",
+          "unit": "bytes",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "totalData",
+                    "description": "Total response data transferred."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level gauge copied from OHA summary field totalData; it is not a counter carried across experiments.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_size_bytes",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Average response size reported by OHA for one experiment.",
+          "unit": "bytes per response",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "sizePerRequest",
+                    "description": "Average response bytes per request."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level gauge copied from OHA summary field sizePerRequest.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_bytes_per_second",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Response-data throughput reported by OHA for one experiment.",
+          "unit": "bytes per second",
+          "labels": [
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "sizePerSec",
+                    "description": "Response-data bytes transferred per second."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level gauge copied from OHA summary field sizePerSec.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_time_bin_count",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of OHA responses in one non-cumulative response-time bin for an experiment.",
+          "unit": "observations",
+          "labels": [
+            {
+              "name": "bin_upper_seconds",
+              "type": "STRING",
+              "role": "label",
+              "description": "Upper boundary in seconds of this non-cumulative OHA response-time bin.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]+(?:\\.[0-9]+)?$",
+                "description": "Non-negative decimal duration in seconds; boundaries are source-defined per experiment."
+              }
+            }
+          ],
+          "value_semantics": "Each sample is an independent source histogram-bin count, not a cumulative Prometheus bucket; bin_upper_seconds gives the bin upper boundary.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_response_latency_seconds",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "OHA response-latency percentile selected by the quantile label.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "quantile",
+              "type": "STRING",
+              "role": "label",
+              "description": "Percentile represented by this OHA distribution series; statistic is absent on these series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "p10",
+                    "description": "10th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p25",
+                    "description": "25th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p50",
+                    "description": "50th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p75",
+                    "description": "75th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p90",
+                    "description": "90th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p95",
+                    "description": "95th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99",
+                    "description": "99th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99.9",
+                    "description": "99.9th percentile of the source distribution."
+                  },
+                  {
+                    "value": "p99.99",
+                    "description": "99.99th percentile of the source distribution."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level percentile gauge placed at the experiment’s final native Prometheus timestamp.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_phase_seconds",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "OHA DNS phase duration selected by the phase and statistic labels.",
+          "unit": "seconds",
+          "labels": [
+            {
+              "name": "phase",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA connection-establishment phase whose duration is summarized.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "DNSDialup",
+                    "description": "Combined DNS resolution and connection dial-up phase."
+                  },
+                  {
+                    "value": "DNSLookup",
+                    "description": "DNS name-resolution phase."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "statistic",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA summary statistic represented by this experiment-level series.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "average",
+                    "description": "Arithmetic mean across requests."
+                  },
+                  {
+                    "value": "fastest",
+                    "description": "Minimum observed duration."
+                  },
+                  {
+                    "value": "slowest",
+                    "description": "Maximum observed duration."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level gauge for average, fastest, or slowest DNS lookup or DNS dial-up duration.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_status_code_responses_total",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of responses with the labelled HTTP status code in one OHA experiment.",
+          "unit": "responses",
+          "labels": [
+            {
+              "name": "status_code",
+              "type": "STRING",
+              "role": "label",
+              "description": "HTTP response status code counted by OHA.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "200",
+                    "description": "HTTP 200 successful response; the only status code in the selected source."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level count gauge derived from OHA statusCodeDistribution; it is not cumulative across experiments.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        },
+        {
+          "name": "oha_errors_total",
+          "type": "gauge",
+          "value_type": "DOUBLE",
+          "description": "Number of OHA requests in the labelled error category during one experiment.",
+          "unit": "errors",
+          "labels": [
+            {
+              "name": "error",
+              "type": "STRING",
+              "role": "label",
+              "description": "OHA request failure category.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "aborted due to deadline",
+                    "description": "Request aborted when the fixed-duration deadline elapsed."
+                  },
+                  {
+                    "value": "connection closed before message completed",
+                    "description": "Peer closed the connection before the HTTP message completed."
+                  },
+                  {
+                    "value": "connection error",
+                    "description": "OHA could not establish or maintain the connection."
+                  },
+                  {
+                    "value": "operation was canceled",
+                    "description": "The request operation was cancelled."
+                  }
+                ]
+              }
+            }
+          ],
+          "value_semantics": "One experiment-level count gauge derived from OHA errorDistribution; it is not cumulative across experiments.",
+          "shared_label_refs": [
+            "dataset",
+            "suite",
+            "experiment_date",
+            "tool",
+            "run",
+            "server_config",
+            "request",
+            "concurrent_connections"
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Testbed dataset for Waiting at the front door: Continuous monitoring of latency in the host network stack",
+      "uri": "https://zenodo.org/records/19483855",
+      "version": null,
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "prometheus_http",
+    "config": {
+      "base_url": "http://127.0.0.1:29102",
+      "endpoint": "/api/v1/query",
+      "time": 1762566416,
+      "query_timeout": "170s"
+    }
+  }
+}

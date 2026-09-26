@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_hydroforming",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/InfluxDB 2.x/influx2_hydroforming",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/selected/B827EB019C33_complete_selected_dates.csv.gz", "role": "build input", "bytes": 4532056, "sha256": "8b8cf0545c6fea99b2bd4891d636c99284d3dc269c7b4ae98b1f7a8b3867adb6"},
+      {"path": "data/selected/B827EB722606_complete_selected_dates.csv.gz", "role": "build input", "bytes": 756741, "sha256": "66453e5da7549cee982c022b262b24488a5d1918d209c3f2c35e2daa138f4944"},
+      {"path": "data/selected/B827EB81E46E_complete_selected_dates.csv.gz", "role": "build input", "bytes": 5054540, "sha256": "531403a1b6216fd7ada955a72e7d451de8c831c97771bf16e9eb2af00730cb0b"},
+      {"path": "data/selected/B827EB8D8E0C_complete_selected_dates.csv.gz", "role": "build input", "bytes": 4536435, "sha256": "1fbd16695b39fd5d75c1ec22d9353c13f6dbe47f5e6a7bae5dc2e295350fd7c9"},
+      {"path": "data/selected/B827EBEE1A5E_complete_selected_dates.csv.gz", "role": "build input", "bytes": 4530806, "sha256": "360a3fb38c94730477f3f39345b5c99be659bc5b894e6d349c3ed0dc64550327"},
+      {"path": "data/selected/scamp_devices.csv", "role": "build input / device mapping", "bytes": 200, "sha256": "20efc3688aa74249553d0f1fefd94a74c878b235d0f0667a770b94552628e4dd"},
+      {"path": "data/selected/scamp_patterns.csv", "role": "build input / expert patterns", "bytes": 344, "sha256": "9cbed7ce728eaff300c16a932a6eb0af64ff564b5721414156e03f6b76e1e1ff"},
+      {"path": "data/selected/scamp_report_3m.csv", "role": "build input / production reports", "bytes": 6845, "sha256": "d5ac9c05ca326429e44397773222f18cc94e73878f4e4c5feccb8f2c09f509de"}
+    ]
+  },
+  "target": {"tsdb": "InfluxDB 2.x", "version": "2.9.0", "org": "tsbench", "bucket": "influx2_hydroforming", "container": "influxdb2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "container": "influxdb2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "transform", "--package", "influx2_hydroforming", "--output-dir", "benchmark/packages/influx2_hydroforming/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "reset-bucket", "--package", "influx2_hydroforming"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "load", "--package", "influx2_hydroforming", "--output-dir", "benchmark/packages/influx2_hydroforming/data/line_protocol"]},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_influxdb2.py", "verify", "--package", "influx2_hydroforming", "--output-dir", "benchmark/packages/influx2_hydroforming/data/line_protocol"]}
+  ]
+}

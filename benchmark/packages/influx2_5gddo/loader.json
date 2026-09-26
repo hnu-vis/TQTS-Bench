@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "database_id": "influx2_5gddo",
+  "source": {
+    "format": "csv",
+    "files": [
+      {"path": "data/raw/amari_ue_data_classic_tabular.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"},
+      {"path": "data/raw/amari_ue_data_mini_tabular.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"},
+      {"path": "data/raw/amari_ue_data_merged_with_attack_number.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"},
+      {"path": "data/raw/enb_counters_data_classic_tabular.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"},
+      {"path": "data/raw/enb_counters_data_mini_tabular.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"},
+      {"path": "data/raw/mme_counters.csv", "role": "seed_data", "format": "csv", "source_url": "local:${TQTS_DATA_ROOT}/0719_InfluxDB2_data/13900057_5gddos"}
+    ]
+  },
+  "target": {"tsdb": "InfluxDB 2.x", "org": "tsbench", "bucket": "5g", "container": "influxdb2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/influxdb2/docker-compose.yml", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "ping"], "retries": 10, "retry_delay": 2},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "bucket", "create", "--org", "tsbench", "--name", "5g", "--retention", "0"], "allow_failure": true},
+    {"type": "local_exec", "command": ["python3", "scripts/transform_influxdb2_5gddos.py", "--input-dir", "benchmark/packages/influx2_5gddo/data/raw", "--output-dir", "benchmark/packages/influx2_5gddo/data/line_protocol"]},
+    {"type": "docker_cp", "source": "data/line_protocol/ue_metrics_classic.lp", "target": "influxdb2-local:/tmp/ue_metrics_classic.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/ue_metrics_classic.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/ue_metrics_classic.lp"]},
+    {"type": "docker_cp", "source": "data/line_protocol/ue_metrics_mini.lp", "target": "influxdb2-local:/tmp/ue_metrics_mini.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/ue_metrics_mini.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/ue_metrics_mini.lp"]},
+    {"type": "docker_cp", "source": "data/line_protocol/ue_metrics_labeled.lp", "target": "influxdb2-local:/tmp/ue_metrics_labeled.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/ue_metrics_labeled.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/ue_metrics_labeled.lp"]},
+    {"type": "docker_cp", "source": "data/line_protocol/gnb_metrics_classic.lp", "target": "influxdb2-local:/tmp/gnb_metrics_classic.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/gnb_metrics_classic.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/gnb_metrics_classic.lp"]},
+    {"type": "docker_cp", "source": "data/line_protocol/gnb_metrics_mini.lp", "target": "influxdb2-local:/tmp/gnb_metrics_mini.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/gnb_metrics_mini.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/gnb_metrics_mini.lp"]},
+    {"type": "docker_cp", "source": "data/line_protocol/mme_metrics.lp", "target": "influxdb2-local:/tmp/mme_metrics.lp"},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["influx", "write", "--org", "tsbench", "--bucket", "5g", "--precision", "ns", "--file", "/tmp/mme_metrics.lp"]},
+    {"type": "docker_exec", "container": "influxdb2-local", "command": ["rm", "-f", "/tmp/mme_metrics.lp"]}
+  ]
+}

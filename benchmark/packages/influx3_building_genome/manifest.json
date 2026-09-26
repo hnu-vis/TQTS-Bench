@@ -1,0 +1,543 @@
+{
+  "package": {
+    "id": "influx3_building_genome",
+    "domain": "Energy",
+    "schema_model": "measurement",
+    "query_language": "InfluxDB 3 SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Building Data Genome 2 on InfluxDB 3",
+      "description": "Cleaned hourly whole-building meter totals and corresponding site weather observations from the Building Data Genome Project 2 for 2016 and 2017.",
+      "engine": {
+        "name": "influxdb_3",
+        "version": "3.9.3"
+      },
+      "query_language": "InfluxDB 3 SQL: Query each measurement as a SQL table using the physical `time` TIMESTAMP column. The Apache Arrow DataFusion SQL dialect supports CTEs, grouping, ordering, and TIMESTAMP literals; string literals use single quotes. Every bounded time query must include an explicit half-open pruning predicate such as `time >= TIMESTAMP '...' AND time < TIMESTAMP '...'`; equality or IN predicates may be added but do not replace that range because they may not prune InfluxDB 3 Core Parquet files.",
+      "time": {
+        "current_time": "2017-12-31T23:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2016-01-01T00:00:00Z",
+            "end": "2017-12-31T23:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "database",
+          "name": "influx3_building_genome",
+          "description": "InfluxDB 3 database containing the imported Building Data Genome 2 meter and weather measurements."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "building_meter",
+          "description": "Each point is one non-missing cleaned hourly meter total for a Building Data Genome 2 building and meter type.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Hourly timestamp stored on the benchmark UTC axis. The clock value preserves the source local wall-clock timestamp for the building's site without applying that site's UTC offset.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "meter_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Source building code used as the meter entity identifier. It has the physical form <animal site code>_<lowercase primary-use abbreviation>_<human-like building name>; a building can have more than one meter_type series.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[A-Z][A-Za-z]+_[a-z]+_[A-Za-z]+$",
+                "description": "Verified physical identifier pattern for all 1,636 source building codes; these high-cardinality entity identifiers are not enumerated."
+              }
+            },
+            {
+              "name": "meter_type",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Type of whole-building meter represented by the series; it determines whether reading is an hourly energy total in kWh or an hourly liquid-volume total in liters.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "chilledwater",
+                    "description": "Whole-building chilled-water energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "electricity",
+                    "description": "Whole-building electrical-energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "gas",
+                    "description": "Whole-building gas-energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "hotwater",
+                    "description": "Whole-building hot-water energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "irrigation",
+                    "description": "Irrigation-water meter; each reading is the hourly liquid-volume total in liters."
+                  },
+                  {
+                    "value": "solar",
+                    "description": "Whole-building solar-energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "steam",
+                    "description": "Whole-building steam-energy meter; each reading is the hourly energy total in kWh."
+                  },
+                  {
+                    "value": "water",
+                    "description": "Water meter; each reading is the hourly liquid-volume total in liters."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "site_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Anonymous animal code for the source site. The same physical site_id values identify the corresponding series in building_weather and can be compared or joined by equality.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Bear",
+                    "description": "Anonymous source site in timezone US/Pacific; its imported building series use electricity meters."
+                  },
+                  {
+                    "value": "Bobcat",
+                    "description": "Anonymous source site in timezone US/Mountain; its imported building series use chilledwater, electricity, gas, hotwater, solar, and water meters."
+                  },
+                  {
+                    "value": "Bull",
+                    "description": "Anonymous source site in timezone US/Central; its imported building series use chilledwater, electricity, and steam meters."
+                  },
+                  {
+                    "value": "Cockatoo",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, hotwater, and steam meters."
+                  },
+                  {
+                    "value": "Crow",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, and hotwater meters."
+                  },
+                  {
+                    "value": "Eagle",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, hotwater, and steam meters."
+                  },
+                  {
+                    "value": "Fox",
+                    "description": "Anonymous source site in timezone US/Mountain; its imported building series use chilledwater, electricity, and hotwater meters."
+                  },
+                  {
+                    "value": "Gator",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use electricity meters."
+                  },
+                  {
+                    "value": "Hog",
+                    "description": "Anonymous source site in timezone US/Central; its imported building series use chilledwater, electricity, and steam meters."
+                  },
+                  {
+                    "value": "Lamb",
+                    "description": "Anonymous source site in timezone Europe/London; its imported building series use electricity and gas meters."
+                  },
+                  {
+                    "value": "Moose",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, hotwater, and steam meters."
+                  },
+                  {
+                    "value": "Mouse",
+                    "description": "Anonymous source site in timezone Europe/London; its imported building series use electricity meters."
+                  },
+                  {
+                    "value": "Panther",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, gas, irrigation, and water meters."
+                  },
+                  {
+                    "value": "Peacock",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use chilledwater, electricity, and steam meters."
+                  },
+                  {
+                    "value": "Rat",
+                    "description": "Anonymous source site in timezone US/Eastern; its imported building series use electricity meters."
+                  },
+                  {
+                    "value": "Robin",
+                    "description": "Anonymous source site in timezone Europe/London; its imported building series use electricity and hotwater meters."
+                  },
+                  {
+                    "value": "Shrew",
+                    "description": "Anonymous source site in timezone Europe/London; its imported building series use electricity and gas meters."
+                  },
+                  {
+                    "value": "Swan",
+                    "description": "Anonymous source site in timezone US/Pacific; its imported building series use chilledwater, electricity, and hotwater meters."
+                  },
+                  {
+                    "value": "Wolf",
+                    "description": "Anonymous source site in timezone Europe/Dublin; its imported building series use electricity, gas, and water meters."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "building_use",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Lowercase physical abbreviation of the building's source primaryspaceusage category, parsed from meter_id.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "assembly",
+                    "description": "Source primary space use: Entertainment/public assembly."
+                  },
+                  {
+                    "value": "education",
+                    "description": "Source primary space use: Education."
+                  },
+                  {
+                    "value": "food",
+                    "description": "Source primary space use: Food sales and service."
+                  },
+                  {
+                    "value": "health",
+                    "description": "Source primary space use: Healthcare."
+                  },
+                  {
+                    "value": "industrial",
+                    "description": "Source primary space use: Manufacturing/industrial."
+                  },
+                  {
+                    "value": "lodging",
+                    "description": "Source primary space use: Lodging/residential."
+                  },
+                  {
+                    "value": "office",
+                    "description": "Source primary space use: Office."
+                  },
+                  {
+                    "value": "other",
+                    "description": "Source primary space use: Other."
+                  },
+                  {
+                    "value": "parking",
+                    "description": "Source primary space use: Parking."
+                  },
+                  {
+                    "value": "public",
+                    "description": "Source primary space use: Public services."
+                  },
+                  {
+                    "value": "religion",
+                    "description": "Source primary space use: Religious worship."
+                  },
+                  {
+                    "value": "retail",
+                    "description": "Source primary space use: Retail."
+                  },
+                  {
+                    "value": "science",
+                    "description": "Source primary space use: Technology/science."
+                  },
+                  {
+                    "value": "services",
+                    "description": "Source primary space use: Services."
+                  },
+                  {
+                    "value": "unknown",
+                    "description": "The source building metadata has no primaryspaceusage value for this building."
+                  },
+                  {
+                    "value": "utility",
+                    "description": "Source primary space use: Utility."
+                  },
+                  {
+                    "value": "warehouse",
+                    "description": "Source primary space use: Warehouse/storage."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "reading",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Cleaned source meter total accumulated across one hour. Its physical unit is selected by meter_type: energy meter types use kWh and water or irrigation uses liters; blank cleaned-source cells are not imported as points.",
+              "nullable": false,
+              "unit": "kWh for energy meter types; L for water and irrigation",
+              "value_semantics": "One-hour sum. The source cleaned files remove detected outliers, zero runs longer than 24 hours, and zero electricity readings; removed or otherwise missing cells are absent rather than represented by a reading value."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "meter_id",
+              "meter_type",
+              "site_id",
+              "building_use"
+            ]
+          }
+        },
+        {
+          "name": "building_weather",
+          "description": "Each point is one hourly NOAA ISD-Lite weather observation associated with an anonymous Building Data Genome 2 site; individual weather fields can be absent.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Hourly timestamp stored on the benchmark UTC axis. The clock value preserves the source site's local wall-clock timestamp without applying that site's UTC offset.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "site_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Anonymous animal code for the source site. The same physical site_id values identify building_meter series and can be compared or joined by equality.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Bear",
+                    "description": "Anonymous source site whose weather timestamps use the US/Pacific local timezone."
+                  },
+                  {
+                    "value": "Bobcat",
+                    "description": "Anonymous source site whose weather timestamps use the US/Mountain local timezone."
+                  },
+                  {
+                    "value": "Bull",
+                    "description": "Anonymous source site whose weather timestamps use the US/Central local timezone."
+                  },
+                  {
+                    "value": "Cockatoo",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Crow",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Eagle",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Fox",
+                    "description": "Anonymous source site whose weather timestamps use the US/Mountain local timezone."
+                  },
+                  {
+                    "value": "Gator",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Hog",
+                    "description": "Anonymous source site whose weather timestamps use the US/Central local timezone."
+                  },
+                  {
+                    "value": "Lamb",
+                    "description": "Anonymous source site whose weather timestamps use the Europe/London local timezone."
+                  },
+                  {
+                    "value": "Moose",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Mouse",
+                    "description": "Anonymous source site whose weather timestamps use the Europe/London local timezone."
+                  },
+                  {
+                    "value": "Panther",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Peacock",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Rat",
+                    "description": "Anonymous source site whose weather timestamps use the US/Eastern local timezone."
+                  },
+                  {
+                    "value": "Robin",
+                    "description": "Anonymous source site whose weather timestamps use the Europe/London local timezone."
+                  },
+                  {
+                    "value": "Shrew",
+                    "description": "Anonymous source site whose weather timestamps use the Europe/London local timezone."
+                  },
+                  {
+                    "value": "Swan",
+                    "description": "Anonymous source site whose weather timestamps use the US/Pacific local timezone."
+                  },
+                  {
+                    "value": "Wolf",
+                    "description": "Anonymous source site whose weather timestamps use the Europe/Dublin local timezone."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "air_temperature_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Outdoor air temperature reported by the selected NOAA ISD-Lite station for the site; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "°C"
+            },
+            {
+              "name": "cloud_coverage_tenths",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "NOAA ISD-Lite total sky-coverage code. Despite the physical `_tenths` suffix, the source defines the values in oktas or as an obscured-sky code; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "oktas",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "No sky coverage: SKC or CLR."
+                  },
+                  {
+                    "value": 1,
+                    "description": "One okta: one tenth or less of the sky, but not zero, is covered."
+                  },
+                  {
+                    "value": 2,
+                    "description": "Two oktas: two to three tenths of the sky, or FEW, is covered."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Three oktas: four tenths of the sky is covered."
+                  },
+                  {
+                    "value": 4,
+                    "description": "Four oktas: five tenths of the sky, or SCT, is covered."
+                  },
+                  {
+                    "value": 5,
+                    "description": "Five oktas: six tenths of the sky is covered."
+                  },
+                  {
+                    "value": 6,
+                    "description": "Six oktas: seven to eight tenths of the sky is covered."
+                  },
+                  {
+                    "value": 7,
+                    "description": "Seven oktas: nine tenths or more but not full coverage, or BKN."
+                  },
+                  {
+                    "value": 8,
+                    "description": "Eight oktas: full sky coverage, or OVC."
+                  },
+                  {
+                    "value": 9,
+                    "description": "Sky is obscured or the cloud amount cannot be estimated."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "dew_temperature_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Dew-point temperature at which the observed air parcel would reach saturation at constant pressure and water-vapor content; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "°C"
+            },
+            {
+              "name": "precip_depth_1h_mm",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Depth of liquid precipitation accumulated over one hour; NOAA ISD-Lite uses the preserved physical value -1 for trace precipitation, and a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "mm",
+              "value_semantics": "Continuous precipitation depth in millimeters, with -1 meaning a trace amount rather than a negative depth."
+            },
+            {
+              "name": "precip_depth_6h_mm",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Depth of liquid precipitation accumulated over six hours; NOAA ISD-Lite uses the preserved physical value -1 for trace precipitation, and a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "mm",
+              "value_semantics": "Continuous precipitation depth in millimeters, with -1 meaning a trace amount rather than a negative depth."
+            },
+            {
+              "name": "sea_level_pressure_mbar",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Air pressure relative to mean sea level; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "mbar (hPa)"
+            },
+            {
+              "name": "wind_direction_deg",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Clockwise angle from true north identifying the direction from which the wind blows; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "degrees"
+            },
+            {
+              "name": "wind_speed_m_s",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Rate of horizontal air travel past a fixed point; a missing source observation leaves this field absent.",
+              "nullable": true,
+              "unit": "m/s"
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "site_id"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Building Data Genome Project 2",
+      "uri": "https://doi.org/10.5281/zenodo.3887306",
+      "version": "v1.0; source archive GitHub commit 9b97ccbe90096aff42ed4fd6493bf7ae692d7118",
+      "license": "CC BY-SA 4.0"
+    }
+  ],
+  "runner": {
+    "type": "influxdb3_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:18182",
+      "endpoint": "/api/v3/query_sql",
+      "database": "influx3_building_genome"
+    }
+  }
+}

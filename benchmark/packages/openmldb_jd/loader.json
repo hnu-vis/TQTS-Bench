@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "database_id": "openmldb_jd",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/OpenMLDB/openmldb_jd",
+    "inventory": "metadata/staging_inventory.tsv",
+    "selection": "six non-empty build-input Parquet relation tables; README, SQL, and demo code are provenance/schema support and are not imported as rows",
+    "files": [
+      {"path": "data/official_demo/data/action/action.parquet", "role": "build input", "bytes": 35421978, "sha256": "3fc75657bc0a5ee7c8a6ca79aa1e87d8fde9317b6b01c87daacda1f6d207f7f6"},
+      {"path": "data/official_demo/data/flattenRequest_clean/flattenRequest_clean.parquet", "role": "build input", "bytes": 1076854, "sha256": "1ef94c77afb7eb47ea02b814508b8d6d8a5cfe80c0055273aac79871424c72e2"},
+      {"path": "data/official_demo/data/bo_user/bo_user.parquet", "role": "build input", "bytes": 142831, "sha256": "6de7eb0df1f8b6849c476eca2ca974ef5ae5295527d8d22f8c3acb8e69d21df0"},
+      {"path": "data/official_demo/data/bo_action/bo_action.parquet", "role": "build input", "bytes": 1407669, "sha256": "032d574130bc2f62fa779f6fb1a65b96d2f25208e1ae8eba3d10da6e8c0645ad"},
+      {"path": "data/official_demo/data/bo_product/bo_product.parquet", "role": "build input", "bytes": 14056, "sha256": "105d1f7bdb2ae8d0dc9c2329bb31feba4cce606aed870061184aaf49a8d4ec02"},
+      {"path": "data/official_demo/data/bo_comment/bo_comment.parquet", "role": "build input", "bytes": 174907, "sha256": "a7e08bf3d07c46614eb6fc0fe421e76de75297fbfdeca67ff92ab38eff8e7fd3"}
+    ]
+  },
+  "target": {"tsdb": "OpenMLDB 0.9.2", "database": "tsbench_openmldb_jd", "container": "openmldb-local"},
+  "steps": [
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "bootstrap"]},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "prepare", "--package", "openmldb_jd"]},
+    {"type": "docker_compose_up", "compose": "runtime/openmldb/docker-compose.yml", "service": "openmldb-local", "container": "openmldb-local", "wait_seconds": 10},
+    {"type": "local_exec", "command": [".venv/bin/python", "scripts/import_final_openmldb.py", "load", "--package", "openmldb_jd"]}
+  ]
+}

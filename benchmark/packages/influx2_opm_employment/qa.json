@@ -1,0 +1,2915 @@
+{
+  "database_id": "influx2_opm_employment",
+  "qa": [
+    {
+      "id": "tsdb-influx2-opm-employment-001",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the selected OPM source files, for personnel actions effective from June 2025 through May 2026, how many accessions and separations occurred each month, and what was the net flow of accessions minus separations, in chronological order?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\")\n  |> filter(fn: (r) => r.record_type == \"accession\" or r.record_type == \"separation\")\n  |> group(columns: [\"event_month\", \"record_type\"])\n  |> sum(column: \"_value\")\n  |> keep(columns: [\"event_month\", \"record_type\", \"_value\"])\n  |> pivot(rowKey: [\"event_month\"], columnKey: [\"record_type\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({event_month: r.event_month, accessions: r.accession, separations: r.separation, net_flow: r.accession - r.separation}))\n  |> group()\n  |> sort(columns: [\"event_month\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_month",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "event_month"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "accessions": "accessions",
+              "separations": "separations",
+              "net_flow": "net_flow"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which five federal agencies had the most employee records in the May 2026 active-employment snapshot, in descending order?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.event_month == \"202605\")\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> sum(column: \"_value\")\n  |> keep(columns: [\"agency_code\", \"agency\", \"_value\"])\n  |> rename(columns: {_value: \"employee_count\"})\n  |> group()\n  |> sort(columns: [\"employee_count\"], desc: true)\n  |> limit(n: 5)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "employee_count",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each published active-workforce snapshot, what was the active employee count and its YYYYMM event-month identifier? List the snapshots in ascending month order.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> keep(columns: [\"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_month",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-004",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For Veterans Affairs (agency code VA), what were the mean annualized adjusted basic pay and YYYYMM event-month identifier of each available snapshot? List the snapshots in ascending month order.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> keep(columns: [\"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "event_month",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-005",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the selected OPM files, how many accessions and separations were recorded, and what was the net difference between them?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\")\n  |> group()\n  |> count()\n  |> map(fn: (r) => ({join_key: \"all\", accessions: r._value}))\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\")\n  |> group()\n  |> count()\n  |> map(fn: (r) => ({join_key: \"all\", separations: r._value}))\n\njoin(tables: {a: accessions, s: separations}, on: [\"join_key\"])\n  |> map(fn: (r) => ({accessions: r.accessions, separations: r.separations, net_actions: r.accessions - r.separations}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "accessions": "accessions",
+              "separations": "separations",
+              "net_actions": "net_actions"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What share of the combined May 2026 active workforce of Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force did each agency represent?",
+      "gold_query": "selected = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n\ntotal = selected\n  |> group()\n  |> count()\n  |> findRecord(fn: (key) => true, idx: 0)\n\nselected\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> count()\n  |> map(fn: (r) => ({agency: r.agency, employees: r._value, share_percent: 100.0 * float(v: r._value) / float(v: total._value)}))\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How did veteran and non-veteran employee counts compare within the Air Force's May 2026 workforce?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"veteran_indicator\" and r.record_type == \"employment\" and r.agency_code == \"AF\" and (r._value == \"Y\" or r._value == \"N\"))\n  |> map(fn: (r) => ({veteran_status: r._value, _value: 1}))\n  |> group(columns: [\"veteran_status\"])\n  |> sum()\n  |> rename(columns: {_value: \"employees\"})\n  |> group()\n  |> sort(columns: [\"employees\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "veteran_status",
+            "value_column": "employees",
+            "fields": {
+              "Y": "Y",
+              "N": "N"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-008",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the selected OPM files, how many more or fewer accessions were recorded from one effective month with accession records to the next? Express each change as the later month's count minus the preceding recorded month's count.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For every agency identifier discoverable in the May 2026 employment snapshot, how many active employees did it represent?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"agency_code\", predicate: (r) => r._measurement == \"opm_workforce_records\" and r.record_type == \"employment\", start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"agency_code\"})\n\ncounts = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\")\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> count()\n  |> rename(columns: {_value: \"employees\"})\n  |> keep(columns: [\"agency_code\", \"agency\", \"employees\"])\n\njoin(tables: {c: catalog, n: counts}, on: [\"agency_code\"])\n  |> group()\n  |> keep(columns: [\"agency_code\", \"agency\", \"employees\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Using Veterans Affairs' monthly employment snapshots from June through December 2025, how many more or fewer active employees did it have in each month after June compared with the preceding month's snapshot?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How many Veterans Affairs accessions and separations were effective in each month from June through August 2025?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2025-09-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.agency_code == \"VA\" and (r.record_type == \"accession\" or r.record_type == \"separation\"))\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"record_type\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "record_type",
+            "value_column": "_value",
+            "fields": {
+              "accession": "accession",
+              "separation": "separation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each of the first five snapshot months of 2026, report the active headcount of Veterans Affairs (agency code VA) and Homeland Security (agency code HS), with one result for each agency and month.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\"))\n  |> group(columns: [\"agency_code\", \"event_month\"])\n  |> sum(column: \"_value\")\n  |> keep(columns: [\"agency_code\", \"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Within the Army's 2026 snapshots, how did monthly professional and administrative employee counts compare?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"AR\" and (r._value == \"PROFESSIONAL\" or r._value == \"ADMINISTRATIVE\"))\n  |> map(fn: (r) => ({r with category: r._value, _value: 1}))\n  |> group(columns: [\"category\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> keep(columns: [\"category\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "category",
+            "value_column": "_value",
+            "fields": {
+              "PROFESSIONAL": "PROFESSIONAL",
+              "ADMINISTRATIVE": "ADMINISTRATIVE"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-014",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the selected 2025 snapshots, when did Navy active headcount fall from the preceding month?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"NV\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0)\n  |> keep(columns: [\"event_month\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-015",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which effective months from June 2025 through May 2026 contain both Veterans Affairs accessions and separations?",
+      "gold_query": "accession_months = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> keep(columns: [\"event_month\"])\n  |> distinct(column: \"event_month\")\n\nseparation_months = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> keep(columns: [\"event_month\"])\n  |> distinct(column: \"event_month\")\n\njoin(tables: {a: accession_months, s: separation_months}, on: [\"event_month\"])\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> keep(columns: [\"event_month\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the selected OPM files, what was the federal workforce's net personnel-action flow in each effective month with both accessions and separations, measured as accessions minus separations?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"accessions\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"separations\"})\n\njoin(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, accessions: r.accessions, separations: r.separations, net_flow: r.accessions - r.separations}))\n  |> keep(columns: [\"_time\", \"net_flow\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the average annualized adjusted basic pay at Veterans Affairs and Homeland Security in each selected monthly employment snapshot?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\"))\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"agency\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "agency",
+            "value_column": "_value",
+            "fields": {
+              "DEPARTMENT OF VETERANS AFFAIRS": "DEPARTMENT OF VETERANS AFFAIRS",
+              "DEPARTMENT OF HOMELAND SECURITY": "DEPARTMENT OF HOMELAND SECURITY"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the selected OPM files, how many active-employee records, accessions, and separations were recorded in each month? Use the snapshot month for active employees and the action's effective month for accessions and separations.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"record_type\", predicate: (r) => r._measurement == \"opm_workforce_records\", start: 0)\n  |> rename(columns: {_value: \"record_type\"})\n\nmonthly = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\")\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"records\"})\n  |> keep(columns: [\"record_type\", \"_time\", \"records\"])\n\njoin(tables: {c: catalog, m: monthly}, on: [\"record_type\"])\n  |> group(columns: [\"record_type\"])\n  |> keep(columns: [\"record_type\", \"_time\", \"records\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "record_type"
+            ],
+            "value_columns": {
+              "records": "{field}"
+            },
+            "fields": {
+              "employment": "employment",
+              "accession": "accession",
+              "separation": "separation"
+            },
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-019",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did Veterans Affairs record its third-highest monthly-equivalent mean adjusted basic pay across the selected snapshots?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> mean()\n  |> map(fn: (r) => ({r with _value: r._value / 12.0}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"event_month\", \"_value\"])\n  |> keep(columns: [\"event_month\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-020",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which effective month had the second-highest accession count across the available record?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\")\n  |> group(columns: [\"event_month\"])\n  |> sum(column: \"_value\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all available effective months, which two-month calendar period had the third-lowest total of recorded separations? Use non-overlapping periods—January–February, March–April, and so on—and include only periods with at least one separation.",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\")\n  |> group()\n  |> aggregateWindow(every: 2mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n\nranked = candidates\n  |> keep(columns: [\"_value\"])\n  |> unique(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: false)\n  |> limit(n: 1, offset: 2)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs' month-to-month active-headcount changes between June and December 2025 by absolute magnitude, from largest to smallest, while retaining each change's sign and month.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({event_month: r.event_month, headcount_change: r._value, absolute_change: if r._value >= 0 then r._value else -r._value}))\n  |> sort(columns: [\"absolute_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "absolute_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first five months of 2026, when did Homeland Security accessions increase by more than 100 from the previous effective month?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"HS\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 100)\n  |> keep(columns: [\"event_month\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each effective month from February through May 2026, what was the change in Veterans Affairs' net personnel-action flow from the preceding month? Define net flow as accessions minus separations and its change as the current month's net flow minus the preceding month's.",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> rename(columns: {_value: \"accessions\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> rename(columns: {_value: \"separations\"})\n\njoin(tables: {a: accessions, s: separations}, on: [\"event_month\"])\n  |> map(fn: (r) => ({event_month: r.event_month, _value: r.accessions - r.separations}))\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"net_flow_change\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each employment snapshot from February through May 2026, what was the change from the preceding month in the Navy-minus-Army active-headcount difference? Measure the change as the current month's difference minus the preceding month's.",
+      "gold_query": "navy = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"NV\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> rename(columns: {_value: \"navy_headcount\"})\n\narmy = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"AR\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> rename(columns: {_value: \"army_headcount\"})\n\njoin(tables: {n: navy, a: army}, on: [\"event_month\"])\n  |> map(fn: (r) => ({event_month: r.event_month, _value: r.navy_headcount - r.army_headcount}))\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"headcount_gap_change\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Treating each Veterans Affairs employment file as a month-end workforce stock, what was the percentage headcount change between consecutive snapshots from June 2025 through May 2026?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> duplicate(column: \"_value\", as: \"current_headcount\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.current_headcount - r._value > 0)\n  |> map(fn: (r) => ({event_month: r.event_month, percent_headcount_change: 100.0 * float(v: r._value) / float(v: r.current_headcount - r._value)}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For accessions effective in May 2026, how many recorded values are available for each populated record attribute, and what is the earliest stored record time at which each attribute appears?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.measurementFieldKeys(bucket: \"influx2_opm_employment\", measurement: \"opm_workforce_records\", start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"field_name\"})\n\nbase = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r.record_type == \"accession\")\n\n\ncounts = base |> group(columns: [\"_field\"]) |> count() |> rename(columns: {_field: \"field_name\", _value: \"populated_values\"}) |> keep(columns: [\"field_name\", \"populated_values\"])\nstarts = base |> first() |> keep(columns: [\"_field\", \"_time\"]) |> group(columns: [\"_field\"]) |> sort(columns: [\"_time\"]) |> first(column: \"_time\") |> rename(columns: {_field: \"field_name\", _time: \"first_seen\"}) |> keep(columns: [\"field_name\", \"first_seen\"])\nstats = join(tables: {n: counts, s: starts}, on: [\"field_name\"])\n\njoin(tables: {c: catalog, x: stats}, on: [\"field_name\"])\n  |> group()\n  |> keep(columns: [\"field_name\", \"populated_values\", \"first_seen\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For separations effective in September 2025, how many recorded values are available for each populated record attribute, and what is the latest stored record time at which each attribute appears?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.measurementFieldKeys(bucket: \"influx2_opm_employment\", measurement: \"opm_workforce_records\", start: 2025-09-01T00:00:00Z, stop: 2025-10-01T00:00:00Z)\n  |> rename(columns: {_value: \"field_name\"})\n\nbase = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-09-01T00:00:00Z, stop: 2025-10-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r.record_type == \"separation\")\n\n\ncounts = base |> group(columns: [\"_field\"]) |> count() |> rename(columns: {_field: \"field_name\", _value: \"populated_values\"}) |> keep(columns: [\"field_name\", \"populated_values\"])\nends = base |> last() |> keep(columns: [\"_field\", \"_time\"]) |> group(columns: [\"_field\"]) |> sort(columns: [\"_time\"]) |> last(column: \"_time\") |> rename(columns: {_field: \"field_name\", _time: \"last_seen\"}) |> keep(columns: [\"field_name\", \"last_seen\"])\nstats = join(tables: {n: counts, e: ends}, on: [\"field_name\"])\n\njoin(tables: {c: catalog, x: stats}, on: [\"field_name\"])\n  |> group()\n  |> keep(columns: [\"field_name\", \"populated_values\", \"last_seen\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each Army employment snapshot from July through December 2025, how much did active headcount change from the preceding month's snapshot? Rank these changes from the largest increase to the largest decrease.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"AR\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-030",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using December 2025 as the baseline, which two January-through-May 2026 snapshot months had the largest positive increases in Veterans Affairs (agency code VA) mean adjusted basic pay from the preceding month, and what were those increases?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.event_month =~ /^2026/ and r._value > 0.0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 2)\n  |> keep(columns: [\"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which monthly employment snapshots from January through May 2026 was the Air Force's average length of service lower than in the preceding month's snapshot, using December 2025 as the baseline for January?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"length_of_service_years\" and r.record_type == \"employment\" and r.agency_code == \"AF\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r._value < 0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When was Veterans Affairs' first active-headcount increase after June 2025?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0)\n  |> first()\n  |> keep(columns: [\"event_month\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-033",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When was Homeland Security's last month-over-month decline in separations before June 2026?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"HS\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0)\n  |> last()\n  |> keep(columns: [\"event_month\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-034",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the Army record its third month-over-month increase in accessions after June 2025?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"AR\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"event_month\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force by their active-headcount change from June 2025 to May 2026.",
+      "gold_query": "base = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\", \"event_month\"])\n  |> count()\n\nstarts = base |> filter(fn: (r) => r.event_month == \"202506\") |> rename(columns: {_value: \"june_headcount\"})\nends = base |> filter(fn: (r) => r.event_month == \"202605\") |> rename(columns: {_value: \"may_headcount\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"agency_code\", \"agency\"])\n  |> map(fn: (r) => ({agency: r.agency, headcount_change: r.may_headcount - r.june_headcount}))\n  |> group()\n  |> sort(columns: [\"headcount_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "headcount_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Veterans Affairs in 2026, which action type had the largest single month-over-month increase?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.agency_code == \"VA\" and (r.record_type == \"accession\" or r.record_type == \"separation\"))\n  |> group(columns: [\"record_type\", \"event_month\"])\n  |> count()\n  |> group(columns: [\"record_type\"])\n  |> sort(columns: [\"event_month\"])\n  |> difference(nonNegative: false)\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"record_type\", \"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three effective-month identifiers discoverable for 2025 records are latest, and when was each first observed?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"event_month\", predicate: (r) => r._measurement == \"opm_workforce_records\", start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._value =~ /^2025/)\n  |> rename(columns: {_value: \"event_month\"})\n\nstarts = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-01-01T00:00:00Z, stop: 2026-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"record_present\")\n  |> group(columns: [\"event_month\"])\n  |> first()\n  |> rename(columns: {_time: \"first_seen\"})\n  |> keep(columns: [\"event_month\", \"first_seen\"])\n\njoin(tables: {c: catalog, s: starts}, on: [\"event_month\"])\n  |> group()\n  |> sort(columns: [\"event_month\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"event_month\", \"first_seen\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across consecutive selected employment snapshots, how much did the Veterans Affairs-minus-Homeland Security active-headcount difference change each month? Measure the change as the current month's difference minus the preceding month's.",
+      "gold_query": "va = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"va_headcount\"})\n\nhs = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"hs_headcount\"})\n\njoin(tables: {v: va, h: hs}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.va_headcount - r.hs_headcount}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"headcount_gap_change\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-039",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across all available federal employment snapshots, which event-month identifier had the third-highest mean annualized adjusted basic pay, and what was that mean?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\")\n  |> group(columns: [\"event_month\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How many Deferred Resignation Program separations effective from June 2025 through May 2026 were reported in each selected monthly source file, and how do the source months rank from most to fewest?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"drp_indicator\" and r.record_type == \"separation\" and r._value == \"Y\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group(columns: [\"dataset_month\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"dataset_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did the second-largest month-over-month drop in total active federal headcount occur?",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0)\n\nranked = candidates |> keep(columns: [\"_value\"]) |> unique(column: \"_value\") |> sort(columns: [\"_value\"], desc: false) |> limit(n: 1, offset: 1) |> findRecord(fn: (key) => true, idx: 0)\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the selected employment snapshots, in which month did Veterans Affairs' mean length of service record its third-largest month-over-month increase, measured in years?",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"length_of_service_years\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n\nranked = candidates\n  |> keep(columns: [\"_value\"])\n  |> unique(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 2026 snapshot month gave Veterans Affairs its highest veteran share of active employees?",
+      "gold_query": "veterans = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"veteran_indicator\" and r.record_type == \"employment\" and r.agency_code == \"VA\" and r._value == \"Y\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"veterans\"})\n\nemployees = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"employees\"})\n\ncandidates = join(tables: {v: veterans, e: employees}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, veteran_share_percent: 100.0 * float(v: r.veterans) / float(v: r.employees)}))\n\nranked = candidates |> keep(columns: [\"veteran_share_percent\"]) |> unique(column: \"veteran_share_percent\") |> sort(columns: [\"veteran_share_percent\"], desc: true) |> limit(n: 1, offset: 0) |> findRecord(fn: (key) => true, idx: 0)\ncandidates\n  |> filter(fn: (r) => r[\"veteran_share_percent\"] == ranked[\"veteran_share_percent\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which effective month from June 2025 through May 2026 had Veterans Affairs' second-lowest accession count?",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n\nranked = candidates\n  |> keep(columns: [\"_value\"])\n  |> unique(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: false)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three non-overlapping two-month calendar periods had the highest mean reported length of service among Army employee records, using only snapshots available from June 2025 through May 2026? Group the months into January–February, March–April, and so on, and include periods even when only one month’s snapshot is available.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"length_of_service_years\" and r.record_type == \"employment\" and r.agency_code == \"AR\")\n  |> group()\n  |> aggregateWindow(every: 2mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When did Veterans Affairs' cumulative headcount loss from June 2025 first exceed 20,000?",
+      "gold_query": "base = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n\njune = base\n  |> filter(fn: (r) => r.event_month == \"202506\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\nbase\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> map(fn: (r) => ({event_month: r.event_month, _time: r._time, headcount_loss: june._value - r._value}))\n  |> filter(fn: (r) => r.headcount_loss > 20000)\n  |> sort(columns: [\"event_month\"])\n  |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across consecutive employment snapshots from June 2025 through May 2026, in which month did Homeland Security have its second-largest percentage decline in active headcount, relative to the preceding month's headcount?",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group(columns: [\"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"event_month\"])\n  |> duplicate(column: \"_value\", as: \"current_headcount\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0 and r.current_headcount - r._value > 0)\n  |> map(fn: (r) => ({event_month: r.event_month, decline_percent: -100.0 * float(v: r._value) / float(v: r.current_headcount - r._value)}))\n\nranked = candidates\n  |> keep(columns: [\"decline_percent\"])\n  |> unique(column: \"decline_percent\")\n  |> sort(columns: [\"decline_percent\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"decline_percent\"] == ranked[\"decline_percent\"])\n  |> keep(columns: [\"event_month\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force by their largest single month-to-month percentage decline in active headcount from February through May 2026, from largest decline to smallest. Measure each decline relative to the preceding month's headcount.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\", \"event_month\"])\n  |> count()\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> sort(columns: [\"event_month\"])\n  |> duplicate(column: \"_value\", as: \"current_headcount\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0 and r.current_headcount - r._value > 0)\n  |> map(fn: (r) => ({r with _value: -100.0 * float(v: r._value) / float(v: r.current_headcount - r._value)}))\n  |> max()\n  |> rename(columns: {_value: \"steepest_decline_percent\"})\n  |> group()\n  |> sort(columns: [\"steepest_decline_percent\"], desc: true)\n  |> keep(columns: [\"agency\", \"steepest_decline_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "steepest_decline_percent",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among record attributes with at least one recorded value in the May 2026 employment snapshot, which had the fewest values, and what is the latest stored record time at which each appears?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.measurementFieldKeys(bucket: \"influx2_opm_employment\", measurement: \"opm_workforce_records\", start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"field_name\"})\n\nbase = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-05-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r.record_type == \"employment\")\n\n\ncounts = base |> group(columns: [\"_field\"]) |> count() |> rename(columns: {_field: \"field_name\", _value: \"populated_values\"}) |> keep(columns: [\"field_name\", \"populated_values\"])\nends = base |> last() |> keep(columns: [\"_field\", \"_time\"]) |> group(columns: [\"_field\"]) |> sort(columns: [\"_time\"]) |> last(column: \"_time\") |> rename(columns: {_field: \"field_name\", _time: \"last_seen\"}) |> keep(columns: [\"field_name\", \"last_seen\"])\nstats = join(tables: {n: counts, e: ends}, on: [\"field_name\"])\n\ncandidates = join(tables: {c: catalog, x: stats}, on: [\"field_name\"])\n  |> group()\n  |> sort(columns: [\"populated_values\"])\n\nbest = candidates |> limit(n: 1) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.populated_values == best.populated_values) |> keep(columns: [\"field_name\", \"last_seen\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across Veterans Affairs and Homeland Security, how did active headcount change from the preceding month in each employment snapshot from January through May 2026, using December 2025 as January’s baseline? Rank all agency-month changes together, from the largest increase to the largest decrease.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\"))\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"agency\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the Navy's professional and technical employees, how much did headcount change in each monthly employment snapshot from January through May 2026 compared with the preceding month's snapshot, using December 2025 as January's baseline? Rank all changes across both occupational categories together, from the largest increase to the largest decrease.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"NV\" and (r._value == \"PROFESSIONAL\" or r._value == \"TECHNICAL\"))\n  |> map(fn: (r) => ({r with category: r._value, _value: 1}))\n  |> group(columns: [\"category\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"category\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among effective months from June 2025 through May 2026 with both Veterans Affairs accessions and Veterans Affairs separations, which month had the most Veterans Affairs accessions?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"accessions\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"separations\"})\n\ncandidates = join(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> filter(fn: (r) => r.separations > 0)\n\nranked = candidates\n  |> keep(columns: [\"accessions\"])\n  |> unique(column: \"accessions\")\n  |> sort(columns: [\"accessions\"], desc: true)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"accessions\"] == ranked[\"accessions\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across Veterans Affairs (agency code VA) and Homeland Security (agency code HS), which agency code and event-month identifier had the third-highest active headcount during the first five months of 2026, and what was that headcount?",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\"))\n  |> group(columns: [\"agency_code\", \"event_month\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"agency_code\", \"event_month\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across effective months with separation records, in which month did the change in total separations from the preceding recorded month differ most in absolute terms from the previous month-to-month change? Measure both changes in numbers of separations.",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, acceleration: r._value, absolute_acceleration: if r._value >= 0 then r._value else -r._value}))\n\nranked = candidates\n  |> keep(columns: [\"absolute_acceleration\"])\n  |> unique(column: \"absolute_acceleration\")\n  |> sort(columns: [\"absolute_acceleration\"], desc: true)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_acceleration\"] == ranked[\"absolute_acceleration\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the five largest agencies by their mean absolute month-to-month active-headcount change.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0 then float(v: r._value) else -float(v: r._value)}))\n  |> mean()\n  |> rename(columns: {_value: \"mean_absolute_change\"})\n  |> group()\n  |> sort(columns: [\"mean_absolute_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_absolute_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-056",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between accessions and separations, which had the more variable month-to-month movement relative to its typical absolute change?",
+      "gold_query": "changes = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and (r.record_type == \"accession\" or r.record_type == \"separation\"))\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0 then float(v: r._value) else -float(v: r._value)}))\n\nmeans = changes |> mean() |> rename(columns: {_value: \"mean_absolute_change\"})\ndeviations = changes |> stddev() |> rename(columns: {_value: \"change_stddev\"})\n\njoin(tables: {m: means, s: deviations}, on: [\"record_type\"])\n  |> filter(fn: (r) => r.mean_absolute_change > 0.0)\n  |> map(fn: (r) => ({record_type: r.record_type, coefficient_of_variation: r.change_stddev / r.mean_absolute_change}))\n  |> group()\n  |> sort(columns: [\"coefficient_of_variation\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across consecutive Veterans Affairs employment snapshots from June 2025 through May 2026, in which month was the percentage change in active headcount second-largest in absolute terms? Measure each change relative to the preceding month's headcount, with increases positive and decreases negative.",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> duplicate(column: \"_value\", as: \"current_headcount\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.current_headcount - r._value > 0)\n  |> map(fn: (r) => ({_time: r._time, signed_change_percent: 100.0 * float(v: r._value) / float(v: r.current_headcount - r._value), absolute_change_percent: 100.0 * float(v: if r._value >= 0 then r._value else -r._value) / float(v: r.current_headcount - r._value)}))\n\nranked = candidates\n  |> keep(columns: [\"absolute_change_percent\"])\n  |> unique(column: \"absolute_change_percent\")\n  |> sort(columns: [\"absolute_change_percent\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_change_percent\"] == ranked[\"absolute_change_percent\"])\n  |> keep(columns: [\"_time\", \"signed_change_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force by their largest single month-to-month percentage increase in average length of service from January through May 2026, from largest to smallest. Measure each increase relative to the preceding month's average, using December 2025 as January's baseline.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"length_of_service_years\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> duplicate(column: \"_value\", as: \"current_mean_service\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r._value > 0.0 and r.current_mean_service - r._value > 0.0)\n  |> map(fn: (r) => ({r with _value: 100.0 * r._value / (r.current_mean_service - r._value)}))\n  |> max()\n  |> rename(columns: {_value: \"largest_service_increase_percent\"})\n  |> group()\n  |> sort(columns: [\"largest_service_increase_percent\"], desc: true)\n  |> keep(columns: [\"agency\", \"largest_service_increase_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_service_increase_percent",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Veterans Affairs, rank accessions and separations by their average absolute month-to-month percentage change in count across effective months from June 2025 through May 2026, from larger to smaller. Measure each change relative to the preceding month's count.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.agency_code == \"VA\" and (r.record_type == \"accession\" or r.record_type == \"separation\"))\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> duplicate(column: \"_value\", as: \"current_total\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.current_total - r._value > 0)\n  |> map(fn: (r) => ({r with _value: 100.0 * float(v: if r._value >= 0 then r._value else -r._value) / float(v: r.current_total - r._value)}))\n  |> mean()\n  |> rename(columns: {_value: \"mean_absolute_percent_change\"})\n  |> group()\n  |> sort(columns: [\"mean_absolute_percent_change\"], desc: true)\n  |> keep(columns: [\"record_type\", \"mean_absolute_percent_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_absolute_percent_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For Veterans Affairs' professional and administrative employees, what was each category's largest absolute month-to-month headcount change from January through May 2026? Rank the categories from larger to smaller change, using December 2025 as the baseline for January.",
+      "gold_query": "from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"VA\" and (r._value == \"PROFESSIONAL\" or r._value == \"ADMINISTRATIVE\"))\n  |> map(fn: (r) => ({r with category: r._value, _value: 1}))\n  |> group(columns: [\"category\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0 then r._value else -r._value}))\n  |> max()\n  |> rename(columns: {_value: \"largest_absolute_change\"})\n  |> group()\n  |> sort(columns: [\"largest_absolute_change\"], desc: true)\n  |> keep(columns: [\"category\", \"largest_absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "_start",
+            "_stop",
+            "_measurement",
+            "_field"
+          ]
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_absolute_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In which 2026 months did Veterans Affairs accessions rise while separations fell from the preceding month?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"accession_change\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"separation_change\"})\n\njoin(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r.accession_change > 0 and r.separation_change < 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In which monthly employment snapshots from January through May 2026 did the Veterans Affairs-minus-Homeland Security active-headcount difference fall by more than 2,000 compared with the preceding month, using December 2025 as January's baseline?",
+      "gold_query": "va = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"va_headcount\"})\n\nhs = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"hs_headcount\"})\n\njoin(tables: {v: va, h: hs}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.va_headcount - r.hs_headcount}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r._value < -2000)\n  |> map(fn: (r) => ({_time: r._time, gap_reduction: -r._value}))\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In which monthly employment snapshots from January through May 2026 did both the Army's professional and technical headcounts fall from the preceding month, with the professional headcount loss at least four times the technical headcount loss? Use December 2025 as January's baseline.",
+      "gold_query": "professional = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"AR\" and r._value == \"PROFESSIONAL\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"professional_change\"})\n\ntechnical = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"AR\" and r._value == \"TECHNICAL\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"technical_change\"})\n\njoin(tables: {p: professional, t: technical}, on: [\"_time\"])\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r.professional_change < 0 and r.technical_change < 0 and r.professional_change <= 4 * r.technical_change)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each month from February through May 2026, how did the counts of active-employee records, accessions, and separations change from the previous month? Report the increase or decrease for each record type separately, using snapshot months for active employees and effective months for personnel actions.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"record_type\", predicate: (r) => r._measurement == \"opm_workforce_records\", start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"record_type\"})\n\nchanges = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\")\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"monthly_change\"})\n  |> keep(columns: [\"record_type\", \"_time\", \"monthly_change\"])\n\njoin(tables: {c: catalog, x: changes}, on: [\"record_type\"])\n  |> group(columns: [\"record_type\"])\n  |> keep(columns: [\"record_type\", \"_time\", \"monthly_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "record_type",
+            "value_column": "monthly_change",
+            "fields": {
+              "employment": "employment",
+              "accession": "accession",
+              "separation": "separation"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each effective month from February through May 2026, what was the change in the Navy's net personnel-action flow from the preceding month? Define net flow as accessions minus separations and its change as the current month's net flow minus the preceding month's.",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"NV\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"accessions\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"NV\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"separations\"})\n\njoin(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: r.accessions - r.separations}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> rename(columns: {_value: \"net_flow_change\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-066",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among effective months from June 2025 through May 2026 with both Veterans Affairs accessions and separations, which month had the highest ratio of accessions to separations?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"accessions\"})\n\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"separations\"})\n\ncandidates = join(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> filter(fn: (r) => r.separations > 0)\n  |> map(fn: (r) => ({_time: r._time, accessions: r.accessions, separations: r.separations, ratio: float(v: r.accessions) / float(v: r.separations)}))\n\nranked = candidates\n  |> keep(columns: [\"ratio\"])\n  |> unique(column: \"ratio\")\n  |> sort(columns: [\"ratio\"], desc: true)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"ratio\"] == ranked[\"ratio\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-067",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which monthly employment snapshot from January through May 2026 had the second-smallest absolute difference between Veterans Affairs' and Homeland Security's active headcounts?",
+      "gold_query": "va = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"va_headcount\"})\n\nhs = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"hs_headcount\"})\n\ncandidates = join(tables: {v: va, h: hs}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, absolute_gap: if r.va_headcount >= r.hs_headcount then r.va_headcount - r.hs_headcount else r.hs_headcount - r.va_headcount}))\n\nranked = candidates\n  |> keep(columns: [\"absolute_gap\"])\n  |> unique(column: \"absolute_gap\")\n  |> sort(columns: [\"absolute_gap\"], desc: false)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_gap\"] == ranked[\"absolute_gap\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which monthly employment snapshot from January through May 2026 had the largest absolute difference, in percentage points, between Veterans Affairs' and Homeland Security's veteran shares? Each agency's veteran share is the percentage of its active employees who are veterans.",
+      "gold_query": "va_veterans = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"veteran_indicator\" and r.record_type == \"employment\" and r.agency_code == \"VA\" and r._value == \"Y\")\n  |> map(fn: (r) => ({r with _value: 1})) |> group() |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"va_veterans\"})\nva_all = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"va_all\"})\nva = join(tables: {v: va_veterans, a: va_all}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, va_share: 100.0 * float(v: r.va_veterans) / float(v: r.va_all)}))\n\nhs_veterans = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"veteran_indicator\" and r.record_type == \"employment\" and r.agency_code == \"HS\" and r._value == \"Y\")\n  |> map(fn: (r) => ({r with _value: 1})) |> group() |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"hs_veterans\"})\nhs_all = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"hs_all\"})\nhs = join(tables: {v: hs_veterans, a: hs_all}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, hs_share: 100.0 * float(v: r.hs_veterans) / float(v: r.hs_all)}))\n\ncandidates = join(tables: {v: va, h: hs}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, share_gap_points: if r.va_share >= r.hs_share then r.va_share - r.hs_share else r.hs_share - r.va_share}))\n\nranked = candidates\n  |> keep(columns: [\"share_gap_points\"])\n  |> unique(column: \"share_gap_points\")\n  |> sort(columns: [\"share_gap_points\"], desc: true)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"share_gap_points\"] == ranked[\"share_gap_points\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For every agency identifier discoverable at runtime, which 2026 months had more than 100,000 active employees?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"agency_code\", predicate: (r) => r._measurement == \"opm_workforce_records\" and r.record_type == \"employment\", start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"agency_code\"})\n\nmonths = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2026-01-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\")\n  |> group(columns: [\"agency_code\", \"agency\", \"event_month\"])\n  |> sum(column: \"_value\")\n  |> filter(fn: (r) => r._value > 100000)\n  |> rename(columns: {_value: \"employees\"})\n  |> keep(columns: [\"agency_code\", \"agency\", \"event_month\", \"employees\"])\n\njoin(tables: {c: catalog, m: months}, on: [\"agency_code\"])\n  |> group(columns: [\"agency_code\"])\n  |> keep(columns: [\"agency_code\", \"agency\", \"event_month\", \"employees\"])\n  |> keep(columns: [\"agency_code\", \"event_month\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For accessions and separations separately, which effective months from June 2025 through May 2026 had more than 20,000 records?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"record_type\", predicate: (r) => r._measurement == \"opm_workforce_records\" and (r.record_type == \"accession\" or r.record_type == \"separation\"), start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"record_type\"})\n\nmonths = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and (r.record_type == \"accession\" or r.record_type == \"separation\"))\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> filter(fn: (r) => r._value > 20000)\n  |> rename(columns: {_value: \"records\"})\n  |> keep(columns: [\"record_type\", \"_time\", \"records\"])\n\njoin(tables: {c: catalog, m: months}, on: [\"record_type\"])\n  |> group(columns: [\"record_type\"])\n  |> keep(columns: [\"record_type\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which months from June 2025 through May 2026 did Veterans Affairs have more than one accession effective that month per 100 active employees in the same month's employment snapshot?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"accessions\"})\nemployment = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"headcount\"})\n\njoin(tables: {a: accessions, e: employment}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, accession_rate_per_100: 100.0 * float(v: r.accessions) / float(v: r.headcount)}))\n  |> filter(fn: (r) => r.accession_rate_per_100 > 1.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-072",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which months from June 2025 through May 2026 did the Navy have more than two separations effective that month per 100 active employees in the same month's employment snapshot?",
+      "gold_query": "separations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"NV\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"separations\"})\nemployment = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"NV\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"headcount\"})\n\njoin(tables: {s: separations, e: employment}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, separation_rate_per_100: 100.0 * float(v: r.separations) / float(v: r.headcount)}))\n  |> filter(fn: (r) => r.separation_rate_per_100 > 2.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-073",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which months from June 2025 through May 2026 was the federal workforce's net accession rate positive, defining the rate as accessions minus separations effective that month per 100 active employees in the same month's employment snapshot?",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"accessions\"})\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"separations\"})\nemployment = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"headcount\"})\n\nactions = join(tables: {a: accessions, s: separations}, on: [\"_time\"])\njoin(tables: {x: actions, e: employment}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, net_accession_rate_percent: 100.0 * float(v: r.accessions - r.separations) / float(v: r.headcount)}))\n  |> filter(fn: (r) => r.net_accession_rate_percent > 0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "In which monthly employment snapshot from January through May 2026 did Veterans Affairs' ratio of professional to technical employees have its second-largest absolute change from the preceding month's ratio, using December 2025 as January's baseline? Express the change as the current ratio minus the preceding month's ratio.",
+      "gold_query": "professional = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"VA\" and r._value == \"PROFESSIONAL\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"professional_employees\"})\n\ntechnical = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"occupational_category\" and r.record_type == \"employment\" and r.agency_code == \"VA\" and r._value == \"TECHNICAL\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"technical_employees\"})\n\ncandidates = join(tables: {p: professional, t: technical}, on: [\"_time\"])\n  |> filter(fn: (r) => r.technical_employees > 0)\n  |> map(fn: (r) => ({_time: r._time, _value: float(v: r.professional_employees) / float(v: r.technical_employees)}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> map(fn: (r) => ({_time: r._time, signed_ratio_change: r._value, absolute_ratio_change: if r._value >= 0.0 then r._value else -r._value}))\n\nranked = candidates\n  |> keep(columns: [\"absolute_ratio_change\"])\n  |> unique(column: \"absolute_ratio_change\")\n  |> sort(columns: [\"absolute_ratio_change\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_ratio_change\"] == ranked[\"absolute_ratio_change\"])\n  |> keep(columns: [\"_time\", \"signed_ratio_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When did the Veterans Affairs–Homeland Security headcount gap make its second-largest absolute monthly change in 2026?",
+      "gold_query": "va = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group(columns: [\"event_month\"]) |> count() |> rename(columns: {_value: \"va_headcount\"})\nhs = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group(columns: [\"event_month\"]) |> count() |> rename(columns: {_value: \"hs_headcount\"})\n\njoin(tables: {v: va, h: hs}, on: [\"event_month\"])\n  |> map(fn: (r) => ({event_month: r.event_month, _value: r.va_headcount - r.hs_headcount}))\n  |> group() |> sort(columns: [\"event_month\"]) |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.event_month =~ /^2026/)\n  |> map(fn: (r) => ({event_month: r.event_month, signed_change: r._value, absolute_change: if r._value >= 0 then r._value else -r._value}))\n  |> sort(columns: [\"absolute_change\"], desc: true)\n  |> limit(n: 1, offset: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-076",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force by the percentage change in active headcount from the June 2025 employment snapshot to the May 2026 snapshot, relative to June headcount. Order the agencies from the highest signed percentage change to the lowest, with increases positive and decreases negative.",
+      "gold_query": "base = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\", \"event_month\"])\n  |> count()\nstarts = base |> filter(fn: (r) => r.event_month == \"202506\") |> rename(columns: {_value: \"june_headcount\"})\nends = base |> filter(fn: (r) => r.event_month == \"202605\") |> rename(columns: {_value: \"may_headcount\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"agency_code\", \"agency\"])\n  |> filter(fn: (r) => r.june_headcount > 0)\n  |> map(fn: (r) => ({agency: r.agency, stock_change_percent: 100.0 * float(v: r.may_headcount - r.june_headcount) / float(v: r.june_headcount)}))\n  |> group()\n  |> sort(columns: [\"stock_change_percent\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "stock_change_percent",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Rank Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force by the change in net personnel-action flow from June 2025 to May 2026.",
+      "gold_query": "base = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-06-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and (r.record_type == \"accession\" or r.record_type == \"separation\") and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\", \"record_type\", \"event_month\"])\n  |> count()\n\njun_a = base |> filter(fn: (r) => r.event_month == \"202506\" and r.record_type == \"accession\") |> rename(columns: {_value: \"june_accessions\"})\njun_s = base |> filter(fn: (r) => r.event_month == \"202506\" and r.record_type == \"separation\") |> rename(columns: {_value: \"june_separations\"})\nmay_a = base |> filter(fn: (r) => r.event_month == \"202605\" and r.record_type == \"accession\") |> rename(columns: {_value: \"may_accessions\"})\nmay_s = base |> filter(fn: (r) => r.event_month == \"202605\" and r.record_type == \"separation\") |> rename(columns: {_value: \"may_separations\"})\n\njune = join(tables: {a: jun_a, s: jun_s}, on: [\"agency_code\", \"agency\"])\nmay = join(tables: {a: may_a, s: may_s}, on: [\"agency_code\", \"agency\"])\njoin(tables: {j: june, m: may}, on: [\"agency_code\", \"agency\"])\n  |> map(fn: (r) => ({agency: r.agency, net_flow_change: (r.may_accessions - r.may_separations) - (r.june_accessions - r.june_separations)}))\n  |> group()\n  |> sort(columns: [\"net_flow_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "net_flow_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-078",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the available federal employment snapshots, which month had the highest month-over-month percentage change in average annualized adjusted basic pay? Calculate each change relative to the previous month’s average, treating increases as positive and decreases as negative.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\nfield = schema.measurementFieldKeys(bucket: \"influx2_opm_employment\", measurement: \"opm_workforce_records\", start: 0)\n  |> filter(fn: (r) => r._value == \"annualized_adjusted_basic_pay\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == field._value and r.record_type == \"employment\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> duplicate(column: \"_value\", as: \"current_mean\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r.current_mean - r._value > 0.0)\n  |> map(fn: (r) => ({field_name: field._value, _time: r._time, percent_change: 100.0 * r._value / (r.current_mean - r._value)}))\n\nranked = candidates\n  |> keep(columns: [\"percent_change\"])\n  |> unique(column: \"percent_change\")\n  |> sort(columns: [\"percent_change\"], desc: true)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"percent_change\"] == ranked[\"percent_change\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-079",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "In which effective month from January through May 2026 did Veterans Affairs' ratio of accessions to separations have its second-largest absolute change from the preceding month's ratio, using December 2025 as January's baseline? Express the change as the current ratio minus the preceding month's ratio.",
+      "gold_query": "accessions = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"accession\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"accessions\"})\nseparations = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"separation\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"separations\"})\n\ncandidates = join(tables: {a: accessions, s: separations}, on: [\"_time\"])\n  |> filter(fn: (r) => r.separations > 0)\n  |> map(fn: (r) => ({_time: r._time, _value: float(v: r.accessions) / float(v: r.separations)}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> map(fn: (r) => ({_time: r._time, signed_ratio_change: r._value, absolute_ratio_change: if r._value >= 0.0 then r._value else -r._value}))\n\nranked = candidates\n  |> keep(columns: [\"absolute_ratio_change\"])\n  |> unique(column: \"absolute_ratio_change\")\n  |> sort(columns: [\"absolute_ratio_change\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_ratio_change\"] == ranked[\"absolute_ratio_change\"])\n  |> keep(columns: [\"_time\", \"signed_ratio_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-080",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "In which monthly employment snapshot from January through May 2026 did the absolute difference between Veterans Affairs' and Homeland Security's average annualized adjusted basic pay decrease the most from the preceding month, measured in dollars and using December 2025 as January's baseline?",
+      "gold_query": "va = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and r.agency_code == \"VA\")\n  |> group() |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"va_mean_pay\"})\nhs = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"annualized_adjusted_basic_pay\" and r.record_type == \"employment\" and r.agency_code == \"HS\")\n  |> group() |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"hs_mean_pay\"})\n\ncandidates = join(tables: {v: va, h: hs}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, _value: if r.va_mean_pay >= r.hs_mean_pay then r.va_mean_pay - r.hs_mean_pay else r.hs_mean_pay - r.va_mean_pay}))\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r._value < 0.0)\n\nranked = candidates\n  |> keep(columns: [\"_value\"])\n  |> unique(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: false)\n  |> limit(n: 1, offset: 0)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-081",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among Veterans Affairs, Homeland Security, the Navy, the Army, and the Air Force, which agency and monthly employment snapshot from January through May 2026 had the third-largest absolute headcount change from the preceding month? Compare all agencies and months together, using December 2025 as January's baseline.",
+      "gold_query": "candidates = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\" and r.record_type == \"employment\" and (r.agency_code == \"VA\" or r.agency_code == \"HS\" or r.agency_code == \"NV\" or r.agency_code == \"AR\" or r.agency_code == \"AF\"))\n  |> group(columns: [\"agency_code\", \"agency\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z)\n  |> map(fn: (r) => ({agency: r.agency, _time: r._time, signed_change: r._value, absolute_change: if r._value >= 0 then r._value else -r._value}))\n  |> group()\n\nranked = candidates\n  |> keep(columns: [\"absolute_change\"])\n  |> unique(column: \"absolute_change\")\n  |> sort(columns: [\"absolute_change\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_change\"] == ranked[\"absolute_change\"])\n  |> keep(columns: [\"agency\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-opm-employment-082",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among active-employee records, accessions, and separations, which record type and month from January through May 2026 had the second-largest percentage decline in monthly record count relative to the preceding month? Compare all types and months together, using snapshot months for active employees, effective months for personnel actions, and December 2025 as January's baseline.",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(bucket: \"influx2_opm_employment\", tag: \"record_type\", predicate: (r) => r._measurement == \"opm_workforce_records\", start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> rename(columns: {_value: \"record_type\"})\n\nchanges = from(bucket: \"influx2_opm_employment\")\n  |> range(start: 2025-12-01T00:00:00Z, stop: 2026-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"opm_workforce_records\" and r._field == \"count\")\n  |> group(columns: [\"record_type\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> duplicate(column: \"_value\", as: \"current_total\")\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._time >= 2026-01-01T00:00:00Z and r._value < 0 and r.current_total - r._value > 0)\n  |> map(fn: (r) => ({record_type: r.record_type, _time: r._time, drop_percent: -100.0 * float(v: r._value) / float(v: r.current_total - r._value)}))\n\ncandidates = join(tables: {c: catalog, x: changes}, on: [\"record_type\"])\n  |> group()\n\nranked = candidates\n  |> keep(columns: [\"drop_percent\"])\n  |> unique(column: \"drop_percent\")\n  |> sort(columns: [\"drop_percent\"], desc: true)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"drop_percent\"] == ranked[\"drop_percent\"])\n  |> keep(columns: [\"record_type\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

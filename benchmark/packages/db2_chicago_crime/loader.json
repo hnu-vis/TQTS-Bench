@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "database_id": "db2_chicago_crime",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/IBM DB2/db2_chicago_crime",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [{"path": "data/raw/crimes-2001-to-2023-v1.zip", "role": "build input", "bytes": 459870019, "sha256": "c2043b99011d4d9f627c4c25523941107efbbf2ae5f9f93c54014dbfedf5f8e1"}]
+  },
+  "target": {"tsdb": "IBM Db2", "version": "11.5.9.0", "database": "TSCRIME", "container": "db2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/db2/docker-compose.yml", "container": "db2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "db2-local", "command": ["su", "-", "db2inst1", "-c", "db2 connect to TSBOOT"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_db2.py", "load", "--package", "db2_chicago_crime"]}
+  ]
+}

@@ -1,0 +1,1971 @@
+{
+  "database_id": "influx3_openaq",
+  "qa": [
+    {
+      "id": "tsdb-influx3-openaq-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which full air-quality observation records on July 29, 2026 contain valid PM10 concentrations between 115 and 125 micrograms per cubic meter?",
+      "gold_query": "SELECT *\nFROM air_quality\nWHERE value BETWEEN 115.0 AND 125.0\n  AND parameter = 'pm10'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What was the highest valid PM2.5 concentration reported by sensor 23534 on July 29, 2026?",
+      "gold_query": "SELECT MAX(value) AS max_pm25\nFROM air_quality\nWHERE sensor_id = '23534'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When reviewing sensor 25227's valid carbon-monoxide readings on July 29, 2026, treat 0 ppm as missing and leave every other concentration unchanged.",
+      "gold_query": "SELECT NULLIF(value, 0.0) AS cleaned_value\nFROM air_quality\nWHERE sensor_id = '25227'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "value": "cleaned_value"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "cleaned_value": {
+              "\"\"": "null"
+            }
+          },
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many air-quality observations on July 29, 2026 contained a usable concentration value?",
+      "gold_query": "SELECT COUNT(value) AS usable_readings\nFROM air_quality\nWHERE time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How did the highest, lowest, and average valid PM2.5 concentrations compare across monitoring locations during each two-hour period on July 29, 2026?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '2 hours', time, '1970-01-01T00:00:00Z'::TIMESTAMP) AS window_start,\n       location_id,\n       selector_max(value, time)['value'] AS max_value,\n       selector_min(value, time)['value'] AS min_value,\n       AVG(value) AS avg_value\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z'\nGROUP BY window_start, location_id\nORDER BY location_id, window_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start",
+              "location_id"
+            ],
+            "field_column": "statistic",
+            "value_column": "value",
+            "fields": {
+              "max": "max_value",
+              "min": "min_value",
+              "avg": "avg_value"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For auditing valid PM2.5 readings between midnight and 6:00 a.m. on July 29, 2026, show each full observation together with the concentration at the start of the three-observation window centered on it within that sensor's timeline.",
+      "gold_query": "SELECT *,\n       FIRST_VALUE(value) OVER w AS window_first_value\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-29T06:00:00Z'\nWINDOW w AS (\n  PARTITION BY sensor_id\n  ORDER BY time\n  ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING\n);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "At what times and coordinates were valid PM2.5 observations recorded from midnight through 2:00 a.m. on July 29, 2026?",
+      "gold_query": "SELECT time, latitude, longitude\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time <= '2026-07-29T02:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From midnight through 6:00 a.m. on July 29, 2026, what were each sensor's half-hour average valid PM2.5 concentrations, with gaps between observed points estimated from their neighbors where possible?",
+      "gold_query": "SELECT DATE_BIN_GAPFILL(INTERVAL '30 minutes', time) AS half_hour,\n       sensor_id,\n       INTERPOLATE(AVG(value)) AS avg_value\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time <= '2026-07-29T06:00:00Z'\nGROUP BY 1, sensor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-009",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From midnight until 6:00 a.m. on July 29, 2026, what was the hourly average valid PM2.5 concentration for each monitoring location and sensor?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '1 hour', time) AS hour_start,\n       location_id,\n       sensor_id,\n       AVG(value) AS avg_value\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-29T06:00:00Z'\nGROUP BY 1, location_id, sensor_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "From January 31 through February 2, 2016, how did sensor 4147's average valid PM2.5 concentration compare between the January and February portions of the period?",
+      "gold_query": "SELECT DATE_TRUNC('month', time) AS month,\n       AVG(value) AS avg_value\nFROM air_quality\nWHERE sensor_id = '4147'\n  AND valid = true\n  AND time >= '2016-01-31T00:00:00Z'\n  AND time < '2016-02-03T00:00:00Z'\nGROUP BY month;",
+      "match_policy": {
+        "columns": {
+          "aliases": {
+            "month_part": "month"
+          },
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "aliases": {
+            "month": {
+              "February": "2016-02-01T00:00:00Z",
+              "January": "2016-01-01T00:00:00Z"
+            }
+          },
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between midnight and 6:00 a.m. on July 29, 2026, how did each sensor's valid PM2.5 readings compare with its four-reading moving average?",
+      "gold_query": "SELECT sensor_id,\n       value,\n       time,\n       AVG(value) OVER (\n         PARTITION BY sensor_id\n         ORDER BY time\n         ROWS BETWEEN 3 PRECEDING AND CURRENT ROW\n       ) AS moving_avg\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-29T06:00:00Z'\nLIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "sensor_id",
+              "time"
+            ],
+            "field_column": "statistic",
+            "value_column": "reading",
+            "fields": {
+              "value": "value",
+              "moving_avg": "moving_avg"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What were the five most recent valid readings reported by each sensor on July 29, 2026, listed by sensor ID and then from newest to oldest?",
+      "gold_query": "WITH ranked AS (\n  SELECT *,\n         ROW_NUMBER() OVER (\n           PARTITION BY sensor_id\n           ORDER BY time DESC\n         ) AS rn\n  FROM air_quality\n  WHERE valid = true\n    AND time >= '2026-07-29T00:00:00Z'\n    AND time < '2026-07-30T00:00:00Z'\n)\nSELECT time, sensor_id, parameter, value, units\nFROM ranked\nWHERE rn <= 5\nORDER BY sensor_id, time DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "When did sensor 3919 record a valid PM10 concentration of exactly 120 micrograms per cubic meter on July 29, 2026?",
+      "gold_query": "SELECT time\nFROM air_quality\nWHERE value = 120.0\n  AND sensor_id = '3919'\n  AND parameter = 'pm10'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For a quick distribution estimate, what was the 10th percentile of valid PM2.5 concentrations across monitoring locations 100, 101, and 102 on February 1, 2016?",
+      "gold_query": "SELECT APPROX_PERCENTILE_CONT(value, 0.1) AS p10_pm25\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND location_id IN ('100', '101', '102')\n  AND time >= '2016-02-01T00:00:00Z'\n  AND time < '2016-02-02T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over July 29, 2026, what was each PM2.5 sensor's last valid concentration in every two-hour period, with the most recent periods shown first?",
+      "gold_query": "SELECT sensor_id,\n       DATE_BIN(INTERVAL '2 hours', time, '1970-01-01T00:00:00Z'::TIMESTAMP) AS bucket,\n       selector_last(value, time)['value'] AS last_value\nFROM air_quality\nWHERE parameter = 'pm25'\n  AND units = 'µg/m³'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z'\nGROUP BY sensor_id, bucket\nORDER BY bucket DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For sensor 4215 on July 29, 2026, what were the average and final valid PM2.5 concentrations in each two-hour period, and how many readings contributed to each period?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '2 hours', time, '1970-01-01T00:00:00Z'::TIMESTAMP) AS period,\n       AVG(value) AS avg_value,\n       selector_last(value, time)['value'] AS last_value,\n       COUNT(value) AS reading_count\nFROM air_quality\nWHERE sensor_id = '4215'\n  AND valid = true\n  AND time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z'\nGROUP BY period;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "period"
+            ],
+            "field_column": "statistic",
+            "value_column": "value",
+            "fields": {
+              "avg": "avg_value",
+              "last": "last_value",
+              "count": "reading_count"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-017",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "What was sensor 1802's average valid PM2.5 concentration on each day from July 23 through July 29, 2026, listed chronologically?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '1 day', time, '1970-01-01T00:00:00Z'::TIMESTAMP) AS bucket,\n       AVG(value) AS avg_value\nFROM air_quality\nWHERE sensor_id = '1802'\n  AND valid = true\n  AND time >= '2026-07-23T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z'\nGROUP BY bucket\nORDER BY bucket ASC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many usable air-quality readings were reported for each pollutant on July 29, 2026?",
+      "gold_query": "SELECT parameter,\n       COUNT(value) AS usable_readings\nFROM air_quality\nWHERE time >= '2026-07-29T00:00:00Z'\n  AND time < '2026-07-30T00:00:00Z'\nGROUP BY parameter;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each pollutant on July 29, 2026, which three sensors supplied the most valid readings, and how many readings came from those sensors versus all remaining sensors combined?",
+      "gold_query": "WITH totals AS (\n  SELECT sensor_id,\n         parameter,\n         COUNT(*) AS total\n  FROM air_quality\n  WHERE valid = true\n    AND time >= '2026-07-29T00:00:00Z'\n    AND time < '2026-07-30T00:00:00Z'\n  GROUP BY sensor_id, parameter\n),\nranked AS (\n  SELECT *,\n         ROW_NUMBER() OVER (\n           PARTITION BY parameter\n           ORDER BY total DESC\n         ) AS ranking\n  FROM totals\n)\nSELECT parameter,\n       CASE\n         WHEN ranking <= 3 THEN sensor_id\n         ELSE '-Others-'\n       END AS sensor,\n       SUM(total) AS total_readings\nFROM ranked\nGROUP BY parameter, 2\nORDER BY parameter, total_readings DESC;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-020",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what observation times on January 15, 2025 did New Delhi's PM2.5 record switch between a usable reading and a preserved quality-state row?",
+      "gold_query": "WITH states AS (\n  SELECT time AS observed_at, valid,\n         LAG(valid) OVER (ORDER BY time) AS previous_valid\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2025-01-15 00:00:00'\n    AND time < TIMESTAMP '2025-01-16 00:00:00'\n    AND location_id = '8118' AND parameter = 'pm25' AND units = 'µg/m³'\n)\nSELECT observed_at, previous_valid, valid\nFROM states\nWHERE previous_valid IS NOT NULL AND valid <> previous_valid\nORDER BY observed_at",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what times on July 28, 2026 did Beaumont's ozone concentration fall by at least 20 percent from the preceding reading?",
+      "gold_query": "WITH ordered AS (SELECT time, value, LAG(value) OVER (ORDER BY time) AS previous_value FROM air_quality WHERE time >= TIMESTAMP '2026-07-28 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id = '1500' AND parameter = 'o3' AND units = 'ppm' AND valid = true), targeted_result AS (SELECT time AS drop_time, 100.0 * (value - previous_value) / previous_value AS percent_change FROM ordered WHERE previous_value > 0 AND 100.0 * (value - previous_value) / previous_value <= -20 ORDER BY time) SELECT drop_time FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-022",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What was the average geographic shift between consecutive reports at each monitoring location?",
+      "gold_query": "WITH reports AS (\n  SELECT location_id, time, sensor_id, latitude, longitude,\n         LAG(latitude) OVER (PARTITION BY location_id ORDER BY time, sensor_id) AS previous_latitude,\n         LAG(longitude) OVER (PARTITION BY location_id ORDER BY time, sensor_id) AS previous_longitude\n  FROM air_quality\n), shifts AS (\n  SELECT location_id,\n         SQRT((latitude - previous_latitude) * (latitude - previous_latitude)\n            + (longitude - previous_longitude) * (longitude - previous_longitude)) AS shift_degrees\n  FROM reports\n)\nSELECT location_id, AVG(shift_degrees) AS average_shift_degrees\nFROM shifts\nGROUP BY location_id\nORDER BY location_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each monitoring location and concentration unit, when was the difference between the highest and lowest simultaneous sensor readings smallest, considering times with at least two reporting sensors?",
+      "gold_query": "WITH simultaneous AS (\n  SELECT location_id, units, time,\n         MIN(value) AS lowest_value, MAX(value) AS highest_value,\n         MAX(value) - MIN(value) AS spread, COUNT(DISTINCT sensor_id) AS sensor_count\n  FROM air_quality\n  WHERE valid = true AND value IS NOT NULL\n  GROUP BY location_id, units, time\n  HAVING COUNT(DISTINCT sensor_id) >= 2\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY location_id, units ORDER BY spread) AS position\n  FROM simultaneous\n)\nSELECT location_id, units, time\nFROM ranked\nWHERE position = 1\nORDER BY location_id, units",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On July 27, 2026, when did Presque Isle's PM10 concentration change by more than 20 percent from its preceding usable reading?",
+      "gold_query": "WITH readings AS (SELECT time, value, LAG(value) OVER (ORDER BY time) AS previous_value FROM air_quality WHERE time >= TIMESTAMP '2026-07-27 00:00:00' AND time < TIMESTAMP '2026-07-28 00:00:00' AND location_id = '1000' AND parameter = 'pm10' AND units = 'µg/m³' AND valid = true), targeted_result AS (SELECT time, 100.0 * (value - previous_value) / NULLIF(previous_value, 0) AS change_percent FROM readings WHERE previous_value IS NOT NULL AND ABS(100.0 * (value - previous_value) / NULLIF(previous_value, 0)) > 20) SELECT time FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At which six-hour checkpoints on July 28, 2026, was Presque Isle’s PM10 reading lower than at the preceding checkpoint?",
+      "gold_query": "WITH checkpoints AS (\n    SELECT time, value\n    FROM air_quality\n    WHERE time >= TIMESTAMP '2026-07-28T00:00:00Z'\n      AND time < TIMESTAMP '2026-07-29T00:00:00Z'\n      AND location_id = '1000'\n      AND parameter = 'pm10'\n      AND valid = true\n      AND EXTRACT(HOUR FROM time) IN (0, 6, 12, 18)\n  ), changed AS (\n    SELECT time,\n           value,\n           LAG(value) OVER (ORDER BY time) AS previous_value\n    FROM checkpoints\n  )\n  SELECT time\n  FROM changed\n  WHERE value < previous_value",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which of Del Norte’s PM10 and PM2.5 series underwent the larger single-hour concentration movement on July 1, 2025?",
+      "gold_query": "WITH c AS (\n SELECT parameter,value-LAG(value) OVER(PARTITION BY parameter ORDER BY time) movement\n FROM air_quality\n WHERE time>=TIMESTAMP '2025-07-01T00:00:00Z' AND time<TIMESTAMP '2025-07-02T00:00:00Z'\n  AND location_id='2178' AND parameter IN('pm10','pm25') AND units='µg/m³' AND valid=true\n)\nSELECT parameter,movement FROM c WHERE movement IS NOT NULL\nORDER BY ABS(movement) DESC,parameter LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-027",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each monitoring location and concentration unit, what was the average absolute day-to-day change in the spread of its sensor-series daily means?",
+      "gold_query": "WITH daily_series AS (\n  SELECT location_id, units, sensor_id,\n         DATE_BIN(INTERVAL '1 day', time, TIMESTAMP '1970-01-01T00:00:00Z') AS day_start,\n         AVG(value) AS daily_mean\n  FROM air_quality\n  GROUP BY location_id, units, sensor_id, day_start\n), daily_spreads AS (\n  SELECT location_id, units, day_start,\n         MAX(daily_mean) - MIN(daily_mean) AS series_spread\n  FROM daily_series\n  GROUP BY location_id, units, day_start\n  HAVING COUNT(*) >= 2\n), changes AS (\n  SELECT location_id, units, day_start, series_spread,\n         series_spread - LAG(series_spread) OVER (PARTITION BY location_id, units ORDER BY day_start) AS spread_change\n  FROM daily_spreads\n)\nSELECT location_id, units, AVG(ABS(spread_change)) AS average_absolute_daily_change\nFROM changes\nGROUP BY location_id, units\nORDER BY location_id, units",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-028",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each monitoring location, what percentage of month-to-month changes in its mean reporting coordinates had both mean latitude and mean longitude move in the same direction, including months when neither coordinate changed?",
+      "gold_query": "WITH monthly AS (\n  SELECT location_id, DATE_TRUNC('month', time) AS month_start,\n         CAST(SUM(CAST(CAST(latitude AS VARCHAR) AS DECIMAL(28,18))) AS DECIMAL(28,18)) AS latitude_sum,\n         CAST(COUNT(latitude) AS DECIMAL(8,0)) AS latitude_count,\n         CAST(SUM(CAST(CAST(longitude AS VARCHAR) AS DECIMAL(28,18))) AS DECIMAL(28,18)) AS longitude_sum,\n         CAST(COUNT(longitude) AS DECIMAL(8,0)) AS longitude_count\n  FROM air_quality\n  GROUP BY location_id, month_start\n), movements AS (\n  SELECT location_id, month_start,\n         LAG(month_start) OVER w AS previous_month,\n         latitude_sum * LAG(latitude_count) OVER w\n           - LAG(latitude_sum) OVER w * latitude_count AS latitude_change_numerator,\n         longitude_sum * LAG(longitude_count) OVER w\n           - LAG(longitude_sum) OVER w * longitude_count AS longitude_change_numerator,\n         latitude_count, longitude_count,\n         LAG(latitude_count) OVER w AS previous_latitude_count,\n         LAG(longitude_count) OVER w AS previous_longitude_count\n  FROM monthly\n  WINDOW w AS (PARTITION BY location_id ORDER BY month_start)\n)\nSELECT location_id,\n       100.0 * AVG(CASE WHEN (latitude_change_numerator > 0 AND longitude_change_numerator > 0)\n                              OR (latitude_change_numerator < 0 AND longitude_change_numerator < 0)\n                              OR (latitude_change_numerator = 0 AND longitude_change_numerator = 0)\n                       THEN 1.0 ELSE 0.0 END) AS same_direction_percent\nFROM movements\nWHERE previous_month = month_start - INTERVAL '1 month'\n  AND latitude_count > 0 AND longitude_count > 0\n  AND previous_latitude_count > 0 AND previous_longitude_count > 0\nGROUP BY location_id\nORDER BY location_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-029",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor series, which calendar month had its largest increase in mean concentration from the preceding reporting month?",
+      "gold_query": "WITH monthly AS (\n  SELECT sensor_id, DATE_TRUNC('month', time) AS month_start, AVG(value) AS mean_value\n  FROM air_quality\n  GROUP BY sensor_id, month_start\n), changes AS (\n  SELECT sensor_id, month_start, mean_value,\n         mean_value - LAG(mean_value) OVER (PARTITION BY sensor_id ORDER BY month_start) AS mean_change\n  FROM monthly\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY mean_change DESC, month_start) AS position\n  FROM changes\n  WHERE mean_change IS NOT NULL\n)\nSELECT sensor_id, month_start, mean_value, mean_change\nFROM ranked\nWHERE position = 1\nORDER BY sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-030",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor series, when did its weekly mean concentration first fall after rising in the preceding reporting week?",
+      "gold_query": "WITH weekly AS (\n  SELECT sensor_id, DATE_BIN(INTERVAL '7 days', time, TIMESTAMP '1970-01-05T00:00:00Z') AS week_start, AVG(value) AS mean_value\n  FROM air_quality\n  GROUP BY sensor_id, week_start\n), changes AS (\n  SELECT sensor_id, week_start, mean_value,\n         mean_value - LAG(mean_value) OVER (PARTITION BY sensor_id ORDER BY week_start) AS mean_change\n  FROM weekly\n), turns AS (\n  SELECT sensor_id, week_start, mean_value, mean_change,\n         LAG(mean_change) OVER (PARTITION BY sensor_id ORDER BY week_start) AS previous_change\n  FROM changes\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY week_start) AS position\n  FROM turns\n  WHERE mean_change < 0 AND previous_change > 0\n), targeted_result AS (SELECT sensor_id, week_start, mean_value, mean_change\nFROM ranked\nWHERE position = 1\nORDER BY sensor_id) SELECT sensor_id, week_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-031",
+      "difficulty": "medium",
+      "intents": [
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each sensor series, when did its daily closing concentration last switch from falling to rising?",
+      "gold_query": "WITH daily_ranked AS (\n  SELECT sensor_id, DATE_BIN(INTERVAL '1 day', time, TIMESTAMP '1970-01-01T00:00:00Z') AS day_start, time, value,\n         ROW_NUMBER() OVER (PARTITION BY sensor_id, DATE_BIN(INTERVAL '1 day', time, TIMESTAMP '1970-01-01T00:00:00Z') ORDER BY time DESC) AS closing_position\n  FROM air_quality\n), closes AS (\n  SELECT sensor_id, day_start, time AS closing_time, value AS closing_value\n  FROM daily_ranked\n  WHERE closing_position = 1\n), changes AS (\n  SELECT sensor_id, day_start, closing_time, closing_value,\n         closing_value - LAG(closing_value) OVER (PARTITION BY sensor_id ORDER BY day_start) AS closing_change\n  FROM closes\n), turns AS (\n  SELECT sensor_id, day_start, closing_time, closing_value, closing_change,\n         LAG(closing_change) OVER (PARTITION BY sensor_id ORDER BY day_start) AS previous_change\n  FROM changes\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY sensor_id ORDER BY day_start DESC) AS position\n  FROM turns\n  WHERE closing_change > 0 AND previous_change < 0\n), targeted_result AS (SELECT sensor_id, day_start, closing_time, closing_value\nFROM ranked\nWHERE position = 1\nORDER BY sensor_id) SELECT sensor_id, day_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each hour on January 15, 2025, by how much did Presque Isle's PM10 coefficient of variation—the sample standard deviation divided by the mean—change from the preceding hour?",
+      "gold_query": "WITH hourly AS (\n  SELECT date_bin(INTERVAL '1 hour', time, TIMESTAMP '2025-01-15 00:00:00') AS hour_start,\n         AVG(value) AS mean_pm10, STDDEV_SAMP(value) AS pm10_sd,\n         STDDEV_SAMP(value) / NULLIF(AVG(value), 0) AS coefficient_of_variation\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2025-01-14 23:00:00'\n    AND time < TIMESTAMP '2025-01-16 00:00:00'\n    AND location_id = '1000' AND parameter = 'pm10' AND units = 'µg/m³' AND valid = true\n  GROUP BY hour_start\n), changed AS (\n  SELECT *, CASE WHEN LAG(hour_start) OVER (ORDER BY hour_start) = hour_start - INTERVAL '1 hour'\n         THEN coefficient_of_variation - LAG(coefficient_of_variation) OVER (ORDER BY hour_start) END AS variability_change\n  FROM hourly\n)\nSELECT hour_start, variability_change\nFROM changed\nWHERE hour_start >= TIMESTAMP '2025-01-15 00:00:00'\nORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At which six-hour window starts on July 27 and 28, 2026 had the cumulative sum of New Delhi's PM2.5 readings reached at least 75 percent of the two-day total?",
+      "gold_query": "WITH bucketed AS (SELECT DATE_BIN(INTERVAL '6 hour', time, TIMESTAMP '2026-07-27 00:00:00') AS window_start, SUM(value) AS window_total FROM air_quality WHERE time >= TIMESTAMP '2026-07-27 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id = '8118' AND parameter = 'pm25' AND units = 'µg/m³' AND valid = true GROUP BY window_start), progress AS (SELECT window_start, 100.0 * SUM(window_total) OVER (ORDER BY window_start ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) / SUM(window_total) OVER () AS cumulative_share FROM bucketed), targeted_result AS (SELECT window_start, cumulative_share FROM progress WHERE cumulative_share >= 75 ORDER BY window_start) SELECT window_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was Del Norte’s largest hour-to-hour increase in the difference between PM10 and PM2.5 concentration on July 1, 2025?",
+      "gold_query": "WITH p AS (\n SELECT time,MAX(CASE WHEN parameter='pm10' THEN value END)-MAX(CASE WHEN parameter='pm25' THEN value END) AS size_fraction_difference\n FROM air_quality WHERE time>=TIMESTAMP '2025-07-01T00:00:00Z' AND time<TIMESTAMP '2025-07-02T00:00:00Z'\n  AND location_id='2178' AND parameter IN('pm10','pm25') AND units='µg/m³' AND valid=true\n GROUP BY time HAVING COUNT(DISTINCT parameter)=2\n), c AS (SELECT size_fraction_difference,size_fraction_difference-LAG(size_fraction_difference) OVER(ORDER BY time) movement FROM p)\nSELECT MAX(movement) AS largest_increase FROM c",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among Presque Isle, Frenchtown, and New Delhi, which station had the largest root-mean-square movement between consecutive PM2.5 readings on July 28, 2026?",
+      "gold_query": "WITH ordered AS (SELECT location, time, value - LAG(value) OVER (PARTITION BY location ORDER BY time) AS concentration_change FROM air_quality WHERE time >= TIMESTAMP '2026-07-28 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id IN ('1000', '500', '8118') AND parameter = 'pm25' AND units = 'µg/m³' AND valid = true), scores AS (SELECT location, SQRT(AVG(concentration_change * concentration_change)) AS rms_movement FROM ordered WHERE concentration_change IS NOT NULL GROUP BY location) SELECT location, rms_movement FROM scores ORDER BY rms_movement DESC, location LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between PM10 and PM2.5 at Amsterdam-Einsteinweg, which accounted for the larger share of their combined absolute end-to-start concentration change on July 28, 2026?",
+      "gold_query": "WITH ranked AS (SELECT parameter, time, value, ROW_NUMBER() OVER (PARTITION BY parameter ORDER BY time) AS first_rank, ROW_NUMBER() OVER (PARTITION BY parameter ORDER BY time DESC) AS last_rank FROM air_quality WHERE time >= TIMESTAMP '2026-07-28 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id = '102' AND parameter IN ('pm10', 'pm25') AND units = 'µg/m³' AND valid = true), changes AS (SELECT parameter, ABS(MAX(CASE WHEN last_rank = 1 THEN value END) - MAX(CASE WHEN first_rank = 1 THEN value END)) AS absolute_change FROM ranked GROUP BY parameter), shares AS (SELECT parameter, absolute_change, 100.0 * absolute_change / SUM(absolute_change) OVER () AS change_share FROM changes), targeted_result AS (SELECT parameter, change_share FROM shares ORDER BY change_share DESC, parameter LIMIT 1) SELECT parameter FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among the sensor series discoverable in the catalog, which usable mass-concentration reading on July 1, 2025 was the largest multiple of its own series’ average concentration for that day, and when was it recorded?",
+      "gold_query": "WITH catalog_check AS (\n SELECT COUNT(*) matches FROM information_schema.columns WHERE table_schema='iox' AND table_name='air_quality' AND column_name IN('sensor_id','units','value')\n), means AS (\n SELECT sensor_id,AVG(value) mean_value FROM air_quality\n WHERE time>=TIMESTAMP '2025-07-01T00:00:00Z' AND time<TIMESTAMP '2025-07-02T00:00:00Z'\n  AND units='µg/m³' AND valid=true AND (SELECT matches FROM catalog_check)=3 GROUP BY sensor_id\n), scored AS (\n SELECT a.time,a.sensor_id,a.location,a.parameter,a.value,a.value/NULLIF(m.mean_value,0) factor_above_mean\n FROM air_quality a JOIN means m ON a.sensor_id=m.sensor_id\n WHERE a.time>=TIMESTAMP '2025-07-01T00:00:00Z' AND a.time<TIMESTAMP '2025-07-02T00:00:00Z'\n  AND a.units='µg/m³' AND a.valid=true\n)\n, ranked AS (\n SELECT *, DENSE_RANK() OVER (ORDER BY factor_above_mean DESC) AS factor_rank\n FROM scored WHERE factor_above_mean IS NOT NULL\n)\nSELECT time, sensor_id, value FROM ranked WHERE factor_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During January 15, 2024, what was the third three-hour period in which ozone had the highest mean concentration among Del Norte's ozone, nitrogen dioxide, and nitrogen oxides readings?",
+      "gold_query": "WITH three_hour_means AS (\n  SELECT DATE_BIN(INTERVAL '3 hours', time, TIMESTAMP '1970-01-01T00:00:00Z') AS period_start,\n         AVG(CASE WHEN parameter = 'o3' THEN value END) AS ozone_mean,\n         AVG(CASE WHEN parameter = 'no2' THEN value END) AS nitrogen_dioxide_mean,\n         AVG(CASE WHEN parameter = 'nox' THEN value END) AS nitrogen_oxides_mean\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-15T00:00:00Z'\n    AND time < TIMESTAMP '2024-01-16T00:00:00Z'\n    AND location_id = '2178'\n    AND sensor_id IN ('3917', '3916', '4272103')\n    AND parameter IN ('o3', 'no2', 'nox')\n    AND units = 'ppm'\n    AND valid = true\n  GROUP BY DATE_BIN(INTERVAL '3 hours', time, TIMESTAMP '1970-01-01T00:00:00Z')\n), targeted_result AS (SELECT period_start, ozone_mean, nitrogen_dioxide_mean, nitrogen_oxides_mean\nFROM three_hour_means\nWHERE ozone_mean > nitrogen_dioxide_mean\n  AND ozone_mean > nitrogen_oxides_mean\nORDER BY period_start\nLIMIT 1 OFFSET 2) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the last two-hour period on June 1, 2024 when both Presque Isle's PM10 and PM2.5 averages were higher than Amsterdam-Einsteinweg's?",
+      "gold_query": "WITH bucketed AS (\n  SELECT date_bin(INTERVAL '2 hours', time, TIMESTAMP '1970-01-01T00:00:00Z') AS period_start,\n         parameter,\n         AVG(CASE WHEN location_id = '1000' THEN value END) AS presque_isle,\n         AVG(CASE WHEN location_id = '102' THEN value END) AS amsterdam\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-06-01T00:00:00Z'\n    AND time < TIMESTAMP '2024-06-02T00:00:00Z'\n    AND location_id IN ('1000', '102') AND parameter IN ('pm10', 'pm25')\n    AND units = 'µg/m³' AND valid = TRUE\n  GROUP BY period_start, parameter\n), qualified AS (\n  SELECT period_start\n  FROM bucketed\n  GROUP BY period_start\n  HAVING COUNT(*) = 2 AND MIN(CASE WHEN presque_isle > amsterdam THEN 1 ELSE 0 END) = 1\n), ranked AS (\n  SELECT period_start, ROW_NUMBER() OVER (ORDER BY period_start DESC) AS recency\n  FROM qualified\n)\nSELECT period_start FROM ranked WHERE recency = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which pollutant sensor series had the largest average month-to-month swing in its share of the combined same-pollutant concentration reported across locations?",
+      "gold_query": "WITH monthly AS (\n  SELECT sensor_id, parameter, units, DATE_TRUNC('month', time) AS month_start, AVG(value) AS mean_value\n  FROM air_quality\n  GROUP BY sensor_id, parameter, units, month_start\n), shares AS (\n  SELECT sensor_id, parameter, units, month_start, mean_value,\n         mean_value / NULLIF(SUM(mean_value) OVER (PARTITION BY parameter, units, month_start), 0) AS concentration_share\n  FROM monthly\n), changes AS (\n  SELECT sensor_id, parameter, units, month_start, concentration_share,\n         concentration_share - LAG(concentration_share) OVER (PARTITION BY sensor_id ORDER BY month_start) AS share_change\n  FROM shares\n), scores AS (\n  SELECT sensor_id, parameter, units, AVG(ABS(share_change)) AS average_absolute_share_change\n  FROM changes\n  GROUP BY sensor_id, parameter, units\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY average_absolute_share_change DESC, sensor_id) AS position\n  FROM scores\n), targeted_result AS (SELECT sensor_id, parameter, units, average_absolute_share_change\nFROM ranked\nWHERE position = 1) SELECT sensor_id FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the difference between Beaumont's and Sandcut's mean ozone concentrations change across each four-hour period on January 15, 2024, including the signed difference and its change from the preceding period?",
+      "gold_query": "WITH blocks AS (\n  SELECT date_bin(INTERVAL '4 hours', time, TIMESTAMP '2024-01-15 00:00:00') AS block_start,\n         location_id, AVG(value) AS mean_ozone_ppm\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-14 20:00:00'\n    AND time < TIMESTAMP '2024-01-16 00:00:00'\n    AND location_id IN ('1500', '2000')\n    AND parameter = 'o3' AND units = 'ppm' AND valid = true\n  GROUP BY block_start, location_id\n), gaps AS (\n  SELECT block_start,\n         MAX(CASE WHEN location_id = '1500' THEN mean_ozone_ppm END)\n           - MAX(CASE WHEN location_id = '2000' THEN mean_ozone_ppm END) AS station_gap_ppm\n  FROM blocks\n  GROUP BY block_start\n), changed AS (\n  SELECT *, CASE WHEN LAG(block_start) OVER (ORDER BY block_start) = block_start - INTERVAL '4 hours'\n              THEN station_gap_ppm - LAG(station_gap_ppm) OVER (ORDER BY block_start) END AS gap_change_ppm\n  FROM gaps\n)\nSELECT block_start, station_gap_ppm, gap_change_ppm\nFROM changed\nWHERE block_start >= TIMESTAMP '2024-01-15 00:00:00'\nORDER BY block_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "station_gap_ppm": "station_gap_ppm",
+              "gap_change_ppm": "gap_change_ppm"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For the available PM2.5 quality categories, which three-hour periods in New Delhi between May 27 and May 31, 2024 contained both usable and unusable readings, and what share was unusable?",
+      "gold_query": "WITH quality_metadata AS (\n  SELECT column_name, data_type\n  FROM information_schema.columns\n  WHERE table_name = 'air_quality' AND column_name = 'quality_code'\n), bucketed AS (\n  SELECT date_bin(INTERVAL '3 hours', time, TIMESTAMP '1970-01-01T00:00:00Z') AS period_start,\n         SUM(CASE WHEN quality_code = 'valid' THEN 1 ELSE 0 END) AS usable_count,\n         SUM(CASE WHEN quality_code <> 'valid' THEN 1 ELSE 0 END) AS unusable_count,\n         COUNT(*) AS total_count\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-05-27T00:00:00Z'\n    AND time < TIMESTAMP '2024-06-01T00:00:00Z'\n    AND location_id = '8118' AND parameter = 'pm25'\n  GROUP BY period_start\n), targeted_result AS (SELECT m.column_name, m.data_type, b.period_start, b.usable_count, b.unusable_count,\n       b.unusable_count * 1.0 / b.total_count AS unusable_share\nFROM bucketed b CROSS JOIN quality_metadata m\nWHERE b.usable_count > 0 AND b.unusable_count > 0\nORDER BY b.period_start) SELECT period_start, unusable_share FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After converting location 3000's ozone readings from micrograms per cubic meter to ppm at 25 °C, how did its six-hour mean concentrations compare with Sandcut's on January 15, 2024?",
+      "gold_query": "WITH blocks AS (\n  SELECT date_bin(INTERVAL '6 hours', time, TIMESTAMP '2024-01-15 00:00:00') AS block_start,\n         location_id,\n         AVG(CASE WHEN units = 'µg/m³'\n                  THEN value * 24.45 / (48.0 * 1000.0)\n                  ELSE value END) AS mean_ozone_ppm\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-15 00:00:00'\n    AND time < TIMESTAMP '2024-01-16 00:00:00'\n    AND location_id IN ('3000', '2000')\n    AND parameter = 'o3' AND valid = true\n  GROUP BY block_start, location_id\n)\nSELECT block_start,\n       MAX(CASE WHEN location_id = '3000' THEN mean_ozone_ppm END) AS location_3000_ozone_ppm,\n       MAX(CASE WHEN location_id = '2000' THEN mean_ozone_ppm END) AS sandcut_ozone_ppm\nFROM blocks\nGROUP BY block_start\nORDER BY block_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_start"
+            ],
+            "field_column": "location_id",
+            "value_column": "mean_ozone_ppm",
+            "fields": {
+              "3000": "location_3000_ozone_ppm",
+              "2000": "sandcut_ozone_ppm"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using the WHO 2021 24-hour PM2.5 guideline of 15 µg/m³, on which days from May 27 through June 2, 2024 did New Delhi exceed the guideline while Amsterdam-Einsteinweg stayed within it, and by how much did their daily means differ?",
+      "gold_query": "WITH daily AS (\n  SELECT date_bin(INTERVAL '1 day', time, TIMESTAMP '1970-01-01T00:00:00Z') AS day,\n         AVG(CASE WHEN location_id = '8118' THEN value END) AS new_delhi_mean,\n         AVG(CASE WHEN location_id = '102' THEN value END) AS amsterdam_mean\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-05-27T00:00:00Z'\n    AND time < TIMESTAMP '2024-06-03T00:00:00Z'\n    AND location_id IN ('8118', '102') AND parameter = 'pm25'\n    AND units = 'µg/m³' AND valid = TRUE\n  GROUP BY day\n), targeted_result AS (SELECT day, new_delhi_mean, amsterdam_mean,\n       new_delhi_mean - amsterdam_mean AS difference,\n       new_delhi_mean - 15 AS new_delhi_margin,\n       15 - amsterdam_mean AS amsterdam_margin\nFROM daily\nWHERE new_delhi_mean > 15 AND amsterdam_mean <= 15\nORDER BY day) SELECT day, difference FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the PM2.5 concentration lead first switch between Presque Isle and Del Norte on January 15, 2024?",
+      "gold_query": "WITH paired AS (\n  SELECT time AS observed_at,\n         MAX(CASE WHEN location_id = '1000' THEN value END) AS presque_isle_pm25,\n         MAX(CASE WHEN location_id = '2178' THEN value END) AS del_norte_pm25\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-15 00:00:00'\n    AND time < TIMESTAMP '2024-01-16 00:00:00'\n    AND location_id IN ('1000', '2178')\n    AND parameter = 'pm25' AND units = 'µg/m³' AND valid = true\n  GROUP BY observed_at\n), leaders AS (\n  SELECT *,\n         presque_isle_pm25 - del_norte_pm25 AS concentration_gap,\n         CASE WHEN presque_isle_pm25 > del_norte_pm25 THEN 'Presque Isle'\n              WHEN presque_isle_pm25 < del_norte_pm25 THEN 'Del Norte'\n              ELSE 'tie' END AS leading_location\n  FROM paired\n  WHERE presque_isle_pm25 IS NOT NULL AND del_norte_pm25 IS NOT NULL\n), changed AS (\n  SELECT *, LAG(leading_location) OVER (ORDER BY observed_at) AS previous_leader\n  FROM leaders\n), switches AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY observed_at) AS switch_order\n  FROM changed\n  WHERE previous_leader IS NOT NULL AND leading_location <> previous_leader\n    AND leading_location <> 'tie' AND previous_leader <> 'tie'\n), targeted_result AS (SELECT observed_at, presque_isle_pm25, del_norte_pm25,\n       concentration_gap, previous_leader, leading_location\nFROM switches\nWHERE switch_order = 1) SELECT observed_at FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among Presque Isle's PM10 and PM2.5 readings on June 1, 2024, which pollutant reached its lowest later reading sooner after its daily maximum, and when did that lowest reading occur?",
+      "gold_query": "WITH readings AS (\n  SELECT time, parameter, value\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-06-01T00:00:00Z'\n    AND time < TIMESTAMP '2024-06-02T00:00:00Z'\n    AND location_id = '1000' AND parameter IN ('pm10', 'pm25')\n    AND units = 'µg/m³' AND valid = TRUE\n), peak_candidates AS (\n  SELECT *, ROW_NUMBER() OVER (PARTITION BY parameter ORDER BY value DESC, time) AS peak_rank\n  FROM readings\n), peaks AS (\n  SELECT parameter, time AS peak_time, value AS peak_value\n  FROM peak_candidates WHERE peak_rank = 1\n), post_peak_candidates AS (\n  SELECT r.parameter, p.peak_time, p.peak_value,\n         r.time AS low_time, r.value AS low_value,\n         ROW_NUMBER() OVER (PARTITION BY r.parameter ORDER BY r.value, r.time) AS low_rank\n  FROM readings r JOIN peaks p\n    ON r.parameter = p.parameter AND r.time > p.peak_time\n), recoveries AS (\n  SELECT parameter, peak_time, peak_value, low_time, low_value,\n         EXTRACT(EPOCH FROM low_time - peak_time) AS elapsed_seconds,\n         peak_value - low_value AS decline\n  FROM post_peak_candidates WHERE low_rank = 1\n), ranked AS (\n  SELECT *, RANK() OVER (ORDER BY elapsed_seconds) AS recovery_rank\n  FROM recoveries\n)\nSELECT parameter, low_time\nFROM ranked WHERE recovery_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On July 28, 2026, when did Presque Isle's PM10-to-PM2.5 ratio have its largest absolute change from the preceding time when both pollutants were reported?",
+      "gold_query": "WITH paired AS (SELECT time, MAX(CASE WHEN parameter = 'pm10' THEN value END) AS pm10_value, MAX(CASE WHEN parameter = 'pm25' THEN value END) AS pm25_value FROM air_quality WHERE time >= TIMESTAMP '2026-07-28 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id = '1000' AND parameter IN ('pm10', 'pm25') AND units = 'µg/m³' AND valid = true GROUP BY time), ratios AS (SELECT time, pm10_value / NULLIF(pm25_value, 0) AS size_fraction_ratio FROM paired WHERE pm10_value IS NOT NULL AND pm25_value IS NOT NULL), changes AS (SELECT time, size_fraction_ratio - LAG(size_fraction_ratio) OVER (ORDER BY time) AS ratio_change FROM ratios) , ranked AS (SELECT time, DENSE_RANK() OVER (ORDER BY ABS(ratio_change) DESC) AS change_rank FROM changes WHERE ratio_change IS NOT NULL) SELECT time FROM ranked WHERE change_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For location IDs reported under different station names on January 15, 2019 and January 15, 2026, how many more or fewer usable observations did each have in 2026 than in 2019, and how did they rank by the absolute size of that change?",
+      "gold_query": "WITH tag_catalog AS (\n  SELECT COUNT(*) AS available_attributes\n  FROM information_schema.columns\n  WHERE table_name = 'air_quality' AND column_name IN ('location_id', 'location', 'valid')\n), snapshots AS (\n  SELECT location_id, location, '2019' AS snapshot,\n         SUM(CASE WHEN valid THEN 1 ELSE 0 END) AS usable_rows\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2019-01-15 00:00:00' AND time < TIMESTAMP '2019-01-16 00:00:00'\n  GROUP BY location_id, location\n  UNION ALL\n  SELECT location_id, location, '2026' AS snapshot,\n         SUM(CASE WHEN valid THEN 1 ELSE 0 END) AS usable_rows\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2026-01-15 00:00:00' AND time < TIMESTAMP '2026-01-16 00:00:00'\n  GROUP BY location_id, location\n), renamed AS (\n  SELECT location_id, COUNT(DISTINCT location) AS archived_names,\n         MAX(CASE WHEN snapshot = '2019' THEN usable_rows END) AS usable_rows_2019,\n         MAX(CASE WHEN snapshot = '2026' THEN usable_rows END) AS usable_rows_2026\n  FROM snapshots\n  GROUP BY location_id\n  HAVING COUNT(DISTINCT location) > 1\n), scored AS (\n  SELECT *, usable_rows_2026 - usable_rows_2019 AS coverage_change\n  FROM renamed\n  WHERE usable_rows_2019 IS NOT NULL AND usable_rows_2026 IS NOT NULL\n), ranked AS (\n  SELECT *, RANK() OVER (ORDER BY ABS(coverage_change) DESC) AS coverage_change_rank\n  FROM scored\n)\nSELECT r.location_id, r.coverage_change, r.coverage_change_rank\nFROM ranked r CROSS JOIN tag_catalog t\nWHERE t.available_attributes = 3\nORDER BY r.coverage_change_rank, r.location_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "coverage_change_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which same-pollutant pair of monitoring locations and calendar day had the largest widening in their daily mean concentration gap from the preceding shared reporting day?",
+      "gold_query": "WITH daily AS (\n  SELECT location_id, parameter, units, DATE_BIN(INTERVAL '1 day', time, TIMESTAMP '1970-01-01T00:00:00Z') AS day_start, AVG(value) AS daily_mean\n  FROM air_quality\n  GROUP BY location_id, parameter, units, day_start\n), pairs AS (\n  SELECT a.parameter, a.units, a.day_start, a.location_id AS first_location, b.location_id AS second_location,\n         ABS(a.daily_mean - b.daily_mean) AS mean_gap\n  FROM daily a\n  JOIN daily b ON a.parameter = b.parameter AND a.units = b.units AND a.day_start = b.day_start AND a.location_id < b.location_id\n), changes AS (\n  SELECT *, mean_gap - LAG(mean_gap) OVER (PARTITION BY parameter, units, first_location, second_location ORDER BY day_start) AS gap_change\n  FROM pairs\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY gap_change DESC, day_start, first_location, second_location) AS position\n  FROM changes\n  WHERE gap_change IS NOT NULL\n)\nSELECT parameter, units, first_location, second_location, day_start, mean_gap, gap_change\nFROM ranked\nWHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-050",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which pair of pollutant series reported in the same unit at one location had the largest decrease, from one shared reporting week to the next, in the absolute gap between their weekly mean concentrations, and in which week did it occur?",
+      "gold_query": "WITH weekly AS (\n  SELECT location_id, parameter, units, DATE_BIN(INTERVAL '7 days', time, TIMESTAMP '1970-01-05T00:00:00Z') AS week_start, AVG(value) AS weekly_mean\n  FROM air_quality\n  GROUP BY location_id, parameter, units, week_start\n), pairs AS (\n  SELECT a.location_id, a.units, a.week_start, a.parameter AS first_parameter, b.parameter AS second_parameter,\n         ABS(a.weekly_mean - b.weekly_mean) AS mean_gap\n  FROM weekly a\n  JOIN weekly b ON a.location_id = b.location_id AND a.units = b.units AND a.week_start = b.week_start AND a.parameter < b.parameter\n), changes AS (\n  SELECT *, mean_gap - LAG(mean_gap) OVER (PARTITION BY location_id, units, first_parameter, second_parameter ORDER BY week_start) AS gap_change\n  FROM pairs\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (ORDER BY gap_change) AS position\n  FROM changes\n  WHERE gap_change < 0\n)\nSELECT location_id, units, first_parameter, second_parameter, week_start\nFROM ranked\nWHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-051",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which sensor series and calendar quarter had the largest increase in its share of the network's reporting volume from the preceding quarter?",
+      "gold_query": "WITH quarterly_counts AS (\n  SELECT sensor_id, DATE_TRUNC('quarter', time) AS quarter_start, COUNT(*) AS report_count\n  FROM air_quality GROUP BY sensor_id, quarter_start\n), quarters AS (\n  SELECT quarter_start, SUM(report_count) AS network_count\n  FROM quarterly_counts GROUP BY quarter_start\n), sensors AS (\n  SELECT DISTINCT sensor_id FROM quarterly_counts\n), shares AS (\n  SELECT s.sensor_id, q.quarter_start,\n         100.0 * COALESCE(c.report_count, 0) / q.network_count AS report_share\n  FROM quarters q CROSS JOIN sensors s\n  LEFT JOIN quarterly_counts c ON c.sensor_id=s.sensor_id AND c.quarter_start=q.quarter_start\n), changes AS (\n  SELECT sensor_id, quarter_start,\n         CASE WHEN LAG(quarter_start) OVER w = quarter_start - INTERVAL '3 months'\n              THEN report_share - LAG(report_share) OVER w END AS share_change\n  FROM shares\n  WINDOW w AS (PARTITION BY sensor_id ORDER BY quarter_start)\n), ranked AS (\n  SELECT sensor_id, quarter_start, DENSE_RANK() OVER (ORDER BY share_change DESC) AS position\n  FROM changes WHERE share_change > 0\n)\nSELECT sensor_id, quarter_start FROM ranked WHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor series, which calendar month had the largest absolute change from the preceding reporting month in its coefficient of variation, defined as the population standard deviation divided by the absolute mean concentration?",
+      "gold_query": "WITH monthly AS (\n  SELECT sensor_id, DATE_TRUNC('month', time) AS month_start,\n         STDDEV_POP(value) / NULLIF(ABS(AVG(value)), 0) AS relative_variability\n  FROM air_quality\n  GROUP BY sensor_id, month_start\n), changes AS (\n  SELECT sensor_id, month_start, relative_variability,\n         relative_variability - LAG(relative_variability) OVER (PARTITION BY sensor_id ORDER BY month_start) AS variability_change\n  FROM monthly\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY sensor_id ORDER BY ABS(variability_change) DESC) AS position\n  FROM changes\n  WHERE variability_change IS NOT NULL\n)\nSELECT sensor_id, month_start\nFROM ranked\nWHERE position = 1\nORDER BY sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-053",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor series, which calendar month had the largest absolute percentage-point change from the preceding reporting month in the share of reports containing a usable concentration?",
+      "gold_query": "WITH monthly AS (\n  SELECT sensor_id, DATE_TRUNC('month', time) AS month_start,\n         100.0 * COUNT(value) / COUNT(*) AS usable_percent\n  FROM air_quality\n  GROUP BY sensor_id, month_start\n), changes AS (\n  SELECT sensor_id, month_start, usable_percent,\n         usable_percent - LAG(usable_percent) OVER (PARTITION BY sensor_id ORDER BY month_start) AS percentage_point_change\n  FROM monthly\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY sensor_id ORDER BY ABS(percentage_point_change) DESC) AS position\n  FROM changes\n  WHERE percentage_point_change IS NOT NULL\n)\nSELECT sensor_id, month_start\nFROM ranked\nWHERE position = 1\nORDER BY sensor_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-054",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Treating every preserved OpenAQ source state, including valid readings, as a quality category, which category had the largest average absolute month-to-month change in its share of all reports?",
+      "gold_query": "WITH monthly_states AS (\n  SELECT quality_code, DATE_TRUNC('month', time) AS month_start, COUNT(*) AS state_count\n  FROM air_quality\n  GROUP BY quality_code, month_start\n), months AS (\n  SELECT month_start, SUM(state_count) AS total_count\n  FROM monthly_states GROUP BY month_start\n), categories AS (\n  SELECT DISTINCT quality_code FROM monthly_states\n), shares AS (\n  SELECT c.quality_code, m.month_start,\n         100.0 * COALESCE(s.state_count, 0) / m.total_count AS report_share\n  FROM months m CROSS JOIN categories c\n  LEFT JOIN monthly_states s ON s.month_start = m.month_start AND s.quality_code = c.quality_code\n), changes AS (\n  SELECT quality_code, month_start,\n         CASE WHEN LAG(month_start) OVER (PARTITION BY quality_code ORDER BY month_start)\n                        = month_start - INTERVAL '1 month'\n              THEN report_share - LAG(report_share) OVER (PARTITION BY quality_code ORDER BY month_start)\n         END AS share_change\n  FROM shares\n), scores AS (\n  SELECT quality_code, AVG(ABS(share_change)) AS average_absolute_share_change\n  FROM changes GROUP BY quality_code\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (ORDER BY average_absolute_share_change DESC) AS position\n  FROM scores WHERE average_absolute_share_change IS NOT NULL\n)\nSELECT quality_code FROM ranked WHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-055",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using great-circle distance, which monitoring location had the largest average month-to-month shift in the geographic centroid of its reports?",
+      "gold_query": "WITH monthly AS (\n  SELECT location_id, DATE_TRUNC('month', time) AS month_start,\n         AVG(latitude) AS mean_latitude, AVG(longitude) AS mean_longitude\n  FROM air_quality\n  GROUP BY location_id, month_start\n), previous AS (\n  SELECT location_id, month_start, mean_latitude, mean_longitude,\n         LAG(mean_latitude) OVER (PARTITION BY location_id ORDER BY month_start) AS previous_latitude,\n         LAG(mean_longitude) OVER (PARTITION BY location_id ORDER BY month_start) AS previous_longitude\n  FROM monthly\n), distances AS (\n  SELECT location_id, month_start,\n         2.0 * 6371.0088 * ASIN(SQRT(\n           SIN(RADIANS((mean_latitude - previous_latitude) / 2.0))\n             * SIN(RADIANS((mean_latitude - previous_latitude) / 2.0))\n           + COS(RADIANS(previous_latitude)) * COS(RADIANS(mean_latitude))\n             * SIN(RADIANS((mean_longitude - previous_longitude) / 2.0))\n             * SIN(RADIANS((mean_longitude - previous_longitude) / 2.0))\n         )) AS shift_kilometers\n  FROM previous\n), scores AS (\n  SELECT location_id, AVG(shift_kilometers) AS average_monthly_shift_kilometers\n  FROM distances\n  GROUP BY location_id\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY average_monthly_shift_kilometers DESC, location_id) AS position\n  FROM scores\n)\nSELECT location_id, average_monthly_shift_kilometers\nFROM ranked\nWHERE position = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On January 15, 2024, what was Del Norte's second-longest consecutive run of two-hour periods in which its mean PM10 and PM2.5 both rose or both fell relative to the preceding period, placing earlier runs first when their lengths tie?",
+      "gold_query": "WITH blocks AS (\n  SELECT date_bin(INTERVAL '2 hours', time, TIMESTAMP '2024-01-15 00:00:00') AS block_start,\n         AVG(CASE WHEN parameter = 'pm10' THEN value END) AS mean_pm10,\n         AVG(CASE WHEN parameter = 'pm25' THEN value END) AS mean_pm25\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-15 00:00:00'\n    AND time < TIMESTAMP '2024-01-16 00:00:00'\n    AND location_id = '2178'\n    AND parameter IN ('pm10', 'pm25') AND units = 'µg/m³' AND valid = true\n  GROUP BY block_start\n), changed AS (\n  SELECT *,\n         mean_pm10 - LAG(mean_pm10) OVER (ORDER BY block_start) AS pm10_change,\n         mean_pm25 - LAG(mean_pm25) OVER (ORDER BY block_start) AS pm25_change\n  FROM blocks\n), grouped AS (\n  SELECT *,\n         SUM(CASE WHEN pm10_change * pm25_change > 0 THEN 0 ELSE 1 END) OVER (ORDER BY block_start) AS run_group\n  FROM changed\n), runs AS (\n  SELECT run_group, MIN(block_start) AS run_start,\n         MAX(block_start) + INTERVAL '2 hours' AS run_end,\n         COUNT(*) AS aligned_blocks,\n         AVG(ABS(pm10_change) + ABS(pm25_change)) AS mean_combined_change\n  FROM grouped\n  WHERE pm10_change * pm25_change > 0\n  GROUP BY run_group\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (ORDER BY aligned_blocks DESC, run_start) AS duration_rank\n  FROM runs\n)\nSELECT run_start, run_end\nFROM ranked\nWHERE duration_rank = 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On Del Norte's latest complete day, what was the last hour when its ozone-to-nitrogen-dioxide ratio increased from the preceding hour?",
+      "gold_query": "WITH hourly AS (SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '2026-07-28 00:00:00') AS hour_start, AVG(CASE WHEN parameter = 'o3' THEN value END) AS ozone_mean, AVG(CASE WHEN parameter = 'no2' THEN value END) AS no2_mean FROM air_quality WHERE time >= TIMESTAMP '2026-07-28 00:00:00' AND time < TIMESTAMP '2026-07-29 00:00:00' AND location_id = '2178' AND parameter IN ('o3', 'no2') AND units = 'ppm' AND valid = true GROUP BY hour_start), ratios AS (SELECT hour_start, ozone_mean / no2_mean AS concentration_ratio FROM hourly WHERE no2_mean > 0 AND ozone_mean IS NOT NULL), changes AS (SELECT hour_start, concentration_ratio - LAG(concentration_ratio) OVER (ORDER BY hour_start) AS ratio_change FROM ratios), targeted_result AS (SELECT hour_start, ratio_change FROM changes WHERE ratio_change > 0 ORDER BY hour_start DESC LIMIT 1) SELECT hour_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among PM2.5 sensors with at least 12 valid readings on January 15, 2025, which sensor and four-hour period had the largest change in relative within-period variability, measured as the absolute change from the preceding period in its coefficient of variation (sample standard deviation divided by the mean)?",
+      "gold_query": "WITH schema_check AS (\n  SELECT COUNT(*) AS required_attributes\n  FROM information_schema.columns\n  WHERE table_name = 'air_quality'\n    AND column_name IN ('sensor_id', 'parameter', 'units', 'value', 'valid')\n), active_sensors AS (\n  SELECT sensor_id, location_id\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2025-01-15 00:00:00'\n    AND time < TIMESTAMP '2025-01-16 00:00:00'\n    AND parameter = 'pm25' AND units = 'µg/m³' AND valid = true\n  GROUP BY sensor_id, location_id\n  HAVING COUNT(*) >= 12\n), blocks AS (\n  SELECT date_bin(INTERVAL '4 hours', a.time, TIMESTAMP '2025-01-15 00:00:00') AS block_start,\n         a.sensor_id, a.location_id,\n         STDDEV_SAMP(a.value) / NULLIF(AVG(a.value), 0) AS coefficient_of_variation\n  FROM air_quality a JOIN active_sensors s ON s.sensor_id = a.sensor_id\n  WHERE a.time >= TIMESTAMP '2025-01-14 20:00:00'\n    AND a.time < TIMESTAMP '2025-01-16 00:00:00'\n    AND a.parameter = 'pm25' AND a.units = 'µg/m³' AND a.valid = true\n  GROUP BY block_start, a.sensor_id, a.location_id\n), changed AS (\n  SELECT *, CASE WHEN LAG(block_start) OVER (PARTITION BY sensor_id ORDER BY block_start) = block_start - INTERVAL '4 hours'\n              THEN coefficient_of_variation\n         - LAG(coefficient_of_variation) OVER (PARTITION BY sensor_id ORDER BY block_start) END AS variability_change\n  FROM blocks\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (ORDER BY ABS(variability_change) DESC) AS change_rank\n  FROM changed\n  WHERE variability_change IS NOT NULL\n    AND block_start >= TIMESTAMP '2025-01-15 00:00:00'\n)\nSELECT sensor_id, block_start\nFROM ranked CROSS JOIN schema_check s\nWHERE s.required_attributes = 5 AND change_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-openaq-059",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "After converting location 3000's ozone readings to ppm at 25 °C, which four-hour period on January 15, 2024 had the largest absolute change from the preceding period in location 3000's mean concentration minus Sandcut's?",
+      "gold_query": "WITH catalog_check AS (\n  SELECT COUNT(*) AS required_attributes\n  FROM information_schema.columns\n  WHERE table_name = 'air_quality'\n    AND column_name IN ('location_id', 'parameter', 'units', 'value', 'valid')\n), ozone_series AS (\n  SELECT DISTINCT location_id, units\n  FROM air_quality\n  WHERE time >= TIMESTAMP '2024-01-15 00:00:00'\n    AND time < TIMESTAMP '2024-01-16 00:00:00'\n    AND location_id IN ('3000', '2000') AND parameter = 'o3' AND valid = true\n), blocks AS (\n  SELECT date_bin(INTERVAL '4 hours', a.time, TIMESTAMP '2024-01-15 00:00:00') AS block_start,\n         a.location_id,\n         AVG(CASE WHEN a.units = 'µg/m³'\n                  THEN a.value * 24.45 / (48.0 * 1000.0)\n                  ELSE a.value END) AS mean_ozone_ppm\n  FROM air_quality a\n  JOIN ozone_series s ON s.location_id = a.location_id AND s.units = a.units\n  WHERE a.time >= TIMESTAMP '2024-01-14 20:00:00'\n    AND a.time < TIMESTAMP '2024-01-16 00:00:00'\n    AND a.parameter = 'o3' AND a.valid = true\n  GROUP BY block_start, a.location_id\n), gaps AS (\n  SELECT block_start,\n         MAX(CASE WHEN location_id = '3000' THEN mean_ozone_ppm END)\n           - MAX(CASE WHEN location_id = '2000' THEN mean_ozone_ppm END) AS converted_gap_ppm\n  FROM blocks\n  GROUP BY block_start\n), changed AS (\n  SELECT *, CASE WHEN LAG(block_start) OVER (ORDER BY block_start) = block_start - INTERVAL '4 hours'\n              THEN converted_gap_ppm - LAG(converted_gap_ppm) OVER (ORDER BY block_start) END AS gap_change_ppm\n  FROM gaps\n), ranked AS (\n  SELECT *, DENSE_RANK() OVER (ORDER BY ABS(gap_change_ppm) DESC) AS change_rank\n  FROM changed\n  WHERE gap_change_ppm IS NOT NULL\n    AND block_start >= TIMESTAMP '2024-01-15 00:00:00'\n)\nSELECT block_start\nFROM ranked CROSS JOIN catalog_check c\nWHERE c.required_attributes = 5 AND change_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

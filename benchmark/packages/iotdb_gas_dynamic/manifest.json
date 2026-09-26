@@ -1,0 +1,273 @@
+{
+  "package": {
+    "id": "iotdb_gas_dynamic",
+    "domain": "Science",
+    "schema_model": "device_tree",
+    "query_language": "IoTDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Apache IoTDB dynamic gas-mixture sensor array",
+      "description": "Two approximately 12-hour laboratory experiments in which a 16-channel Figaro chemical-sensor array was exposed to dynamically varying ethylene/carbon-monoxide and ethylene/methane mixtures in air.",
+      "engine": {
+        "name": "apache_iotdb",
+        "version": "1.3.3"
+      },
+      "query_language": "IoTDB SQL: Apache IoTDB 1.3 tree-model SQL. Use fully qualified paths below `root.iotdb_gas_dynamic`; a single-level `*` wildcard in the FROM path selects both experiment devices, and default time alignment returns one aggregate result column per matching time series. Use only a WHERE time filter for one aggregate over an entire requested window; add time-bucket GROUP BY only when buckets are requested, and write its duration with a unit such as `10000ms` or `10s`. Use ALIGN BY DEVICE only when one result row per device is explicitly required. Version 1.3 does not support SQL set operators such as UNION or UNION ALL.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "root_path": {
+        "name": "root.iotdb_gas_dynamic",
+        "description": "IoTDB tree-model database containing the two gas-mixture experiment devices `root.iotdb_gas_dynamic.experiment.ethylene_co` and `root.iotdb_gas_dynamic.experiment.ethylene_methane`."
+      },
+      "device_templates": [
+        {
+          "name": "iotdb_gas_dynamic_device",
+          "description": "Aligned IoTDB device containing one complete 100 Hz sensor-array experiment; the final path segment identifies which binary gas mixture was injected into the measurement chamber.",
+          "path_pattern": "root.iotdb_gas_dynamic.experiment.<gas_mixture>",
+          "path_parameters": [
+            {
+              "name": "gas_mixture",
+              "type": "STRING",
+              "role": "path_parameter",
+              "description": "Physical device-path segment identifying the gas pair used in the experiment.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "ethylene_co",
+                    "description": "Approximately 12 hours of the sensor array exposed to dynamically varying ethylene and carbon monoxide concentrations in air."
+                  },
+                  {
+                    "value": "ethylene_methane",
+                    "description": "Approximately 12 hours of the sensor array exposed to dynamically varying ethylene and methane concentrations in air."
+                  }
+                ]
+              }
+            }
+          ],
+          "time": {
+            "name": "Time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "IoTDB point timestamp in relative milliseconds from the beginning of each experiment, derived by rounding the source elapsed-seconds column and shifting colliding millisecond timestamps forward just enough to preserve every sample.",
+            "nullable": false,
+            "unit": "ms",
+            "value_semantics": "This is a relative experimental timeline, not a wall-clock date. Use `source_time_ms` for the unshifted rounded source time."
+          },
+          "measurements": [
+            {
+              "name": "source_time_ms",
+              "type": "INT64",
+              "role": "measurement",
+              "description": "Elapsed time from the beginning of the experiment, obtained by rounding the source time in seconds to milliseconds before IoTDB duplicate-time handling.",
+              "nullable": false,
+              "unit": "ms",
+              "value_semantics": "Unlike `Time`, this value is not shifted when multiple source samples round to the same millisecond, so it may repeat within a device."
+            },
+            {
+              "name": "sample_ordinal",
+              "type": "INT32",
+              "role": "measurement",
+              "description": "Deterministic non-negative millisecond offset added to `source_time_ms` when necessary to obtain the unique IoTDB `Time` for this sample.",
+              "nullable": false,
+              "unit": "ms",
+              "value_semantics": "For every row, `sample_ordinal` equals `Time - source_time_ms`; zero means that no tie-breaking shift was needed."
+            },
+            {
+              "name": "co_concentration_ppm",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Set-point concentration of the non-ethylene gas in the binary mixture. Despite the physical field name, it stores carbon-monoxide concentration on device `ethylene_co` and methane concentration on device `ethylene_methane`, matching the differing second source column in the two experiment files.",
+              "nullable": false,
+              "unit": "ppm",
+              "value_semantics": "A continuous concentration set point that changed randomly during each experiment; interpret the gas species from the device's `gas_mixture` path value."
+            },
+            {
+              "name": "ethylene_concentration_ppm",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Set-point concentration of ethylene in the air mixture presented to the sensor array.",
+              "nullable": false,
+              "unit": "ppm",
+              "value_semantics": "A continuous concentration set point that changed randomly during both experiments."
+            },
+            {
+              "name": "sensor_01",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the first of four Figaro TGS2602 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_02",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the second of four Figaro TGS2602 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_03",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the first of four Figaro TGS2600 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_04",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the second of four Figaro TGS2600 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_05",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the first of four Figaro TGS2610 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_06",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the second of four Figaro TGS2610 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_07",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the first of four Figaro TGS2620 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_08",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the second of four Figaro TGS2620 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_09",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the third of four Figaro TGS2602 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_10",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the fourth of four Figaro TGS2602 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_11",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the third of four Figaro TGS2600 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_12",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the fourth of four Figaro TGS2600 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_13",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the third of four Figaro TGS2610 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_14",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the fourth of four Figaro TGS2610 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_15",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the third of four Figaro TGS2620 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            },
+            {
+              "name": "sensor_16",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Raw response `S_i` from the fourth of four Figaro TGS2620 chemical sensors in source channel order.",
+              "nullable": false,
+              "unit": null,
+              "value_semantics": "The source defines the corresponding sensor resistance as `40000 / S_i` kΩ; larger raw responses therefore imply lower resistance."
+            }
+          ],
+          "alignment": "aligned"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "UCI Gas sensor array under dynamic gas mixtures",
+      "uri": "https://doi.org/10.24432/C5WP4C",
+      "version": "2015-03-19",
+      "license": "CC BY 4.0"
+    }
+  ],
+  "runner": {
+    "type": "iotdb_cli",
+    "config": {
+      "container": "iotdb-local",
+      "root_path": "root.iotdb_gas_dynamic",
+      "host": "127.0.0.1",
+      "port": 6667
+    }
+  }
+}

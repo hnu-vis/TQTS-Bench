@@ -1,0 +1,2020 @@
+{
+  "database_id": "influx3_cesnet",
+  "qa": [
+    {
+      "id": "tsdb-influx3-cesnet-065",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Please advise: which Czech non-working-day classifications appear in the published calendar between October 9, 2023 and July 14, 2024?",
+      "gold_query": "SELECT DISTINCT day_type FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09T00:00:00Z' AND time < TIMESTAMP '2024-07-15T00:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-066",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What complete calendar records are listed as Czech public holidays?",
+      "gold_query": "SELECT * FROM calendar_day WHERE day_type = 'Holiday'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-067",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 8:00 and 8:10 a.m. on January 15, 2024, how many times as large was TCP's share of byte traffic as its share of packet traffic for each institution-level record? Leave the result blank when the packet share was zero.",
+      "gold_query": "SELECT tcp_udp_ratio_bytes / NULLIF(tcp_udp_ratio_packets, 0) AS byte_to_packet_tcp_share_ratio FROM network_traffic WHERE time >= TIMESTAMP '2024-01-15T08:00:00Z' AND time < TIMESTAMP '2024-01-15T08:10:00Z' AND entity_scope = 'institution';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-068",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many network entities are listed in the published inventory?",
+      "gold_query": "SELECT COUNT(*) FROM network_entity;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-069",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Between 8 a.m. and noon on January 15, 2024, how many traffic reports were recorded for each network-entity level in each one-hour period?",
+      "gold_query": "SELECT entity_scope, COUNT(*) AS count, date_bin(INTERVAL '1 hour', time) AS time_window FROM network_traffic WHERE time >= TIMESTAMP '2024-01-15T08:00:00Z' AND time < TIMESTAMP '2024-01-15T12:00:00Z' GROUP BY entity_scope, time_window;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Across January 1 and 2, 2024, how did institution-level average flow duration and total transmitted data volume vary by Czech calendar classification in one-hour periods aligned to midnight on January 1?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '2024-01-01T00:00:00Z') AS time, mean(avg_duration), sum(n_bytes), day_type FROM network_traffic WHERE entity_scope = 'institution' AND time >= TIMESTAMP '2024-01-01T00:00:00Z' AND time < TIMESTAMP '2024-01-03T00:00:00Z' GROUP BY 1, day_type",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "time",
+              "day_type"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_duration": "mean(network_traffic.avg_duration)",
+              "n_bytes": "sum(network_traffic.n_bytes)"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Which of January 1 and 2, 2024 had an average reported TCP share of byte traffic above 74% across institution-level records, and what was the average?",
+      "gold_query": "SELECT date_trunc('day', time) AS day, AVG(tcp_udp_ratio_bytes) AS avg_tcp_byte_share FROM network_traffic WHERE entity_scope = 'institution' AND time >= TIMESTAMP '2024-01-01T00:00:00Z' AND time < TIMESTAMP '2024-01-03T00:00:00Z' GROUP BY day HAVING avg_tcp_byte_share > 0.74;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-072",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 20:00:10 through 21:50:53 on July 14, 2024, what was the 95th-percentile average flow duration for anonymized institutions 0, 1, and 2?",
+      "gold_query": "SELECT entity_id, approx_percentile_cont(0.95) WITHIN GROUP (ORDER BY avg_duration) AS p95_avg_flow_duration FROM network_traffic WHERE entity_scope = 'institution' AND entity_id IN ('0', '1', '2') AND time >= TIMESTAMP '2024-07-14T20:00:10Z' AND time < TIMESTAMP '2024-07-14T21:50:53Z' GROUP BY entity_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-073",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Considering Czech public holidays from Christmas Eve 2023 through July 14, 2024, how many fell in each Thursday-to-Wednesday seven-day period?",
+      "gold_query": "SELECT date_bin(INTERVAL '1 week', time) AS time, COUNT(date) FROM calendar_day WHERE time >= TIMESTAMP '2023-12-24T00:00:00Z' AND time < TIMESTAMP '2024-07-15T00:00:00Z' AND day_type = 'Holiday' GROUP BY 1 ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-074",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What are the 100 most recent complete entries in the published Czech non-working-day calendar?",
+      "gold_query": "SELECT * FROM calendar_day ORDER BY time DESC LIMIT 100;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-075",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "How did the maximum, minimum, and average ten-minute traffic volumes compare across anonymized institutions 0, 1, and 2 in each two-hour period from 8 a.m. to noon on January 15, 2024?",
+      "gold_query": "SELECT DATE_BIN(INTERVAL '2 hours', time) AS _time, entity_id, selector_max(n_bytes, time)['value'] AS max_bytes, selector_min(n_bytes, time)['value'] AS min_bytes, avg(n_bytes) AS average_bytes FROM network_traffic WHERE entity_scope = 'institution' AND entity_id IN ('0', '1', '2') AND time >= TIMESTAMP '2024-01-15T08:00:00Z' AND time < TIMESTAMP '2024-01-15T12:00:00Z' GROUP BY _time, entity_id ORDER BY entity_id, _time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time",
+              "entity_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "max_bytes": "max_bytes",
+              "min_bytes": "min_bytes",
+              "average_bytes": "average_bytes"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-076",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "From 8:00 through 10:00 a.m. on January 15, 2024, what was the half-hour average traffic volume for each of anonymized institutions 0, 1, and 2 if a period without readings is treated as unchanged from the preceding period?",
+      "gold_query": "SELECT date_bin_gapfill(INTERVAL '30 minutes', time) AS time, entity_id, locf(avg(n_bytes)) FROM network_traffic WHERE time >= TIMESTAMP '2024-01-15T08:00:00Z' AND time <= TIMESTAMP '2024-01-15T10:00:00Z' AND entity_scope = 'institution' AND entity_id IN ('0', '1', '2') GROUP BY 1, entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-077",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "From 8 a.m. up to but not including noon on January 15, 2024, how much did the ten-minute traffic volume for each of anonymized institutions 0, 1, and 2 differ from the reading exactly one hour earlier?",
+      "gold_query": "SELECT time, entity_id, hourly_diff FROM (SELECT current.time, current.entity_id, current.n_bytes AS current_bytes, previous.n_bytes AS bytes_1h_ago, current.n_bytes - previous.n_bytes AS hourly_diff FROM network_traffic AS current LEFT JOIN network_traffic AS previous ON current.entity_id = previous.entity_id AND current.entity_scope = previous.entity_scope AND previous.time = current.time - INTERVAL '1 hour' AND previous.time >= TIMESTAMP '2024-01-15T07:00:00Z' AND previous.time < TIMESTAMP '2024-01-15T11:00:00Z' WHERE current.entity_scope = 'institution' AND current.entity_id IN ('0', '1', '2') AND current.time >= TIMESTAMP '2024-01-15T08:00:00Z' AND current.time < TIMESTAMP '2024-01-15T12:00:00Z' ORDER BY current.entity_id, current.time) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-078",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 8 and 9 a.m. on January 15, 2024, how many sampled-IP traffic reports were recorded for each institution and subnet, including institution-level and overall subtotals?",
+      "gold_query": "SELECT r.institution_id, r.subnet_id, count(*) AS report_count FROM network_traffic t JOIN ip_relationship r ON t.entity_id = r.ip_id WHERE t.entity_scope = 'ip' AND t.time >= TIMESTAMP '2024-01-15T08:00:00Z' AND t.time < TIMESTAMP '2024-01-15T09:00:00Z' GROUP BY rollup(r.institution_id, r.subnet_id) ORDER BY r.institution_id, r.subnet_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-079",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "For anonymized institution 100's traffic reports from 11 p.m. on December 31, 2023 up to 1 a.m. on January 1, 2024, what data volumes were recorded, and which reports came from a calendar year earlier than the current one?",
+      "gold_query": "SELECT time, n_bytes, EXTRACT(YEAR FROM now()) AS current_year, CASE WHEN EXTRACT(YEAR FROM now()) - EXTRACT(YEAR FROM time) > 0 THEN TRUE ELSE FALSE END AS is_from_earlier_year FROM network_traffic WHERE entity_scope = 'institution' AND entity_id = '100' AND time >= TIMESTAMP '2023-12-31T23:00:00Z' AND time < TIMESTAMP '2024-01-01T01:00:00Z';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-080",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "What was the most recent ten-minute traffic volume reported for anonymized institution 1 during the final hour of the dataset?",
+      "gold_query": "SELECT selector_last(n_bytes, time)['value'] AS latest_traffic_bytes FROM network_traffic WHERE time > now() - INTERVAL '1 hour' AND entity_scope = 'institution' AND entity_id = '1';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-081",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On July 14, 2024, when did institution 0 carry more bytes than institution 1 during the same ten-minute interval?",
+      "gold_query": "SELECT a.time FROM network_traffic a JOIN network_traffic b ON a.time=b.time WHERE a.time >= TIMESTAMP '2024-07-14T00:00:00Z' AND a.time < TIMESTAMP '2024-07-15T00:00:00Z' AND b.time >= TIMESTAMP '2024-07-14T00:00:00Z' AND b.time < TIMESTAMP '2024-07-15T00:00:00Z' AND a.entity_scope='institution' AND a.entity_id='0' AND b.entity_scope='institution' AND b.entity_id='1' AND a.n_bytes>b.n_bytes ORDER BY a.time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-082",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which stored traffic attributes expose the IP Time To Live concept, commonly abbreviated TTL?",
+      "gold_query": "SELECT column_name FROM (SELECT table_name, column_name, data_type FROM information_schema.columns WHERE table_schema = 'iox' AND table_name = 'network_traffic' AND LOWER(column_name) LIKE '%ttl%' ORDER BY column_name) AS answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-083",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the observation record, when did the Czech non-working-day list switch between a weekend and a public holiday from one listed date to the next?",
+      "gold_query": "WITH transitions AS (SELECT time, day_type, LAG(day_type) OVER (ORDER BY time) AS previous_type FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09 00:00:00' AND time < TIMESTAMP '2024-07-15 00:00:00') SELECT time, day_type, previous_type FROM transitions WHERE previous_type IS NOT NULL AND day_type <> previous_type",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-084",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the mean bytes carried per flow change from the first to the last observation between 8 a.m. and noon on June 3, 2024, for institutions 0 and 1, and how different were their changes?",
+      "gold_query": "WITH marked AS (\n  SELECT entity_id, time,\n         CAST(n_bytes AS DOUBLE) / NULLIF(CAST(n_flows AS DOUBLE), 0.0) AS bytes_per_flow,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time) AS rn_first,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time DESC) AS rn_last\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 08:00:00'\n    AND time < TIMESTAMP '2024-06-03 12:00:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1')\n), changes AS (\n  SELECT entity_id,\n         MAX(CASE WHEN rn_last = 1 THEN bytes_per_flow END)\n           - MAX(CASE WHEN rn_first = 1 THEN bytes_per_flow END) AS change_in_bytes_per_flow\n  FROM marked GROUP BY entity_id\n)\nSELECT a.change_in_bytes_per_flow AS institution_0_change,\n       b.change_in_bytes_per_flow AS institution_1_change,\n       a.change_in_bytes_per_flow - b.change_in_bytes_per_flow AS difference_between_changes\nFROM changes a CROSS JOIN changes b\nWHERE a.entity_id = '0' AND b.entity_id = '1'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "institution_0_change": "institution_0_change",
+              "institution_1_change": "institution_1_change",
+              "difference_between_changes": "difference_between_changes"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-085",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the final two recorded hours on July 14, which twenty-minute checkpoints showed lower byte volume for institution 2 than the preceding checkpoint?",
+      "gold_query": "WITH c AS (SELECT time,n_bytes AS v,LAG(n_bytes) OVER(ORDER BY time) AS prior_v FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T20:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='institution' AND entity_id='2' AND EXTRACT(MINUTE FROM time) IN(0,20,40)) SELECT time FROM c WHERE v<prior_v ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-086",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the first hour of the November 17 public holiday, which of the 30-minute checkpoints at 12:04 and 12:34 a.m. showed higher packet volume for institution 61 than the preceding checkpoint?",
+      "gold_query": "WITH c AS (SELECT time,n_packets AS v,LAG(n_packets) OVER(ORDER BY time) AS prior_v FROM network_traffic WHERE time>=TIMESTAMP '2023-11-17T00:00:00Z' AND time<TIMESTAMP '2023-11-17T01:00:00Z' AND entity_scope='institution' AND entity_id='61' AND EXTRACT(MINUTE FROM time) IN(4,34)) SELECT time FROM c WHERE v>prior_v ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-087",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which of institutions 0, 1, 2, 48, and 49 climbed in the packet-volume standings between the observations nearest 9 a.m. and 11 a.m. on June 3, 2024?",
+      "gold_query": "WITH samples AS (\n  SELECT time, entity_id, n_packets, 'early' AS period\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 08:55:00' AND time < TIMESTAMP '2024-06-03 09:05:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1', '2', '48', '49')\n  UNION ALL\n  SELECT time, entity_id, n_packets, 'late' AS period\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 10:55:00' AND time < TIMESTAMP '2024-06-03 11:05:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1', '2', '48', '49')\n), ranked AS (\n  SELECT period, entity_id,\n         RANK() OVER (PARTITION BY period ORDER BY n_packets DESC) AS traffic_rank\n  FROM samples\n), paired AS (\n  SELECT e.entity_id, e.traffic_rank AS early_rank, l.traffic_rank AS late_rank\n  FROM ranked e JOIN ranked l ON e.entity_id = l.entity_id\n  WHERE e.period = 'early' AND l.period = 'late'\n)\nSELECT entity_id, early_rank, late_rank, early_rank - late_rank AS places_gained\nFROM paired\nWHERE late_rank < early_rank\nORDER BY places_gained DESC, entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-088",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank institutions 2, 49, and 48 by the change in their TCP packet share from the first to the last observation between 8 and 10 a.m. on April 1, 2024.",
+      "gold_query": "WITH ordered AS (\n  SELECT entity_id,\n         time,\n         tcp_udp_ratio_packets,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time) AS first_order,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time DESC) AS last_order\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-04-01 08:00:00'\n    AND time < TIMESTAMP '2024-04-01 10:00:00'\n    AND entity_scope = 'institution'\n    AND entity_id IN ('2', '49', '48')\n), endpoints AS (\n  SELECT entity_id,\n         MAX(CASE WHEN first_order = 1 THEN tcp_udp_ratio_packets END) AS first_tcp_share,\n         MAX(CASE WHEN last_order = 1 THEN tcp_udp_ratio_packets END) AS last_tcp_share\n  FROM ordered\n  GROUP BY entity_id\n), ranked AS (\n  SELECT *,\n         last_tcp_share - first_tcp_share AS share_change,\n         RANK() OVER (ORDER BY last_tcp_share - first_tcp_share DESC) AS change_rank\n  FROM endpoints\n)\nSELECT entity_id, first_tcp_share, last_tcp_share, share_change, change_rank\nFROM ranked\nORDER BY change_rank, entity_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "change_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-089",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the largest percentage increase in listed-date count between consecutive 30-day blocks?",
+      "gold_query": "WITH windows AS (SELECT DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-09 00:00:00') AS period_start, COUNT(*) AS listed_days FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09 00:00:00' AND time < TIMESTAMP '2024-07-15 00:00:00' GROUP BY period_start), changes AS (SELECT listed_days, LAG(listed_days) OVER (ORDER BY period_start) AS previous_days FROM windows), percentages AS (SELECT 100.0 * (listed_days - previous_days) / NULLIF(previous_days, 0) AS increase_percent FROM changes WHERE previous_days IS NOT NULL) SELECT MAX(increase_percent) AS largest_increase_percent FROM percentages",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-090",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each month after the first in the published calendar, what was the number of listed weekend dates minus the number of public holidays, and how much did that difference change from the preceding month?",
+      "gold_query": "WITH m AS (SELECT DATE_TRUNC('month',time) AS month,SUM(CASE WHEN day_type='Weekend' THEN 1 ELSE 0 END) AS weekends,SUM(CASE WHEN day_type='Holiday' THEN 1 ELSE 0 END) AS holidays FROM calendar_day GROUP BY DATE_TRUNC('month',time)), c AS (SELECT month,weekends-holidays AS gap,LAG(weekends-holidays) OVER(ORDER BY month) AS prior_gap FROM m) SELECT month,gap,gap-prior_gap AS gap_change FROM c WHERE prior_gap IS NOT NULL ORDER BY month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "gap": "gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-091",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each quarter after the first, how did the difference between the mean spacing of consecutive listed weekend dates and the mean spacing of consecutive listed public holidays change from the preceding quarter?",
+      "gold_query": "WITH d AS (SELECT time,day_type,EXTRACT(EPOCH FROM time-LAG(time) OVER(PARTITION BY day_type ORDER BY time))/86400.0 AS spacing_days FROM calendar_day), q AS (SELECT DATE_TRUNC('quarter',time) AS quarter,AVG(CASE WHEN day_type='Weekend' THEN spacing_days END) AS weekend_spacing,AVG(CASE WHEN day_type='Holiday' THEN spacing_days END) AS holiday_spacing FROM d GROUP BY DATE_TRUNC('quarter',time)), c AS (SELECT quarter,weekend_spacing-holiday_spacing AS gap,LAG(weekend_spacing-holiday_spacing) OVER(ORDER BY quarter) AS prior_gap FROM q) SELECT quarter,gap-prior_gap AS gap_change FROM c WHERE prior_gap IS NOT NULL ORDER BY quarter",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-092",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did the monthly balance between non-working dates in the first and second halves of each month evolve across the calendar, including how the difference changed from one month to the next after the first month?",
+      "gold_query": "WITH m AS (SELECT DATE_TRUNC('month',time) AS month,SUM(CASE WHEN EXTRACT(DAY FROM time)<=15 THEN 1 ELSE 0 END) AS early_dates,SUM(CASE WHEN EXTRACT(DAY FROM time)>15 THEN 1 ELSE 0 END) AS late_dates FROM calendar_day GROUP BY DATE_TRUNC('month',time)), c AS (SELECT month,early_dates-late_dates AS gap,LAG(early_dates-late_dates) OVER(ORDER BY month) AS prior_gap FROM m) SELECT month,gap,gap-prior_gap AS gap_change FROM c ORDER BY month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "month"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "gap": "gap",
+              "gap_change": "gap_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-093",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Starting with the calendar's first listed date, which 30-day period had its first listed non-working day shift furthest later within the period than in the preceding period?",
+      "gold_query": "WITH blocked AS (SELECT time AS listed_date, DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-14 00:00:00') AS period_start, ROW_NUMBER() OVER (PARTITION BY DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-14 00:00:00') ORDER BY time) AS occurrence FROM calendar_day), checkpoints AS (SELECT period_start, EXTRACT(EPOCH FROM (listed_date - period_start)) / 86400.0 AS position_days FROM blocked WHERE occurrence = 1), changed AS (SELECT period_start, position_days - LAG(position_days) OVER (ORDER BY period_start) AS position_shift FROM checkpoints) SELECT period_start FROM changed WHERE position_shift = (SELECT MAX(position_shift) FROM changed)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-094",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the published calendar, which month saw the span between its first and last listed non-working dates expand the most from the preceding month?",
+      "gold_query": "WITH monthly AS (SELECT time AS listed_date, DATE_TRUNC('month', time) AS month_start, ROW_NUMBER() OVER (PARTITION BY DATE_TRUNC('month', time) ORDER BY time) AS first_position, ROW_NUMBER() OVER (PARTITION BY DATE_TRUNC('month', time) ORDER BY time DESC) AS last_position FROM calendar_day), firsts AS (SELECT month_start, listed_date FROM monthly WHERE first_position = 1), lasts AS (SELECT month_start, listed_date FROM monthly WHERE last_position = 1), spans AS (SELECT f.month_start, EXTRACT(EPOCH FROM (l.listed_date - f.listed_date)) / 86400.0 AS span_days FROM firsts f JOIN lasts l ON f.month_start = l.month_start), changed AS (SELECT month_start, span_days - LAG(span_days) OVER (ORDER BY month_start) AS span_change FROM spans) SELECT month_start FROM changed WHERE span_change IS NOT NULL ORDER BY span_change DESC, month_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-095",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using each month's first listed non-working day as a checkpoint, in which month did the wait since the preceding checkpoint lengthen the most compared with the wait before that?",
+      "gold_query": "WITH monthly AS (SELECT time AS listed_date, DATE_TRUNC('month', time) AS month_start, ROW_NUMBER() OVER (PARTITION BY DATE_TRUNC('month', time) ORDER BY time) AS occurrence FROM calendar_day), checkpoints AS (SELECT month_start, listed_date FROM monthly WHERE occurrence = 1), gaps AS (SELECT month_start, EXTRACT(EPOCH FROM (listed_date - LAG(listed_date) OVER (ORDER BY month_start))) / 86400.0 AS gap_days FROM checkpoints), changed AS (SELECT month_start, gap_days - LAG(gap_days) OVER (ORDER BY month_start) AS gap_change FROM gaps) SELECT month_start FROM changed WHERE gap_change IS NOT NULL ORDER BY gap_change DESC, month_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-096",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which interval between consecutive listed Czech non-working dates lengthened the most compared with the interval immediately before it, and where did that expanded interval end?",
+      "gold_query": "WITH intervals AS (\n  SELECT time,\n         EXTRACT(EPOCH FROM (time - LAG(time) OVER (ORDER BY time))) / 86400.0 AS days_since_previous\n  FROM calendar_day\n), changed AS (\n  SELECT time, days_since_previous,\n         days_since_previous - LAG(days_since_previous) OVER (ORDER BY time) AS interval_expansion\n  FROM intervals\n)\nSELECT time, interval_expansion\nFROM changed\nWHERE interval_expansion IS NOT NULL\nORDER BY interval_expansion DESC\nLIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-097",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first six hours of June 10, 2024, which half-hour periods saw institution 49's packet volume rise from the preceding half hour?",
+      "gold_query": "WITH buckets AS (\n  SELECT DATE_BIN(INTERVAL '30 minutes', time, TIMESTAMP '1970-01-01 00:00:00') AS period_start,\n         SUM(n_packets) AS packet_total\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-10 00:00:00'\n    AND time < TIMESTAMP '2024-06-10 06:00:00'\n    AND entity_scope = 'institution' AND entity_id = '49'\n  GROUP BY period_start\n), changed AS (\n  SELECT period_start, packet_total,\n         LAG(packet_total) OVER (ORDER BY period_start) AS previous_total\n  FROM buckets\n)\nSELECT period_start\nFROM changed\nWHERE packet_total > previous_total\nORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-098",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 20-minute periods between 8 and 10 a.m. on January 15, 2024 saw institution 2's average packet size change by at least 10% from the preceding period?",
+      "gold_query": "WITH blocks AS (\n  SELECT date_bin(INTERVAL '20 minutes', time, TIMESTAMP '2024-01-15 08:00:00') AS block_start,\n         SUM(n_bytes) * 1.0 / NULLIF(SUM(n_packets), 0) AS average_bytes_per_packet\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-01-15 07:40:00'\n    AND time < TIMESTAMP '2024-01-15 10:00:00'\n    AND entity_scope = 'institution'\n    AND entity_id = '2'\n  GROUP BY block_start\n), changed AS (\n  SELECT *, LAG(average_bytes_per_packet) OVER (ORDER BY block_start) AS previous_packet_size\n  FROM blocks\n), targeted_result AS (SELECT block_start, block_start + INTERVAL '20 minutes' AS block_end,\n       average_bytes_per_packet,\n       100.0 * (average_bytes_per_packet - previous_packet_size) / NULLIF(previous_packet_size, 0) AS percent_change\nFROM changed\nWHERE ABS(100.0 * (average_bytes_per_packet - previous_packet_size) / NULLIF(previous_packet_size, 0)) >= 10.0\nORDER BY block_start) SELECT block_start FROM targeted_result WHERE block_start >= TIMESTAMP '2024-01-15 08:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-099",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For institution 2, what was the correlation between changes in hourly mean flow count and changes in hourly mean packet count during the first six hours of July 14, 2024?",
+      "gold_query": "WITH hourly AS (SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS window_start, AVG(n_flows) AS mean_flows, AVG(n_packets) AS mean_packets FROM network_traffic WHERE time >= TIMESTAMP '2024-07-14 00:00:00' AND time < TIMESTAMP '2024-07-14 06:00:00' AND entity_scope = 'institution' AND entity_id = '2' GROUP BY window_start), changed AS (SELECT mean_flows - LAG(mean_flows) OVER (ORDER BY window_start) AS flow_change, mean_packets - LAG(mean_packets) OVER (ORDER BY window_start) AS packet_change FROM hourly) SELECT CORR(flow_change, packet_change) AS hourly_change_correlation FROM changed WHERE flow_change IS NOT NULL AND packet_change IS NOT NULL",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-100",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 9 a.m. and noon on April 1, 2024, when did institution 2 record its second-largest decrease in packets per flow from the preceding observation?",
+      "gold_query": "WITH rates AS (\n  SELECT time AS observed_at,\n         n_packets * 1.0 / NULLIF(n_flows, 0) AS packets_per_flow\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-04-01 09:00:00'\n    AND time < TIMESTAMP '2024-04-01 12:00:00'\n    AND entity_scope = 'institution'\n    AND entity_id = '2'\n), changed AS (\n  SELECT *,\n         packets_per_flow - LAG(packets_per_flow) OVER (ORDER BY observed_at) AS ratio_change\n  FROM rates\n), ranked AS (\n  SELECT *,\n         ROW_NUMBER() OVER (ORDER BY ratio_change ASC, observed_at) AS decrease_order\n  FROM changed\n  WHERE ratio_change < 0\n)\nSELECT observed_at, packets_per_flow, ratio_change\nFROM ranked\nWHERE decrease_order = 2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-101",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the final two recorded hours, when was the first twenty-minute checkpoint at which sampled IP 11069 had a higher TCP packet share than parent subnet 249?",
+      "gold_query": "WITH i AS(SELECT time,tcp_udp_ratio_packets AS v FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T20:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='ip' AND entity_id='11069' AND EXTRACT(MINUTE FROM time) IN(0,20,40)),s AS(SELECT time,tcp_udp_ratio_packets AS v FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T20:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='institution_subnet' AND entity_id='249' AND EXTRACT(MINUTE FROM time) IN(0,20,40)) SELECT i.time FROM i JOIN s ON i.time=s.time WHERE i.v>s.v ORDER BY i.time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-102",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first three hours of the November 17 public holiday, at the checkpoints occurring 4 and 34 minutes past each hour, when was the last checkpoint at which institution 2 carried more bytes than institution 61?",
+      "gold_query": "WITH a AS(SELECT time,n_bytes AS v FROM network_traffic WHERE time>=TIMESTAMP '2023-11-17T00:00:00Z' AND time<TIMESTAMP '2023-11-17T03:00:00Z' AND entity_scope='institution' AND entity_id='2' AND EXTRACT(MINUTE FROM time) IN(4,34)),z AS(SELECT time,n_bytes AS v FROM network_traffic WHERE time>=TIMESTAMP '2023-11-17T00:00:00Z' AND time<TIMESTAMP '2023-11-17T03:00:00Z' AND entity_scope='institution' AND entity_id='61' AND EXTRACT(MINUTE FROM time) IN(4,34)) SELECT a.time FROM a JOIN z ON a.time=z.time WHERE a.v>z.v ORDER BY a.time DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-103",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the final two recorded hours, when was the third twenty-minute checkpoint at which sampled IP 11069’s outgoing byte share exceeded that of parent subnet 249?",
+      "gold_query": "WITH i AS(SELECT time,dir_ratio_bytes AS v FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T20:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='ip' AND entity_id='11069' AND EXTRACT(MINUTE FROM time) IN(0,20,40)),s AS(SELECT time,dir_ratio_bytes AS v FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T20:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='institution_subnet' AND entity_id='249' AND EXTRACT(MINUTE FROM time) IN(0,20,40)),q AS(SELECT i.time,ROW_NUMBER() OVER(ORDER BY i.time) AS rn FROM i JOIN s ON i.time=s.time WHERE i.v>s.v) SELECT time FROM q WHERE rn=3",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-104",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which calendar month had the largest increase in the average spacing between successive listed Czech non-working dates compared with the previous month?",
+      "gold_query": "WITH event_gaps AS (\n  SELECT time,\n         EXTRACT(EPOCH FROM (time - LAG(time) OVER (ORDER BY time))) / 86400.0 AS gap_days\n  FROM calendar_day\n), monthly AS (\n  SELECT DATE_TRUNC('month', time) AS month_start, AVG(gap_days) AS mean_gap_days\n  FROM event_gaps\n  WHERE gap_days IS NOT NULL\n  GROUP BY month_start\n), changed AS (\n  SELECT month_start, mean_gap_days,\n         mean_gap_days - LAG(mean_gap_days) OVER (ORDER BY month_start) AS change_in_mean_gap\n  FROM monthly\n)\nSELECT month_start, change_in_mean_gap\nFROM changed\nWHERE change_in_mean_gap IS NOT NULL\nORDER BY change_in_mean_gap DESC\nLIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-105",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which quarter showed the largest quarter-to-quarter change in public holidays as a share of all listed Czech non-working dates?",
+      "gold_query": "WITH quarterly AS (\n  SELECT DATE_TRUNC('quarter', time) AS quarter_start,\n         SUM(CASE WHEN day_type = 'Holiday' THEN 1 ELSE 0 END) * 1.0 / COUNT(*) AS holiday_share\n  FROM calendar_day\n  GROUP BY quarter_start\n), changed AS (\n  SELECT quarter_start, holiday_share,\n         holiday_share - LAG(holiday_share) OVER (ORDER BY quarter_start) AS share_change\n  FROM quarterly\n)\nSELECT quarter_start, share_change\nFROM changed\nWHERE share_change IS NOT NULL\nORDER BY ABS(share_change) DESC\nLIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-106",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which 30-day block had the sharpest increase in the root-mean-square spacing between consecutive listed dates?",
+      "gold_query": "WITH ordered AS (SELECT time, EXTRACT(EPOCH FROM (time - LAG(time) OVER (ORDER BY time))) / 86400.0 AS gap_days FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09 00:00:00' AND time < TIMESTAMP '2024-07-15 00:00:00'), windows AS (SELECT DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-09 00:00:00') AS period_start, SQRT(AVG(POWER(gap_days, 2))) AS rms_gap_days FROM ordered WHERE gap_days IS NOT NULL GROUP BY period_start), changes AS (SELECT period_start, rms_gap_days - LAG(rms_gap_days) OVER (ORDER BY period_start) AS rms_change FROM windows), targeted_result AS (SELECT period_start, rms_change FROM changes WHERE rms_change IS NOT NULL ORDER BY rms_change DESC LIMIT 1) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-107",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 6 a.m. and noon on January 15, 2024, which 20-minute periods saw institutions 2 and 49 move in opposite directions in average throughput, and by what percentage did each move?",
+      "gold_query": "WITH blocks AS (\n  SELECT date_bin(INTERVAL '20 minutes', time, TIMESTAMP '2024-01-15 06:00:00') AS block_start,\n         entity_id,\n         SUM(n_bytes) * 8.0 / (1200.0 * 1000000.0) AS average_mbps\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-01-15 06:00:00'\n    AND time < TIMESTAMP '2024-01-15 12:00:00'\n    AND entity_scope = 'institution'\n    AND entity_id IN ('2', '49')\n  GROUP BY block_start, entity_id\n), changed AS (\n  SELECT *,\n         100.0 * (average_mbps - LAG(average_mbps) OVER (PARTITION BY entity_id ORDER BY block_start))\n           / NULLIF(LAG(average_mbps) OVER (PARTITION BY entity_id ORDER BY block_start), 0) AS throughput_change_pct\n  FROM blocks\n), paired AS (\n  SELECT block_start,\n         MAX(CASE WHEN entity_id = '2' THEN throughput_change_pct END) AS institution_2_change_pct,\n         MAX(CASE WHEN entity_id = '49' THEN throughput_change_pct END) AS institution_49_change_pct\n  FROM changed\n  GROUP BY block_start\n)\nSELECT block_start, block_start + INTERVAL '20 minutes' AS block_end,\n       institution_2_change_pct, institution_49_change_pct\nFROM paired\nWHERE institution_2_change_pct * institution_49_change_pct < 0\nORDER BY block_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_start",
+              "block_end"
+            ],
+            "field_column": "entity_id",
+            "value_column": "throughput_change_pct",
+            "fields": {
+              "2": "institution_2_change_pct",
+              "49": "institution_49_change_pct"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-108",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between noon and 6 p.m. on February 15, 2024, at which observations did the absolute difference between subnet 202's and subnet 200's rolling 30-minute average outgoing-byte shares become smaller than at the preceding observation?",
+      "gold_query": "WITH source AS (\n  SELECT time, entity_id, CAST(dir_ratio_bytes AS DECIMAL(20,10)) AS outgoing_share\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-02-15 11:20:00'\n    AND time < TIMESTAMP '2024-02-15 18:00:00'\n    AND entity_scope = 'institution_subnet' AND entity_id IN ('202', '200')\n), rolling AS (\n  SELECT c.time AS observed_at, c.entity_id,\n         SUM(p.outgoing_share) AS share_sum, COUNT(*) AS samples\n  FROM source c JOIN source p\n    ON c.entity_id = p.entity_id\n   AND p.time > c.time - INTERVAL '30 minutes' AND p.time <= c.time\n  WHERE c.time >= TIMESTAMP '2024-02-15 11:50:00'\n  GROUP BY c.time, c.entity_id\n), paired AS (\n  SELECT observed_at,\n         MAX(CASE WHEN entity_id = '202' THEN share_sum END) AS sum_202,\n         MAX(CASE WHEN entity_id = '200' THEN share_sum END) AS sum_200,\n         MAX(CASE WHEN entity_id = '202' THEN samples END) AS n_202,\n         MAX(CASE WHEN entity_id = '200' THEN samples END) AS n_200\n  FROM rolling GROUP BY observed_at\n), gaps AS (\n  SELECT observed_at,\n         ABS(sum_202 * n_200 - sum_200 * n_202) AS gap_numerator,\n         n_202 * n_200 AS gap_denominator\n  FROM paired WHERE n_202 IS NOT NULL AND n_200 IS NOT NULL\n), changed AS (\n  SELECT *, LAG(gap_numerator) OVER (ORDER BY observed_at) AS previous_numerator,\n            LAG(gap_denominator) OVER (ORDER BY observed_at) AS previous_denominator\n  FROM gaps\n)\nSELECT observed_at FROM changed\nWHERE observed_at >= TIMESTAMP '2024-02-15 12:00:00'\n  AND gap_numerator * previous_denominator < previous_numerator * gap_denominator\nORDER BY observed_at",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-109",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between noon and 8 p.m. on May 14, 2024, considering both packet volume per flow and outward byte share, which hour showed the greatest dissimilarity between sampled addresses 11069 and 10256? Define this dissimilarity as the square root of the sum of the squared difference in packets per flow divided by 10 and the squared difference in outward byte share.",
+      "gold_query": "WITH buckets AS (\n  SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS period_start,\n         entity_id,\n         SUM(n_packets) * 1.0 / NULLIF(SUM(n_flows), 0) AS packets_per_flow,\n         AVG(dir_ratio_bytes) AS outward_share\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-05-14 12:00:00'\n    AND time < TIMESTAMP '2024-05-14 20:00:00'\n    AND entity_scope = 'ip' AND entity_id IN ('11069', '10256')\n  GROUP BY period_start, entity_id\n), distances AS (\n  SELECT a.period_start,\n         SQRT(POWER(a.packets_per_flow - b.packets_per_flow, 2) / 10.0\n              + POWER(a.outward_share - b.outward_share, 2)) AS profile_distance\n  FROM buckets a JOIN buckets b ON a.period_start = b.period_start\n  WHERE a.entity_id = '11069' AND b.entity_id = '10256'\n)\n, ranked_answers AS (\n  SELECT period_start, DENSE_RANK() OVER (ORDER BY profile_distance DESC) AS answer_rank\n  FROM distances WHERE profile_distance IS NOT NULL\n)\nSELECT period_start FROM ranked_answers WHERE answer_rank = 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-110",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three hourly window starts between midnight and 6 a.m. on July 14, 2024 had institution 0's largest shares of the combined packet total from institutions 0 and 1?",
+      "gold_query": "WITH hourly AS (SELECT entity_id, DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS window_start, SUM(n_packets) AS packets_total FROM network_traffic WHERE time >= TIMESTAMP '2024-07-14 00:00:00' AND time < TIMESTAMP '2024-07-14 06:00:00' AND entity_scope = 'institution' AND entity_id IN ('0','1') GROUP BY entity_id, window_start), paired AS (SELECT window_start, MAX(CASE WHEN entity_id = '0' THEN packets_total END) AS institution_0_packets, MAX(CASE WHEN entity_id = '1' THEN packets_total END) AS institution_1_packets FROM hourly GROUP BY window_start), shares AS (SELECT window_start, 100.0 * institution_0_packets / NULLIF(institution_0_packets + institution_1_packets, 0) AS institution_0_share_percent FROM paired WHERE institution_0_packets IS NOT NULL AND institution_1_packets IS NOT NULL), targeted_result AS (SELECT window_start, institution_0_share_percent FROM shares ORDER BY institution_0_share_percent DESC LIMIT 3) SELECT window_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-111",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which cataloged traffic measure represents the TCP share of bytes, and during which half hours on June 3, 2024 did institutions 0 and 1 differ by more than five percentage points on that measure?",
+      "gold_query": "WITH catalog AS (\n  SELECT column_name, data_type\n  FROM information_schema.columns\n  WHERE table_schema = 'iox' AND table_name = 'network_traffic'\n    AND column_name = 'tcp_udp_ratio_bytes'\n), buckets AS (\n  SELECT DATE_BIN(INTERVAL '30 minutes', time, TIMESTAMP '1970-01-01 00:00:00') AS period_start,\n         entity_id, AVG(tcp_udp_ratio_bytes) AS tcp_share\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 00:00:00'\n    AND time < TIMESTAMP '2024-06-04 00:00:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1')\n  GROUP BY period_start, entity_id\n), qualified AS (\n  SELECT a.period_start\n  FROM buckets a JOIN buckets b ON a.period_start = b.period_start\n  WHERE a.entity_id = '0' AND b.entity_id = '1'\n    AND ABS(a.tcp_share - b.tcp_share) > 0.05\n), targeted_result AS (SELECT c.column_name, c.data_type, q.period_start\nFROM qualified q CROSS JOIN catalog c\nORDER BY q.period_start) SELECT column_name, period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-112",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When was the last interval during the first six hours of June 1, 2024 when IP 11069's byte count increased while IP 1367's decreased, and what was the combined magnitude of those opposing changes?",
+      "gold_query": "WITH changed AS (SELECT entity_id, time, n_bytes - LAG(n_bytes) OVER (PARTITION BY entity_id ORDER BY time) AS byte_change FROM network_traffic WHERE time >= TIMESTAMP '2024-06-01 00:00:00' AND time < TIMESTAMP '2024-06-01 06:00:00' AND entity_scope = 'ip' AND entity_id IN ('11069','1367')), paired AS (SELECT time, MAX(CASE WHEN entity_id = '11069' THEN byte_change END) AS ip_11069_change, MAX(CASE WHEN entity_id = '1367' THEN byte_change END) AS ip_1367_change FROM changed GROUP BY time) SELECT time, ip_11069_change - ip_1367_change AS combined_opposing_change FROM paired WHERE ip_11069_change > 0 AND ip_1367_change < 0 ORDER BY time DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-113",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 8 p.m. and midnight on May 1, 2024, when did subnet 200's average packet size first overtake subnet 202 after trailing it, and by how many bytes per packet?",
+      "gold_query": "WITH paired AS (\n  SELECT time,\n         MAX(CASE WHEN entity_id = '200' THEN 1.0 * n_bytes / NULLIF(n_packets, 0) END) AS subnet_200_avg_packet_size,\n         MAX(CASE WHEN entity_id = '202' THEN 1.0 * n_bytes / NULLIF(n_packets, 0) END) AS subnet_202_avg_packet_size\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-05-01 19:50:00'\n    AND time < TIMESTAMP '2024-05-02 00:00:00'\n    AND entity_scope = 'institution_subnet'\n    AND entity_id IN ('200','202')\n  GROUP BY time\n), compared AS (\n  SELECT *,\n         LAG(subnet_200_avg_packet_size - subnet_202_avg_packet_size) OVER (ORDER BY time) AS previous_size_difference\n  FROM paired\n), targeted_result AS (SELECT time,\n       subnet_200_avg_packet_size,\n       subnet_202_avg_packet_size,\n       subnet_200_avg_packet_size - subnet_202_avg_packet_size AS bytes_per_packet_advantage\nFROM compared\nWHERE time >= TIMESTAMP '2024-05-01 20:00:00'\n  AND previous_size_difference < 0\n  AND subnet_200_avg_packet_size > subnet_202_avg_packet_size\nORDER BY time\nLIMIT 1) SELECT time, bytes_per_packet_advantage FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-114",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "At which interval on December 25, 2023, did subnets 106 and 17 diverge most in their percentage byte changes from the preceding interval?",
+      "gold_query": "WITH paired AS (SELECT time, MAX(CASE WHEN entity_id = '106' THEN n_bytes END) AS bytes_106, MAX(CASE WHEN entity_id = '17' THEN n_bytes END) AS bytes_17 FROM network_traffic WHERE time >= TIMESTAMP '2023-12-25 00:00:00' AND time < TIMESTAMP '2023-12-26 00:00:00' AND entity_scope = 'institution_subnet' AND entity_id IN ('106', '17') GROUP BY time), lagged AS (SELECT time, bytes_106, bytes_17, LAG(bytes_106) OVER (ORDER BY time) AS previous_106, LAG(bytes_17) OVER (ORDER BY time) AS previous_17 FROM paired WHERE bytes_106 IS NOT NULL AND bytes_17 IS NOT NULL), changes AS (SELECT time, 100.0 * (bytes_106 - previous_106) / NULLIF(previous_106, 0) AS change_106, 100.0 * (bytes_17 - previous_17) / NULLIF(previous_17, 0) AS change_17 FROM lagged) SELECT time, change_106, change_17 FROM changes WHERE change_106 IS NOT NULL AND change_17 IS NOT NULL ORDER BY ABS(change_106 - change_17) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-115",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For the stored integer measure of transmitted volume, which of institutions 0, 1, and 49 had the greatest absolute percentage change from the first observation to the last between 8 a.m. and noon on June 3, 2024, and how is that measure typed in the catalog?",
+      "gold_query": "WITH catalog AS (\n  SELECT column_name, data_type\n  FROM information_schema.columns\n  WHERE table_schema = 'iox' AND table_name = 'network_traffic'\n    AND column_name = 'n_bytes'\n), marked AS (\n  SELECT entity_id, n_bytes,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time) AS rn_first,\n         ROW_NUMBER() OVER (PARTITION BY entity_id ORDER BY time DESC) AS rn_last\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 08:00:00'\n    AND time < TIMESTAMP '2024-06-03 12:00:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1', '49')\n), changes AS (\n  SELECT entity_id,\n         (MAX(CASE WHEN rn_last = 1 THEN n_bytes END)\n          - MAX(CASE WHEN rn_first = 1 THEN n_bytes END)) * 100.0\n          / NULLIF(MAX(CASE WHEN rn_first = 1 THEN n_bytes END), 0) AS relative_change_percent\n  FROM marked GROUP BY entity_id\n), winner AS (\n  SELECT entity_id, relative_change_percent\n  FROM changes WHERE ABS(relative_change_percent) = (SELECT MAX(ABS(relative_change_percent)) FROM changes)\n)\nSELECT w.entity_id, c.data_type\nFROM winner w CROSS JOIN catalog c",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-116",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between sampled IP 11069 and its parent subnet 249, which experienced the sharpest single-interval packet-volume drop during the final recorded hour on July 14?",
+      "gold_query": "WITH s AS (SELECT 'sampled IP 11069' AS entity,time,n_packets FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T21:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='ip' AND entity_id='11069' UNION ALL SELECT 'parent subnet 249',time,n_packets FROM network_traffic WHERE time>=TIMESTAMP '2024-07-14T21:00:00Z' AND time<TIMESTAMP '2024-07-14T22:00:00Z' AND entity_scope='institution_subnet' AND entity_id='249'), c AS (SELECT entity,time,n_packets-LAG(n_packets) OVER(PARTITION BY entity ORDER BY time) AS delta FROM s) SELECT DISTINCT entity FROM c WHERE delta < 0 AND delta = (SELECT MIN(delta) FROM c WHERE delta < 0)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-117",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "According to the catalog, which two stored measures are used to calculate packets per flow, and between 6 a.m. and noon on April 8, 2024, when was the absolute difference in packets per flow between institutions 0 and 1 greatest?",
+      "gold_query": "WITH catalog AS (\n  SELECT column_name, data_type\n  FROM information_schema.columns\n  WHERE table_schema = 'iox' AND table_name = 'network_traffic'\n    AND column_name IN ('n_packets', 'n_flows')\n), paired AS (\n  SELECT a.time,\n         ABS(a.n_packets * 1.0 / NULLIF(a.n_flows, 0)\n           - b.n_packets * 1.0 / NULLIF(b.n_flows, 0)) AS efficiency_gap\n  FROM network_traffic a JOIN network_traffic b ON a.time = b.time\n  WHERE a.time >= TIMESTAMP '2024-04-08 06:00:00'\n    AND a.time < TIMESTAMP '2024-04-08 12:00:00'\n    AND b.time >= TIMESTAMP '2024-04-08 06:00:00'\n    AND b.time < TIMESTAMP '2024-04-08 12:00:00'\n    AND a.entity_scope = 'institution' AND a.entity_id = '0'\n    AND b.entity_scope = 'institution' AND b.entity_id = '1'\n), winner AS (\n  SELECT time FROM paired WHERE efficiency_gap = (SELECT MAX(efficiency_gap) FROM paired)\n)\nSELECT c.column_name, w.time\nFROM winner w CROSS JOIN catalog c\nORDER BY c.column_name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-118",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among institution 2's subnets carrying sampled-IP traffic between 4 and 8 p.m. on February 15, 2024, which two have the most links in the current relationship catalog, and when did each reach its highest 20-minute packet total?",
+      "gold_query": "WITH active_subnets AS (\n  SELECT DISTINCT subnet_id\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-02-15 16:00:00'\n    AND time < TIMESTAMP '2024-02-15 20:00:00'\n    AND entity_scope = 'ip'\n    AND institution_id = '2'\n    AND subnet_id IS NOT NULL\n), relationship_counts AS (\n  SELECT r.subnet_id, COUNT(*) AS relationship_links\n  FROM ip_relationship r\n  JOIN active_subnets a ON r.subnet_id = a.subnet_id\n  WHERE r.institution_id = '2' AND r.linked = true\n  GROUP BY r.subnet_id\n), top_subnets AS (\n  SELECT subnet_id, relationship_links\n  FROM relationship_counts\n  ORDER BY relationship_links DESC, subnet_id\n  LIMIT 2\n), twenty_minute_packets AS (\n  SELECT n.subnet_id,\n         date_bin(INTERVAL '20 minutes', n.time, TIMESTAMP '2024-02-15 16:00:00') AS window_start,\n         SUM(n.n_packets) AS packet_total\n  FROM network_traffic n\n  JOIN top_subnets t ON n.subnet_id = t.subnet_id\n  WHERE n.time >= TIMESTAMP '2024-02-15 16:00:00'\n    AND n.time < TIMESTAMP '2024-02-15 20:00:00'\n    AND n.entity_scope = 'ip'\n    AND n.institution_id = '2'\n  GROUP BY n.subnet_id, 2\n), ranked AS (\n  SELECT *, ROW_NUMBER() OVER (\n    PARTITION BY subnet_id ORDER BY packet_total DESC, window_start\n  ) AS packet_rank\n  FROM twenty_minute_packets\n), targeted_result AS (SELECT t.subnet_id, t.relationship_links,\n       r.window_start AS peak_20_minute_start,\n       r.packet_total AS peak_20_minute_packet_total\nFROM top_subnets t\nJOIN ranked r ON t.subnet_id = r.subnet_id AND r.packet_rank = 1\nORDER BY t.relationship_links DESC, t.subnet_id) SELECT subnet_id, peak_20_minute_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-119",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among sampled IPs linked to institution 1, which ten had the highest mean byte counts during the first six hours of June 1, 2024, and when did each last report in that window?",
+      "gold_query": "WITH ranked AS (\nSELECT entity_id, AVG(n_bytes) AS mean_bytes, MAX(time) AS last_observation FROM network_traffic WHERE time >= TIMESTAMP '2024-06-01 00:00:00' AND time < TIMESTAMP '2024-06-01 06:00:00' AND entity_scope = 'ip' AND institution_id = '1' GROUP BY entity_id ORDER BY mean_bytes DESC LIMIT 10\n) SELECT entity_id, last_observation FROM ranked",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-120",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which quarter had the largest shift in the difference between the average spacing of listed Czech weekend dates and public holidays?",
+      "gold_query": "WITH category_intervals AS (\n  SELECT time, day_type,\n         EXTRACT(EPOCH FROM (time - LAG(time) OVER (PARTITION BY day_type ORDER BY time))) / 86400.0 AS gap_days\n  FROM calendar_day\n), quarterly AS (\n  SELECT DATE_TRUNC('quarter', time) AS quarter_start, day_type, AVG(gap_days) AS mean_gap_days\n  FROM category_intervals\n  WHERE gap_days IS NOT NULL\n  GROUP BY quarter_start, day_type\n), gaps AS (\n  SELECT w.quarter_start, w.mean_gap_days - h.mean_gap_days AS spacing_gap\n  FROM quarterly w JOIN quarterly h ON w.quarter_start = h.quarter_start\n  WHERE w.day_type = 'Weekend' AND h.day_type = 'Holiday'\n), changed AS (\n  SELECT quarter_start, spacing_gap,\n         spacing_gap - LAG(spacing_gap) OVER (ORDER BY quarter_start) AS gap_shift\n  FROM gaps\n)\nSELECT quarter_start, gap_shift\nFROM changed\nWHERE gap_shift IS NOT NULL\nORDER BY ABS(gap_shift) DESC\nLIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-121",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which 30-day block had the greatest change in the balance between weekend and public-holiday counts?",
+      "gold_query": "WITH windows AS (SELECT DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-09 00:00:00') AS period_start, SUM(CASE WHEN day_type = 'Weekend' THEN 1 ELSE 0 END) AS weekend_days, SUM(CASE WHEN day_type = 'Holiday' THEN 1 ELSE 0 END) AS holiday_days FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09 00:00:00' AND time < TIMESTAMP '2024-07-15 00:00:00' GROUP BY period_start), balances AS (SELECT period_start, weekend_days - holiday_days AS day_balance FROM windows), changes AS (SELECT period_start, day_balance - LAG(day_balance) OVER (ORDER BY period_start) AS balance_change FROM balances), targeted_result AS (SELECT period_start, balance_change FROM changes WHERE balance_change IS NOT NULL ORDER BY ABS(balance_change) DESC LIMIT 1) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-122",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which 30-day block had the largest change in the average wait to the next listed date after public holidays relative to the corresponding wait after weekends?",
+      "gold_query": "WITH ordered AS (SELECT time, day_type, EXTRACT(EPOCH FROM (LEAD(time) OVER (ORDER BY time) - time)) / 86400.0 AS next_gap_days FROM calendar_day WHERE time >= TIMESTAMP '2023-10-09 00:00:00' AND time < TIMESTAMP '2024-07-15 00:00:00'), windows AS (SELECT DATE_BIN(INTERVAL '30 days', time, TIMESTAMP '2023-10-09 00:00:00') AS period_start, AVG(CASE WHEN day_type = 'Weekend' THEN next_gap_days END) AS weekend_next_gap, AVG(CASE WHEN day_type = 'Holiday' THEN next_gap_days END) AS holiday_next_gap FROM ordered WHERE next_gap_days IS NOT NULL GROUP BY period_start), relationships AS (SELECT period_start, holiday_next_gap - weekend_next_gap AS gap_difference FROM windows), changes AS (SELECT period_start, gap_difference - LAG(gap_difference) OVER (ORDER BY period_start) AS relationship_change FROM relationships), targeted_result AS (SELECT period_start, relationship_change FROM changes WHERE relationship_change IS NOT NULL ORDER BY ABS(relationship_change) DESC LIMIT 1) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-123",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the morning of April 16, 2024, which hourly period saw the greatest convergence in TCP packet preference between sampled addresses 103 and 118?",
+      "gold_query": "WITH buckets AS (\n  SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS period_start,\n         entity_id, AVG(tcp_udp_ratio_packets) AS tcp_share\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-04-16 05:00:00'\n    AND time < TIMESTAMP '2024-04-16 12:00:00'\n    AND entity_scope = 'ip' AND entity_id IN ('103', '118')\n  GROUP BY period_start, entity_id\n), gaps AS (\n  SELECT a.period_start, ABS(a.tcp_share - b.tcp_share) AS preference_gap\n  FROM buckets a JOIN buckets b ON a.period_start = b.period_start\n  WHERE a.entity_id = '103' AND b.entity_id = '118'\n), changed AS (\n  SELECT period_start, preference_gap,\n         LAG(preference_gap) OVER (ORDER BY period_start) - preference_gap AS convergence\n  FROM gaps\n), targeted_result AS (SELECT period_start, convergence\nFROM changed\nWHERE convergence IS NOT NULL\nORDER BY convergence DESC\nLIMIT 1) SELECT period_start FROM targeted_result;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-124",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first six hours of July 14, 2024, when was institution 0's largest hourly byte increase among hours in which institution 1's byte total declined and both had all six expected ten-minute observations?",
+      "gold_query": "WITH hourly AS (SELECT entity_id, DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS window_start, SUM(n_bytes) AS bytes_total, COUNT(*) AS points FROM network_traffic WHERE time >= TIMESTAMP '2024-07-14 00:00:00' AND time < TIMESTAMP '2024-07-14 06:00:00' AND entity_scope = 'institution' AND entity_id IN ('0','1') GROUP BY entity_id, window_start), changed AS (SELECT entity_id, window_start, points, bytes_total - LAG(bytes_total) OVER (PARTITION BY entity_id ORDER BY window_start) AS byte_change FROM hourly), paired AS (SELECT window_start, MAX(CASE WHEN entity_id = '0' AND points = 6 THEN byte_change END) AS institution_0_change, MAX(CASE WHEN entity_id = '1' AND points = 6 THEN byte_change END) AS institution_1_change FROM changed GROUP BY window_start) SELECT window_start, institution_0_change, institution_1_change FROM paired WHERE institution_0_change > 0 AND institution_1_change < 0 ORDER BY institution_0_change DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx3-cesnet-125",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "According to the catalog, which stored measure represents transmitted volume, and between 5 a.m. and noon on June 3, 2024, when did the hourly byte-rate gap between institutions 0 and 1 change most sharply compared with the previous hour?",
+      "gold_query": "WITH catalog AS (\n  SELECT column_name, data_type\n  FROM information_schema.columns\n  WHERE table_schema = 'iox' AND table_name = 'network_traffic'\n    AND column_name = 'n_bytes'\n), buckets AS (\n  SELECT DATE_BIN(INTERVAL '1 hour', time, TIMESTAMP '1970-01-01 00:00:00') AS period_start,\n         entity_id, SUM(n_bytes) * 1.0 / 3600.0 AS bytes_per_second\n  FROM network_traffic\n  WHERE time >= TIMESTAMP '2024-06-03 05:00:00'\n    AND time < TIMESTAMP '2024-06-03 12:00:00'\n    AND entity_scope = 'institution' AND entity_id IN ('0', '1')\n  GROUP BY period_start, entity_id\n), gaps AS (\n  SELECT a.period_start, a.bytes_per_second - b.bytes_per_second AS rate_gap\n  FROM buckets a JOIN buckets b ON a.period_start = b.period_start\n  WHERE a.entity_id = '0' AND b.entity_id = '1'\n), changed AS (\n  SELECT period_start, rate_gap,\n         rate_gap - LAG(rate_gap) OVER (ORDER BY period_start) AS gap_change\n  FROM gaps\n), winner AS (\n  SELECT period_start, gap_change\n  FROM changed WHERE ABS(gap_change) = (SELECT MAX(ABS(gap_change)) FROM changed)\n)\nSELECT c.column_name, w.period_start\nFROM winner w CROSS JOIN catalog c",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

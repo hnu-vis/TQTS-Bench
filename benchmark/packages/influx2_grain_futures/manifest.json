@@ -1,0 +1,235 @@
+{
+  "package": {
+    "id": "influx2_grain_futures",
+    "domain": "Food",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Grain and cereal futures daily bars",
+      "description": "Daily open, high, low, close, and volume observations for six continuous grain and cereal futures tickers, used here as upstream Food supply-chain market data.",
+      "engine": {
+        "name": "influxdb_2",
+        "version": "2.9.0"
+      },
+      "query_language": "Flux: InfluxDB 2.x's functional query language; read from the declared bucket, apply range(), and filter on _measurement, _field, tags, and _time before grouping or aggregation. Aggregations retain Flux group keys, so use group() before a global sort or limit; range() includes start and excludes stop.",
+      "time": {
+        "current_time": "2024-06-25T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2000-01-03T00:00:00Z",
+            "end": "2024-06-24T00:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "bucket",
+          "name": "influx2_grain_futures",
+          "description": "InfluxDB bucket containing the deduplicated daily grain-futures measurement."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "grain_futures_daily",
+          "description": "One point per source ticker and available date from all_grains_data.csv. The six individual CSV members are exact duplicate partitions of this logical aggregate and are not imported.",
+          "container": "container_1",
+          "time": {
+            "name": "_time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Source date represented deterministically as midnight UTC; the source provides a calendar date but no exchange-session timestamp or timezone.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "ticker",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Yahoo Finance-style continuous-futures quotation symbol supplied by the source.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "KE=F",
+                    "description": "Source ticker for KC HRW Wheat futures."
+                  },
+                  {
+                    "value": "ZC=F",
+                    "description": "Source ticker for Corn futures."
+                  },
+                  {
+                    "value": "ZL=F",
+                    "description": "Source ticker for Soybean Oil futures."
+                  },
+                  {
+                    "value": "ZO=F",
+                    "description": "Source ticker for Oat futures."
+                  },
+                  {
+                    "value": "ZR=F",
+                    "description": "Source ticker for Rough Rice futures."
+                  },
+                  {
+                    "value": "ZS=F",
+                    "description": "Source ticker for Soybean futures."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "commodity",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Grain or cereal commodity name paired one-to-one with the source ticker.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Corn",
+                    "description": "Corn continuous-futures observations identified by ticker ZC=F."
+                  },
+                  {
+                    "value": "KC HRW Wheat",
+                    "description": "Kansas City hard red winter wheat continuous-futures observations identified by ticker KE=F."
+                  },
+                  {
+                    "value": "Oat",
+                    "description": "Oat continuous-futures observations identified by ticker ZO=F."
+                  },
+                  {
+                    "value": "Rough Rice",
+                    "description": "Rough rice continuous-futures observations identified by ticker ZR=F."
+                  },
+                  {
+                    "value": "Soybean",
+                    "description": "Soybean continuous-futures observations identified by ticker ZS=F."
+                  },
+                  {
+                    "value": "Soybean Oil",
+                    "description": "Soybean oil continuous-futures observations identified by ticker ZL=F."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "open",
+              "type": "float",
+              "role": "field",
+              "description": "Source-reported opening quote for the available trading date.",
+              "nullable": false,
+              "value_semantics": "A Yahoo Finance continuous-futures quote. The source does not document a single common physical price unit across all six contracts.",
+              "source_range": {
+                "minimum": 14.399999618530273,
+                "maximum": 2435.0
+              }
+            },
+            {
+              "name": "high",
+              "type": "float",
+              "role": "field",
+              "description": "Source-reported high quote for the available trading date.",
+              "nullable": false,
+              "value_semantics": "A Yahoo Finance continuous-futures quote retained exactly as published. The source has historical rows whose OHLC values do not form a conventional envelope; the loader does not repair them.",
+              "source_range": {
+                "minimum": 14.40999984741211,
+                "maximum": 2468.5
+              }
+            },
+            {
+              "name": "low",
+              "type": "float",
+              "role": "field",
+              "description": "Source-reported low quote for the available trading date.",
+              "nullable": false,
+              "value_semantics": "A Yahoo Finance continuous-futures quote retained exactly as published. The source has historical rows whose OHLC values do not form a conventional envelope; the loader does not repair them.",
+              "source_range": {
+                "minimum": 14.380000114440918,
+                "maximum": 2400.0
+              }
+            },
+            {
+              "name": "close",
+              "type": "float",
+              "role": "field",
+              "description": "Source-reported closing quote for the available trading date.",
+              "nullable": false,
+              "value_semantics": "A Yahoo Finance continuous-futures quote. Values are not normalized across contract-specific quotation conventions.",
+              "source_range": {
+                "minimum": 14.380000114440918,
+                "maximum": 2446.0
+              }
+            },
+            {
+              "name": "volume",
+              "type": "integer",
+              "role": "field",
+              "description": "Source-reported number of futures contracts traded for the available date.",
+              "unit": "contracts",
+              "nullable": false,
+              "value_semantics": "A non-negative daily contract count; zero is retained as a valid published value.",
+              "source_range": {
+                "minimum": 0,
+                "maximum": 523849
+              }
+            },
+            {
+              "name": "record_present",
+              "type": "boolean",
+              "role": "field",
+              "description": "Synthetic loader-verification marker stored on every imported source row; it is not a market value.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": true,
+                    "description": "The corresponding all_grains_data.csv row was transformed and written; true is the only physical value."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "ticker",
+              "commodity"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Corn, Oat, Cereals & Grains Futures Data",
+      "uri": "https://www.kaggle.com/datasets/guillemservera/grains-and-cereals-futures",
+      "version": "Kaggle dataset version 188; modified 2024-06-25",
+      "license": "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)"
+    }
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {
+      "container": "influxdb2-local",
+      "org": "tsbench",
+      "bucket": "influx2_grain_futures"
+    }
+  }
+}

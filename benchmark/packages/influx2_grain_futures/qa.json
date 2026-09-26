@@ -1,0 +1,2843 @@
+{
+  "database_id": "influx2_grain_futures",
+  "qa": [
+    {
+      "id": "tsdb-influx2-grain-futures-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Using each ticker's available trading days from June 1 through June 24, 2024, what was the average daily contract volume for each grain commodity? Return ticker, commodity, and average volume from highest to lowest.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2024-06-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"ticker\", \"commodity\"])\n  |> mean(column: \"_value\")\n  |> keep(columns: [\"ticker\", \"commodity\", \"_value\"])\n  |> rename(columns: {_value: \"average_volume\"})\n  |> group()\n  |> sort(columns: [\"average_volume\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "average_volume",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-002",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each grain futures ticker in calendar year 2023, return its first and last available dates and closing prices, calculate the percentage change as 100 × (last close − first close) / first close, and sort the commodities from highest to lowest percentage change.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"ticker\", \"commodity\"])\n\nfirsts = base\n  |> first()\n  |> keep(columns: [\"ticker\", \"commodity\", \"_time\", \"_value\"])\n  |> rename(columns: {_time: \"first_date\", _value: \"first_close\"})\n\nlasts = base\n  |> last()\n  |> keep(columns: [\"ticker\", \"commodity\", \"_time\", \"_value\"])\n  |> rename(columns: {_time: \"last_date\", _value: \"last_close\"})\n\njoin(tables: {first: firsts, last: lasts}, on: [\"ticker\", \"commodity\"], method: \"inner\")\n  |> map(fn: (r) => ({\n      ticker: r.ticker,\n      commodity: r.commodity,\n      first_date: r.first_date,\n      first_close: r.first_close,\n      last_date: r.last_date,\n      last_close: r.last_close,\n      percentage_change: 100.0 * (r.last_close - r.first_close) / r.first_close\n    }))\n  |> group()\n  |> sort(columns: [\"percentage_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "percentage_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "ticker",
+              "commodity"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "first_date": "first_date",
+              "first_close": "first_close",
+              "last_date": "last_date",
+              "last_close": "last_close",
+              "percentage_change": "percentage_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-003",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full history, what was each commodity's average daily high-minus-low quote range, and what was its difference from the overall average, measured as the commodity average minus the mean across all recorded commodity-days?",
+      "gold_query": "ranges = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-03T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"high\" or r._field == \"low\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.high and exists r.low)\n  |> map(fn: (r) => ({commodity: r.commodity, _value: r.high - r.low}))\nby_commodity = ranges\n  |> group(columns: [\"commodity\"])\n  |> mean()\n  |> map(fn: (r) => ({r with key: \"all\"}))\nmarket = ranges\n  |> group()\n  |> mean()\n  |> map(fn: (r) => ({key: \"all\", market_mean: r._value}))\njoin(tables: {commodity: by_commodity, market: market}, on: [\"key\"])\n  |> map(fn: (r) => ({commodity: r.commodity, commodity_mean_range: r._value, market_mean_range: r.market_mean, difference: r._value - r.market_mean}))\n  |> group()\n  |> sort(columns: [\"commodity\"])\n  |> keep(columns: [\"commodity\", \"commodity_mean_range\", \"difference\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "commodity"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "commodity_mean_range": "commodity_mean_range",
+              "difference": "difference"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-004",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What share of all recorded contract volume was contributed by each of the six commodities?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"ticker\"])\n  |> sum()\n  |> map(fn: (r) => ({r with key: \"all\"}))\n  |> group()\n  |> pivot(rowKey: [\"key\"], columnKey: [\"ticker\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({corn: 100.0 * float(v: r[\"ZC=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"]), wheat: 100.0 * float(v: r[\"KE=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"]), soybean_oil: 100.0 * float(v: r[\"ZL=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"]), oat: 100.0 * float(v: r[\"ZO=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"]), rice: 100.0 * float(v: r[\"ZR=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"]), soybean: 100.0 * float(v: r[\"ZS=F\"]) / float(v: r[\"ZC=F\"] + r[\"KE=F\"] + r[\"ZL=F\"] + r[\"ZO=F\"] + r[\"ZR=F\"] + r[\"ZS=F\"])}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "corn": "corn",
+              "wheat": "wheat",
+              "soybean_oil": "soybean_oil",
+              "oat": "oat",
+              "rice": "rice",
+              "soybean": "soybean"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-005",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Rank the six commodities by the net change from their first to last recorded closing quote.",
+      "gold_query": "data = from(bucket: \"influx2_grain_futures\")\n    |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n    |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\nfirsts = data |> group(columns: [\"commodity\"]) |> first()\nlasts = data |> group(columns: [\"commodity\"]) |> last()\njoin(tables: {firsts: firsts, lasts: lasts}, on: [\"commodity\"])\n  |> map(fn: (r) => ({commodity: r.commodity, _value: r._value_lasts - r._value_firsts}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-006",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For every distinct grain-market trading date after the first one, what was the date and how many calendar days had elapsed since the preceding trading date?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-03T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> group()\n  |> keep(columns: [\"_time\"])\n  |> unique(column: \"_time\")\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1d, columnName: \"gap_days\")\n  |> keep(columns: [\"_time\", \"gap_days\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-007",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For every distinct grain-market trading date after the first two, what was the date and by how many days did its gap from the prior trading date differ from the preceding gap?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-03T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> group()\n  |> keep(columns: [\"_time\"])\n  |> unique(column: \"_time\")\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1d, columnName: \"gap_days\")\n  |> difference(columns: [\"gap_days\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"gap_days\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-008",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For every distinct grain-market trading date after the first two, what was the date and did its gap from the prior trading date become longer, shorter, or stay unchanged versus the preceding gap?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-03T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> group()\n  |> keep(columns: [\"_time\"])\n  |> unique(column: \"_time\")\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1d, columnName: \"gap_days\")\n  |> difference(columns: [\"gap_days\"], nonNegative: false)\n  |> map(fn: (r) => ({r with gap_change_direction: if r.gap_days > 0 then \"longer\" else if r.gap_days < 0 then \"shorter\" else \"unchanged\"}))\n  |> keep(columns: [\"_time\", \"gap_change_direction\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How much did Corn’s month-end closing quote change each month from February through December 2023, using each month’s last available closing quote and subtracting the previous month’s quote from the current month’s quote?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Corn\"))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, compare Corn's and KC HRW Wheat's month-end closing quotes.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Corn\" or r.commodity == \"KC HRW Wheat\"))\nleft = base |> filter(fn: (r) => r.commodity == \"Corn\") |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\nright = base |> filter(fn: (r) => r.commodity == \"KC HRW Wheat\") |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value_left\", \"_value_right\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value_left": "_value_left",
+              "_value_right": "_value_right"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 2019 and 2023, compare Soybean's and Soybean Oil's quarter-end closing quotes.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2019-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Soybean\" or r.commodity == \"Soybean Oil\"))\nleft = base |> filter(fn: (r) => r.commodity == \"Soybean\") |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\nright = base |> filter(fn: (r) => r.commodity == \"Soybean Oil\") |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\njoin(tables: {left: left, right: right}, on: [\"_time\"])\n  |> keep(columns: [\"_time\", \"_value_left\", \"_value_right\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value_left": "_value_left",
+              "_value_right": "_value_right"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During 2021, on which dates did KC HRW Wheat's low quote fall from its previous observation?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2021-01-01T00:00:00Z, stop: 2022-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"low\" and (r.commodity == \"KC HRW Wheat\"))\n  |> group(columns: [\"commodity\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During 2023, when did Corn's closing quote rise or fall from its previous observation?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Corn\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value != 0.0) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On which dates in 2022 did Soybean Oil volume change by more than 20,000 contracts from the previous observation?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2022-01-01T00:00:00Z, stop: 2023-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and r.commodity == \"Soybean Oil\") |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 20000 or r._value < -20000) |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What were the day-to-day closing-quote changes for Corn and Soybean during 2023, in reported quote units, taking each commodity's current quote minus its preceding recorded quote within the year?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\")) |> group(columns: [\"commodity\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "commodity"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During 2022, when did both Corn and KC HRW Wheat trade more than 5,000 contracts on the same date?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2022-01-01T00:00:00Z, stop: 2023-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Corn\" or r.commodity == \"KC HRW Wheat\")) |> group() |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.Corn and exists r[\"KC HRW Wheat\"] and r.Corn > 5000 and r[\"KC HRW Wheat\"] > 5000) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On which dates in the first half of 2024 were both corn and soybean records published?",
+      "gold_query": "c=from(bucket:\"influx2_grain_futures\")|>range(start:2024-01-01T00:00:00Z,stop:2024-06-25T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"grain_futures_daily\" and r._field==\"record_present\" and r.commodity==\"Corn\")|>keep(columns:[\"_time\"])\ns=from(bucket:\"influx2_grain_futures\")|>range(start:2024-01-01T00:00:00Z,stop:2024-06-25T00:00:00Z)|>filter(fn:(r)=>r._measurement==\"grain_futures_daily\" and r._field==\"record_present\" and r.commodity==\"Soybean\")|>keep(columns:[\"_time\"])\njoin(tables:{c:c,s:s},on:[\"_time\"])|>keep(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-018",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full record, what was each commodity's average daily contract volume in each calendar year, based on its recorded trading days?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "commodity"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-019",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each commodity and calendar month, when was the first available trading observation?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> window(every: 1mo)\n  |> group(columns: [\"_start\", \"_stop\", \"commodity\"])\n  |> sort(columns: [\"_time\"])\n  |> first()\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-020",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each ticker and calendar year, when was its last available trading observation?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> window(every: 1y)\n  |> group(columns: [\"_start\", \"_stop\", \"ticker\"])\n  |> sort(columns: [\"_time\"])\n  |> last()\n  |> keep(columns: [\"_time\", \"ticker\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which months of 2023 had a mean Corn closing quote above 600?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Corn\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false)\n  |> filter(fn: (r) => r._value > 600.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which months of 2023 had mean Corn volume above 150,000 contracts?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r.commodity == \"Corn\" and r._field == \"volume\")\n  |> group() |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> filter(fn: (r) => r._value > 150000.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each commodity and month of 2023, how many distinct kinds of market data were actually recorded?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field != \"record_present\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group(columns: [\"commodity\"])\n  |> window(every: 1mo)\n  |> distinct(column: \"_field\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._stop, commodity: r.commodity, _value: r._value}))\n  |> group()",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "commodity"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-024",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the commodities by their average absolute day-to-day closing-quote change during 2023.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group(columns: [\"commodity\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During 2023, how did Corn's session-to-session closing change compare with Soybean's on shared dates?",
+      "gold_query": "corn = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r.commodity == \"Corn\" and r._field == \"close\")\n  |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, corn_change: r._value}))\nsoybean = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r.commodity == \"Soybean\" and r._field == \"close\")\n  |> group() |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, soybean_change: r._value}))\njoin(tables: {corn: corn, soybean: soybean}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, corn_change: r.corn_change, soybean_change: r.soybean_change, _value: r.corn_change - r.soybean_change}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "corn_change": "corn_change",
+              "soybean_change": "soybean_change",
+              "_value": "_value"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the six commodities by average daily contract volume during 2023.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During 2023, rank the commodities by the mean of their daily percentage quote ranges, where each daily percentage range is 100 times (high minus low) divided by open.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: 100.0 * (r.high - r.low) / r.open}))\n  |> group(columns: [\"commodity\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Since 2024 began, on which commodity-dates were all five market attributes populated?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2024-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> group(columns: [\"_time\", \"commodity\", \"_field\"])\n  |> count()\n  |> group(columns: [\"_time\", \"commodity\"])\n  |> count()\n  |> filter(fn: (r) => r._value == 5)\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During 2021, rank commodities by the change from their first quarterly closing quote to their last.",
+      "gold_query": "quarters = from(bucket: \"influx2_grain_futures\")\n    |> range(start: 2021-01-01T00:00:00Z, stop: 2022-01-01T00:00:00Z)\n    |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\nfirsts = quarters |> group(columns: [\"commodity\"]) |> first()\nlasts = quarters |> group(columns: [\"commodity\"]) |> last()\njoin(tables: {firsts: firsts, lasts: lasts}, on: [\"commodity\"])\n  |> map(fn: (r) => ({commodity: r.commodity, _value: r._value_lasts - r._value_firsts}))\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across 2022, rank commodities by their worst deterioration between adjacent quarter-end closing quotes.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2022-01-01T00:00:00Z, stop: 2023-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"commodity\"])\n  |> min()\n  |> group()\n  |> sort(columns: [\"_value\"] )\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, at which month boundaries did Soybean Oil's month-end closing quote switch direction?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Soybean Oil\"))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then 1.0 else -1.0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Corn post its largest daily closing-quote increase during 2023?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Corn\"))\n  |> group(columns: [\"commodity\"])\n  |> difference(nonNegative: false)\n  |> group()\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Between 2020 and 2023, when was Soybean's first transition from zero to positive daily volume?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Soybean\"))\n  |> group(columns: [\"commodity\"])\n  |> map(fn: (r) => ({r with _value: if r._value > 0 then 1 else 0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value == 1)\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each commodity, which month had its highest total contract volume?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> group(columns: [\"commodity\"])\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each commodity, which year had its lowest average closing quote?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> group(columns: [\"commodity\"])\n  |> bottom(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-036",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For every commodity, when was its third-highest quarterly average daily volume?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> group(columns: [\"commodity\"])\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-037",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the commodities by the highest annual mean daily volume each achieved in the record.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-038",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full history, what was the highest quarterly average HLC3 typical price across the grain market?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"high\" or r._field == \"low\" or r._field == \"close\")) |> group() |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.high and exists r.low and exists r.close) |> map(fn: (r) => ({_time: r._time, _value: (r.high + r.low + r.close) / 3.0})) |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-039",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full history, for each commodity, at which quarter boundary was the absolute difference between its last available closing quotes in consecutive calendar quarters greatest, and how large was that difference?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group(columns: [\"commodity\"])\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, rank commodities by how often their monthly average closing quote reversed direction.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then 1.0 else -1.0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)\n  |> group(columns: [\"commodity\"])\n  |> count()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which months of 2023 did Soybean’s share of recorded sessions closing above the opening quote cross the 50% threshold—moving from below 50% in the previous month to at least 50%, or vice versa—and what was the share and crossing direction in each of those months?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r.commodity == \"Soybean\" and (r._field == \"open\" or r._field == \"close\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: if r.close > r.open then 1.0 else 0.0}))\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with state: if r._value >= 0.5 then 1 else 0}))\n  |> difference(columns: [\"state\"], nonNegative: false)\n  |> filter(fn: (r) => r.state != 0)\n  |> keep(columns: [\"_time\", \"_value\", \"state\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value": "_value",
+              "state": "state"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2023, what was the month-to-month change in Corn's share of the combined Corn and Soybean monthly contract volume, taking this month's share minus the preceding month's and expressing each share as a fraction between 0 and 1? Compare only months within 2023.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\"))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with corn_share: float(v: r.Corn) / float(v: r.Corn + r.Soybean)}))\n  |> difference(columns: [\"corn_share\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"corn_share\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, how did the signed Oat-minus-Rough-Rice gap between their quarterly mean daily volumes change from one quarter to the next?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Oat\" or r.commodity == \"Rough Rice\"))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with volume_gap: r.Oat - r[\"Rough Rice\"]}))\n  |> difference(columns: [\"volume_gap\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"volume_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the commodities by the sample standard deviation of their quarterly total contract volumes during 2023, highest first.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: sum, createEmpty: false)\n  |> stddev()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-045",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2023, when did Oat have its largest one-day percentage increase in closing quote?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Oat\") |> group() |> sort(columns: [\"_time\"]) |> duplicate(column: \"_value\", as: \"current_close\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with return_pct: 100.0 * r._value / (r.current_close - r._value)})) |> sort(columns: [\"return_pct\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"return_pct\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the commodities by their largest single-session percentage gain in closing quote during 2023.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> sort(columns: [\"_time\"])\n  |> duplicate(column: \"_value\", as: \"current_close\")\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with percentage_gain: 100.0 * r._value / (r.current_close - r._value)}))\n  |> sort(columns: [\"percentage_gain\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"percentage_gain\"], desc: true)\n  |> keep(columns: [\"commodity\", \"percentage_gain\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "percentage_gain",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-047",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which five commodity and recorded-attribute combinations have the shortest histories by observation count, and when does each history begin and end? Break ties by commodity and then attribute name.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field != \"record_present\")\n  |> group(columns: [\"commodity\", \"_field\"])\n  |> sort(columns: [\"_time\"])\n\nstarts = base |> first() |> rename(columns: {_time: \"first_seen\"})\nends = base |> last() |> rename(columns: {_time: \"last_seen\"})\ncounts = base |> count() |> rename(columns: {_value: \"observations\"})\n\nbounds = join(tables: {s: starts, e: ends}, on: [\"commodity\", \"_field\"])\n\njoin(tables: {b: bounds, c: counts}, on: [\"commodity\", \"_field\"])\n  |> map(fn: (r) => ({commodity: r.commodity, _field: r._field, first_seen: r.first_seen, last_seen: r.last_seen, observations: r.observations}))\n  |> group()\n  |> sort(columns: [\"observations\", \"commodity\", \"_field\"])\n  |> limit(n: 5)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-048",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Which commodity histories started most recently? Include the top five and any ties at the cutoff, along with the number of published sessions in each.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"commodity\"])\n\nstarts = base |> sort(columns: [\"_time\"]) |> first() |> rename(columns: {_time: \"first_seen\"})\ncounts = base |> count() |> rename(columns: {_value: \"records\"})\n\nhistories = join(tables: {s: starts, c: counts}, on: [\"commodity\"])\n  |> group()\n  |> sort(columns: [\"first_seen\"], desc: true)\n  |> keep(columns: [\"commodity\", \"first_seen\", \"records\"])\ncutoff = histories |> sort(columns: [\"first_seen\"], desc: true) |> limit(n: 1, offset: 4)\n  |> findRecord(fn: (key) => true, idx: 0)\nhistories |> filter(fn: (r) => r.first_seen >= cutoff.first_seen)\n  |> sort(columns: [\"first_seen\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "first_seen",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-049",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full record, which five calendar years had the largest absolute change from the preceding year in the average number of commodities represented per recorded trading date, and how much did that average rise or fall in each year? Rank the years by the size of the change, largest first.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"_time\"])\n  |> count()\n  |> group()\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"_value\", \"magnitude\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "magnitude",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "_value": "_value",
+              "magnitude": "magnitude"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-050",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank commodities by their average year-to-year increase in annual mean closing quote.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"commodity\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-051",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank commodities by the largest quarter-to-quarter acceleration in average contract volume.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"commodity\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the largest absolute change between consecutive five-year averages of the market's HLC3 typical price?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2000-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"high\" or r._field == \"low\" or r._field == \"close\")) |> group() |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.high and exists r.low and exists r.close) |> map(fn: (r) => ({_time: r._time, _value: (r.high + r.low + r.close) / 3.0})) |> aggregateWindow(every: 5y, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> sort(columns: [\"absolute_change\"], desc: true) |> limit(n: 1) |> keep(columns: [\"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-053",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, which three months had the largest absolute month-to-month change in the sample standard deviation of Corn's daily closing quotes?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Corn\")\n  |> group()\n  |> aggregateWindow(every: 1mo, fn: stddev, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"_value\", \"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2015 through 2023, rank commodities by their largest month-to-month increase in average closing quote.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2015-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"commodity\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the commodities by their largest month-to-month decline in the share of sessions closing above the open during 2023.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"close\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: if r.close > r.open then 1.0 else 0.0}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2015 through 2023, rank commodities by the standard deviation of their year-to-year changes in annual mean closing quote, smallest first.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2015-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"commodity\"])\n  |> stddev()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2023, when and by how much did Corn's and Soybean's monthly average closing quotes change from the preceding month?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\") |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\")) |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> keep(columns: [\"_time\", \"commodity\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "commodity"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2021 through 2023, how much did the Corn-minus-Soybean gap in quarterly mean daily close-to-open returns change from one quarter to the next, in percentage points? Calculate each change as the later quarter’s gap minus the preceding quarter’s, and each daily return as the closing-minus-opening quote difference divided by the opening quote, expressed as a percentage.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2021-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\") and (r._field == \"open\" or r._field == \"close\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: 100.0 * (r.close - r.open) / r.open}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with return_gap: r.Corn - r.Soybean}))\n  |> difference(columns: [\"return_gap\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"return_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did the Oat-minus-Rough-Rice gap in monthly volume-weighted mean daily close-to-open returns change from month to month during 2023, in percentage points? For each commodity, calculate each daily return as the closing quote minus the opening quote, expressed as a percentage of the opening quote, and weight the daily returns by that commodity’s daily contract volume to obtain the monthly mean. Report each month’s gap minus the preceding month’s gap.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Oat\" or r.commodity == \"Rough Rice\") and (r._field == \"open\" or r._field == \"close\" or r._field == \"volume\"))\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with return_pct: 100.0 * (r.close - r.open) / r.open}))\n\nweighted = base\n  |> map(fn: (r) => ({r with _value: r.return_pct * float(v: r.volume)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"weighted_return\"})\n\nvolumes = base\n  |> map(fn: (r) => ({r with _value: float(v: r.volume)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"total_volume\"})\n\njoin(tables: {w: weighted, v: volumes}, on: [\"_time\", \"commodity\"])\n  |> map(fn: (r) => ({_time: r._time, commodity: r.commodity, _value: r.weighted_return / r.total_volume}))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with return_gap: r.Oat - r[\"Rough Rice\"]}))\n  |> difference(columns: [\"return_gap\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"return_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From 2019 through 2023, what was the year-to-year change in the Soybean-minus-Soybean-Oil gap in mean close-location value, measured as the later year's gap minus the preceding year's? Daily close-location value is (closing quote minus low quote) divided by (high quote minus low quote), using only days when the high quote exceeded the low quote. Compare only years within this period.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2019-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Soybean\" or r.commodity == \"Soybean Oil\") and (r._field == \"high\" or r._field == \"low\" or r._field == \"close\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => r.high > r.low)\n  |> map(fn: (r) => ({r with _value: (r.close - r.low) / (r.high - r.low)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1y, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with location_gap: r.Soybean - r[\"Soybean Oil\"]}))\n  |> difference(columns: [\"location_gap\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"location_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-061",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In which three months of 2023 were Corn's and Soybean's total contract volumes closest, measured by the absolute difference between those totals, and what were the two totals and their difference? Start with the smallest difference.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\"))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with gap: if r.Corn - r.Soybean < 0 then r.Soybean - r.Corn else r.Corn - r.Soybean}))\n  |> sort(columns: [\"gap\"])\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"Corn\", \"Soybean\", \"gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "gap",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "corn": "corn",
+              "soybean": "soybean",
+              "gap": "gap"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using consecutive four-week periods anchored on Monday, January 1, 2024, which three periods in the available first-half record had the greatest combined Corn and Soybean volume? Return each period's start and exclusive end.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2024-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\"))\n  |> window(every: 4w, offset: 11d)\n  |> group(columns: [\"_start\", \"_stop\", \"commodity\"])\n  |> sum()\n  |> group()\n  |> pivot(rowKey: [\"_start\", \"_stop\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_start: r._start, _stop: r._stop, Corn: r.Corn, Soybean: r.Soybean, combined_volume: r.Corn + r.Soybean}))\n  |> sort(columns: [\"combined_volume\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_start\", \"_stop\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What were the latest three quarters from 2020 through 2023 in which Rough Rice accounted for more than 0.1% of total commodity volume?",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n\nrice = base\n  |> filter(fn: (r) => r.commodity == \"Rough Rice\")\n  |> group()\n  |> aggregateWindow(every: 3mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"rice_volume\"})\n\ntotal = base\n  |> group()\n  |> aggregateWindow(every: 3mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"total_volume\"})\n\njoin(tables: {r: rice, t: total}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, share: float(v: r.rice_volume) / float(v: r.total_volume)}))\n  |> filter(fn: (r) => r.share > 0.001)\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-064",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all six commodities since 2015, in which calendar year was each type of market data recorded most often: opening quotes, high quotes, low quotes, closing quotes, and contract volume? Count each recorded commodity-day as one observation of a given type.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2015-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1y, fn: count, createEmpty: false)\n  |> group(columns: [\"_field\"])\n  |> top(n: 1, columns: [\"_value\"])\n  |> keep(columns: [\"_time\", \"_field\", \"_value\"])\n  |> keep(columns: [\"_time\", \"_field\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-065",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Since 2020, for each market attribute report its largest absolute monthly observation-count difference between Corn and KC HRW Wheat, listing attributes alphabetically.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Corn\" or r.commodity == \"KC HRW Wheat\") and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> group(columns: [\"_field\", \"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"_field\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_field: r._field, _time: r._time, _value: if r.Corn >= r[\"KC HRW Wheat\"] then r.Corn - r[\"KC HRW Wheat\"] else r[\"KC HRW Wheat\"] - r.Corn}))\n  |> group(columns: [\"_field\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_field\"])\n  |> keep(columns: [\"_field\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_field",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Since 2020, which calendar months had at least one observation of all five market data types—opening, high, low, and closing quotes, plus contract volume—for both Corn and KC HRW Wheat?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\") and (r.commodity == \"Corn\" or r.commodity == \"KC HRW Wheat\"))\n  |> window(every: 1mo)\n  |> group(columns: [\"_start\", \"_stop\", \"commodity\", \"_field\"])\n  |> count()\n  |> group(columns: [\"_start\", \"_stop\", \"commodity\"])\n  |> count()\n  |> group()\n  |> pivot(rowKey: [\"_start\", \"_stop\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.Corn and exists r[\"KC HRW Wheat\"] and r.Corn == 5 and r[\"KC HRW Wheat\"] == 5)\n  |> keep(columns: [\"_start\", \"_stop\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each type of market data, which calendar months from 2018 through 2023 had equal observation counts for Soybean and Soybean Oil? Consider opening, high, low, and closing quotes and contract volume separately.",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2018-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Soybean\" or r.commodity == \"Soybean Oil\") and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> group(columns: [\"_field\", \"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: count, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"_field\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r.Soybean and exists r[\"Soybean Oil\"] and r.Soybean == r[\"Soybean Oil\"])\n  |> keep(columns: [\"_time\", \"_field\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-068",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In which calendar months of 2023 were all six grain commodities represented, with exactly the same number of recorded trading dates for each?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\ncatalog_count = schema.measurementTagValues(bucket: \"influx2_grain_futures\", measurement: \"grain_futures_daily\", tag: \"commodity\", start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> group() |> count()\n  |> findRecord(fn: (key) => true, idx: 0)\nfrom(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"record_present\")\n  |> group(columns: [\"commodity\"]) |> aggregateWindow(every: 1mo, fn: count, createEmpty: false, timeSrc: \"_start\")\n  |> group(columns: [\"_time\"])\n  |> reduce(identity: {minimum_count: 1000000, maximum_count: 0, series_count: 0}, fn: (r, accumulator) => ({minimum_count: if r._value < accumulator.minimum_count then r._value else accumulator.minimum_count, maximum_count: if r._value > accumulator.maximum_count then r._value else accumulator.maximum_count, series_count: accumulator.series_count + 1}))\n  |> filter(fn: (r) => r.series_count == catalog_count._value and r.minimum_count == r.maximum_count)\n  |> group() |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-069",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three shared trading dates in 2023 had the largest change in the Corn-versus-Soybean volume gap from the prior shared date?",
+      "gold_query": "from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with volume_gap: r.Corn - r.Soybean}))\n  |> difference(columns: [\"volume_gap\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.volume_gap < 0 then -r.volume_gap else r.volume_gap}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"volume_gap\", \"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-070",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which five 2023 trading dates had the widest spread in percentage closing returns across the commodities?",
+      "gold_query": "returns = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\")\n  |> group(columns: [\"commodity\"])\n  |> sort(columns: [\"_time\"])\n  |> duplicate(column: \"_value\", as: \"current_close\")\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with return_pct: 100.0 * r._value / (r.current_close - r._value)}))\n  |> group(columns: [\"_time\"])\n\nhighs = returns |> max(column: \"return_pct\") |> rename(columns: {return_pct: \"highest_return\"})\nlows = returns |> min(column: \"return_pct\") |> rename(columns: {return_pct: \"lowest_return\"})\n\njoin(tables: {h: highs, l: lows}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, highest_return: r.highest_return, lowest_return: r.lowest_return, spread: r.highest_return - r.lowest_return}))\n  |> group()\n  |> sort(columns: [\"spread\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the first half of 2024, which three shared trading dates had the largest divergence between Corn and Soybean daily closing returns?",
+      "gold_query": "corn = from(bucket: \"influx2_grain_futures\") |> range(start: 2024-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Corn\") |> group() |> sort(columns: [\"_time\"]) |> duplicate(column: \"_value\", as: \"current_close\") |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, corn_return: 100.0 * r._value / (r.current_close - r._value)}))\nsoybean = from(bucket: \"influx2_grain_futures\") |> range(start: 2024-01-01T00:00:00Z, stop: 2024-06-25T00:00:00Z) |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"close\" and r.commodity == \"Soybean\") |> group() |> sort(columns: [\"_time\"]) |> duplicate(column: \"_value\", as: \"current_close\") |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, soybean_return: 100.0 * r._value / (r.current_close - r._value)}))\njoin(tables: {corn: corn, soybean: soybean}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, return_gap: if r.corn_return < r.soybean_return then r.soybean_return - r.corn_return else r.corn_return - r.soybean_return})) |> sort(columns: [\"return_gap\"], desc: true) |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During 2023, when did Corn's daily Garman–Klass variance estimate change most from its preceding observation?",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r.commodity == \"Corn\" and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\"))\n  |> pivot(rowKey: [\"_time\", \"ticker\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_time: r._time, _value: 0.5 * math.pow(x: math.log(x: r.high / r.low), y: 2.0) - (2.0 * math.log(x: 2.0) - 1.0) * math.pow(x: math.log(x: r.close / r.open), y: 2.0)}))\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, variance_change: r._value, _value: math.abs(x: r._value)}))\n  |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-073",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the available history, which commodity's annual volume-to-daily-range correlation changed most from the preceding year, and in which year?",
+      "gold_query": "import \"math\"\nfrom(bucket: \"influx2_grain_futures\")\n  |> range(start: 2000-01-03T00:00:00Z, stop: 2024-06-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"high\" or r._field == \"low\" or r._field == \"volume\"))\n  |> pivot(rowKey: [\"_time\", \"ticker\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_time: r._time, commodity: r.commodity, volume: float(v: r.volume), daily_range: r.high - r.low}))\n  |> group(columns: [\"commodity\"]) |> window(every: 1y)\n  |> covariance(columns: [\"volume\", \"daily_range\"], pearsonr: true)\n  |> duplicate(column: \"_start\", as: \"_time\") |> window(every: inf)\n  |> group(columns: [\"commodity\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> map(fn: (r) => ({_time: r._time, commodity: r.commodity, correlation_change: r._value, _value: math.abs(x: r._value)}))\n  |> group() |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"commodity\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, which three months had the largest absolute month-to-month changes in volume concentration across the six commodities, ranked from largest to smallest? Define concentration as the sum of the squares of each commodity’s share of the combined monthly contract volume, with shares expressed as fractions between 0 and 1.",
+      "gold_query": "monthly = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and r._field == \"volume\")\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n\ntotals = monthly\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> rename(columns: {_value: \"total_volume\"})\n\nsquares = monthly\n  |> map(fn: (r) => ({r with _value: float(v: r._value) * float(v: r._value)}))\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> rename(columns: {_value: \"sum_squares\"})\n\njoin(tables: {t: totals, s: squares}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, concentration: r.sum_squares / (float(v: r.total_volume) * float(v: r.total_volume))}))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"concentration\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.concentration < 0.0 then -r.concentration else r.concentration}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From 2020 through 2023, which three calendar quarters had the largest absolute change from the preceding quarter in the difference between the highest and lowest commodity fractions of recorded sessions that closed above their opening quote? Measure that difference as the highest fraction minus the lowest, and rank the quarters by the size of the change, largest first.",
+      "gold_query": "quarterly = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r._field == \"open\" or r._field == \"close\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: if r.close > r.open then 1.0 else 0.0}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> group(columns: [\"_time\"])\n\nhighs = quarterly |> max() |> rename(columns: {_value: \"highest_share\"})\nlows = quarterly |> min() |> rename(columns: {_value: \"lowest_share\"})\n\njoin(tables: {h: highs, l: lows}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, spread: r.highest_share - r.lowest_share}))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"spread\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.spread < 0.0 then -r.spread else r.spread}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among months of 2023 when Corn and Soybean each had at least fifteen sessions with opening, high, low, and closing quotes and contract volume all recorded, which two had the largest absolute change from the preceding qualifying month in the Corn-minus-Soybean gap in volume-weighted mean daily percentage range? The monthly mean weights each day's high-minus-low quote difference, expressed as a percentage of that day's opening quote, by its contract volume. Rank the months by the size of the change, largest first.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2023-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Corn\" or r.commodity == \"Soybean\") and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with range_pct: 100.0 * (r.high - r.low) / r.open}))\n\nweighted = base\n  |> map(fn: (r) => ({r with _value: r.range_pct * float(v: r.volume)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"weighted_range\"})\n\nvolumes = base\n  |> map(fn: (r) => ({r with _value: float(v: r.volume)}))\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"total_volume\"})\n\ncounts = base\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 1mo, fn: count, column: \"volume\", createEmpty: false)\n  |> rename(columns: {volume: \"complete_sessions\"})\n\nmetrics = join(tables: {w: weighted, v: volumes}, on: [\"_time\", \"commodity\"])\n\nrates = join(tables: {metric: metrics, c: counts}, on: [\"_time\", \"commodity\"])\n  |> filter(fn: (r) => r.complete_sessions >= 15)\n  |> map(fn: (r) => ({_time: r._time, commodity: r.commodity, _value: r.weighted_range / r.total_volume}))\n\nrates\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with range_gap: r.Corn - r.Soybean}))\n  |> difference(columns: [\"range_gap\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.range_gap < 0.0 then -r.range_gap else r.range_gap}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 2)\n  |> keep(columns: [\"_time\", \"range_gap\", \"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-grain-futures-077",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among calendar quarters from 2020 through 2023 when Oat and Rough Rice each had at least fifty sessions with opening, high, low, and closing quotes and contract volume all recorded, which two had the largest absolute change from the preceding qualifying quarter in the Oat-minus-Rough-Rice gap in the fraction of sessions closing above the opening quote? Base each fraction on that commodity's complete sessions, and rank the quarters by the size of the change, largest first.",
+      "gold_query": "base = from(bucket: \"influx2_grain_futures\")\n  |> range(start: 2020-01-01T00:00:00Z, stop: 2024-01-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"grain_futures_daily\" and (r.commodity == \"Oat\" or r.commodity == \"Rough Rice\") and (r._field == \"open\" or r._field == \"high\" or r._field == \"low\" or r._field == \"close\" or r._field == \"volume\"))\n  |> map(fn: (r) => ({r with _value: float(v: r._value)}))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"commodity\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: if r.close > r.open then 1.0 else 0.0}))\n\nrates = base\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"higher_close_share\"})\n\ncounts = base\n  |> group(columns: [\"commodity\"])\n  |> aggregateWindow(every: 3mo, fn: count, createEmpty: false)\n  |> rename(columns: {_value: \"complete_sessions\"})\n\nqualified = join(tables: {r: rates, c: counts}, on: [\"_time\", \"commodity\"])\n  |> filter(fn: (r) => r.complete_sessions >= 50)\n  |> map(fn: (r) => ({_time: r._time, commodity: r.commodity, _value: r.higher_close_share}))\n\nqualified\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"commodity\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with share_gap: r.Oat - r[\"Rough Rice\"]}))\n  |> difference(columns: [\"share_gap\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.share_gap < 0.0 then -r.share_gap else r.share_gap}))\n  |> sort(columns: [\"magnitude\"], desc: true)\n  |> limit(n: 2)\n  |> keep(columns: [\"_time\", \"share_gap\", \"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,3240 @@
+{
+  "database_id": "influx2_hydroforming",
+  "qa": [
+    {
+      "id": "tsdb-influx2-hydroforming-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How would the final five seconds of hydroforming records from August 1, 2023 appear if their timestamps were moved 12 hours forward?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T23:59:55Z, stop: 2023-08-02T00:00:00Z)\n  |> timeShift(duration: 12h)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "device_name",
+              "_measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "power_w": "power_w",
+              "state_11": "state_11",
+              "state_12": "state_12",
+              "record_present": "record_present"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "device_id",
+              "machine_id"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What active-power readings did Hydroforming 12 record during the final minute of August 1, 2023?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T23:59:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r.device_name == \"Hydroforming 12\")\n  |> filter(fn: (r) => r._field == \"power_w\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "device_name",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What scrap quantities were reported for product 333 on August 1, 2023?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.product_id == \"333\")\n  |> filter(fn: (r) => r._field == \"quantity_scrap\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "device_name",
+            "machine_id",
+            "product_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 8:00 and 9:00 a.m. on August 1, 2023, what percentage of each production report's output was scrap?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T08:00:00Z, stop: 2023-08-01T09:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field =~ /quantity_(produced|scrap)/)\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: r.quantity_scrap / r.quantity_produced * 100.0}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "quantity_produced",
+            "quantity_scrap"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each Hydroforming 4 active-power reading during the final 10 seconds of August 1, 2023, how many consecutive readings, including the current one, fell in the same power band: below 950 W, from 950 W to under 1,050 W, or at least 1,050 W?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T23:59:50Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 4\")\n  |> stateCount(fn: (r) => r._value < 950.0, column: \"low_count\")\n  |> stateCount(fn: (r) => r._value >= 950.0 and r._value < 1050.0, column: \"middle_count\")\n  |> stateCount(fn: (r) => r._value >= 1050.0, column: \"high_count\")\n  |> map(fn: (r) => ({r with consecutive_count: if r._value < 950.0 then r.low_count else if r._value < 1050.0 then r.middle_count else r.high_count}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "device_name",
+            "machine_id",
+            "low_count",
+            "middle_count",
+            "high_count",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each Hydroforming 4 active-power reading during the final 10 seconds of August 1, 2023, how many watts above or below 1 kW was it, treating below-threshold differences as negative?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T23:59:50Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 4\")\n  |> map(fn: (r) => ({r with difference_from_1kw_w: if r._value >= 1000.0 then r._value - 1000.0 else 0.0 - (1000.0 - r._value)}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "_value",
+            "device_id",
+            "device_name",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Between 8:00 and 9:00 a.m. on August 1, 2023, how many interruption minutes were recorded per 100 units produced in each report from Hydroforming 12 and Hydroforming 4?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T08:00:00Z, stop: 2023-08-01T09:00:00Z)\n  |> filter(fn: (r) => (r.device_name == \"Hydroforming 12\" or r.device_name == \"Hydroforming 4\") and (r._field == \"interruption_minutes\" or r._field == \"quantity_produced\"))\n  |> group()\n  |> pivot(rowKey: [\"_time\", \"device_name\", \"product_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with _value: r.interruption_minutes / r.quantity_produced * 100.0}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "interruption_minutes",
+            "quantity_produced"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-008",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across all recorded telemetry, how do the machines compare in average electrical power?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-08-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> mean()\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-009",
+      "difficulty": "easy",
+      "intents": [
+        "C5",
+        "C8"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "What is the first measurement alphabetically in the bucket's discoverable catalog?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-08-03T00:00:00Z)\n  |> filter(fn: (r) => r._field == \"record_present\")\n  |> group(columns: [\"_measurement\"]) |> first()\n  |> keep(columns: [\"_measurement\"]) |> rename(columns: {_measurement: \"_value\"})\n  |> group() |> sort(columns: [\"_value\"]) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-010",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On August 1, when did production reports contain scrap, and what percentage of reported output was scrapped?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-03T00:00:00Z) |> filter(fn: (r) => r._measurement == \"production_reports\" and (r._field == \"quantity_produced\" or r._field == \"quantity_scrap\")) |> group() |> pivot(rowKey: [\"_time\", \"device_name\", \"machine_id\", \"product_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => exists r.quantity_produced and exists r.quantity_scrap and r.quantity_produced > 0.0 and r.quantity_scrap > 0.0) |> map(fn: (r) => ({r with scrap_percent: 100.0 * r.quantity_scrap / r.quantity_produced})) |> keep(columns: [\"_time\", \"device_name\", \"product_id\", \"scrap_percent\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each ten-minute interval on August 1, beginning at midnight, what was the last recorded power reading for each of the five machines?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\") |> group(columns: [\"device_name\"]) |> aggregateWindow(every: 10m, fn: last, createEmpty: false) |> keep(columns: [\"_time\", \"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "device_name"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "Hydroforming 4": "Hydroforming 4",
+              "Hydroforming 5": "Hydroforming 5",
+              "Hydroforming 8": "Hydroforming 8",
+              "Hydroforming 9": "Hydroforming 9",
+              "Hydroforming 12": "Hydroforming 12"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement",
+              "_field",
+              "device_id",
+              "machine_id"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 10:00 and 10:10 on August 1, when did Hydroforming 8's power fall from the preceding reading?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T10:00:00Z, stop: 2023-08-01T10:10:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\"))\n  |> group(columns: [\"device_name\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When did Hydroforming 12's source channel 11 switch state during the June 1 telemetry period?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-06-01T05:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\" and r.device_name == \"Hydroforming 12\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with state_code: if r._value then 1 else 0}))\n  |> difference(columns: [\"state_code\"], nonNegative: false)\n  |> filter(fn: (r) => r.state_code != 0)\n  |> keep(columns: [\"_time\", \"state_code\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "state_code"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On August 1, when did Hydroforming 4 and Hydroforming 12 start production reports simultaneously?",
+      "gold_query": "machine_4 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.device_name == \"Hydroforming 4\" and r._field == \"record_present\")\n  |> keep(columns: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, machine_4_present: true}))\nmachine_12 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.device_name == \"Hydroforming 12\" and r._field == \"record_present\")\n  |> keep(columns: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, machine_12_present: true}))\njoin(tables: {machine_4: machine_4, machine_12: machine_12}, on: [\"_time\"])\n  |> group() |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "machine_4_present",
+            "machine_12_present"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On August 1, when did a Hydroforming 4 report begin during a Hydroforming 12 operation interval, including intervals that began at the same time?",
+      "gold_query": "machine_4 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.device_name == \"Hydroforming 4\" and r._field == \"end_time\")\n  |> map(fn: (r) => ({key: \"all\", machine_4_start: r._time}))\nmachine_12 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.device_name == \"Hydroforming 12\" and r._field == \"end_time\")\n  |> map(fn: (r) => ({key: \"all\", machine_12_start: r._time, machine_12_end: time(v: r._value)}))\njoin(tables: {machine_4: machine_4, machine_12: machine_12}, on: [\"key\"])\n  |> filter(fn: (r) => r.machine_4_start >= r.machine_12_start and r.machine_4_start < r.machine_12_end)\n  |> map(fn: (r) => ({_time: r.machine_4_start, overlapping_machine_12_start: r.machine_12_start, overlapping_machine_12_end: r.machine_12_end}))\n  |> group() |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])\n  |> unique(column: \"_time\")",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the change in the mean of all recorded machine power readings from June 1 to August 1, in watts, taking the August mean minus the June mean?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group()\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the recorded telemetry, how much higher or lower was the sample standard deviation of all machine power readings in each quarter-hour interval than in the preceding interval with data?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group()\n  |> aggregateWindow(every: 15m, fn: stddev, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-018",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How did Hydroforming 4's and Hydroforming 12's hourly mean power compare across the recorded telemetry?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 4\" or r.device_name == \"Hydroforming 12\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> keep(columns: [\"_time\", \"Hydroforming 4\", \"Hydroforming 12\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "_time"
+            ],
+            "field_column": "device_name",
+            "value_column": "_value",
+            "fields": {
+              "Hydroforming 4": "Hydroforming 4",
+              "Hydroforming 12": "Hydroforming 12"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-019",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "For each recorded day, how many distinct machine-product reporting series were active?",
+      "gold_query": "import \"strings\"\n\nfrom(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"record_present\" and r._value == true)\n  |> map(fn: (r) => ({r with series_name: strings.joinStr(arr: [r.device_name, r.product_id], v: \"/\"), _value: 1}))\n  |> group()\n  |> window(every: 1d)\n  |> distinct(column: \"series_name\")\n  |> count(column: \"_value\")\n  |> map(fn: (r) => ({_time: r._start, active_reporting_series: r._value}))\n  |> group()\n  |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-020",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the available reports, what percentage of total output across all machines was good rather than scrap in each two-hour period starting from midnight, assigning each report's full output to the period in which it began?",
+      "gold_query": "produced = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"produced\"})\n\nscrap = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_scrap\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: sum, createEmpty: false)\n  |> rename(columns: {_value: \"scrap\"})\n\njoin(tables: {p: produced, s: scrap}, on: [\"_time\"])\n  |> filter(fn: (r) => r.produced > 0.0)\n  |> map(fn: (r) => ({_time: r._time, good_unit_yield: 100.0 * (r.produced - r.scrap) / r.produced}))",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-021",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During the first hour of August 1, how much did power change from the first to the last reading for Hydroforming 4 and Hydroforming 8?",
+      "gold_query": "base = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 4\" or r.device_name == \"Hydroforming 8\"))\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n\nstarts = base |> first() |> rename(columns: {_value: \"first_power\"})\nends = base |> last() |> rename(columns: {_value: \"last_power\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"device_name\"])\n  |> map(fn: (r) => ({device_name: r.device_name, first_power: r.first_power, last_power: r.last_power, net_change: r.last_power - r.first_power}))\n  |> group()\n  |> sort(columns: [\"device_name\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "first_power",
+            "last_power"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During August 1, when did Hydroforming 4 contain the complete set of discoverable production-report attributes?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nfield_count = schema.measurementFieldKeys(bucket: \"influx2_hydroforming\", measurement: \"production_reports\", start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> group() |> count() |> findRecord(fn: (key) => true, idx: 0)\nfrom(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r.device_name == \"Hydroforming 4\")\n  |> map(fn: (r) => ({_time: r._time, present: 1}))\n  |> group(columns: [\"_time\"]) |> sum(column: \"present\")\n  |> filter(fn: (r) => r.present == field_count._value)\n  |> group() |> sort(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "present"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-023",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Hydroforming 4's half-hour ending power change direction between 06:00 and 18:00 on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T06:00:00Z, stop: 2023-08-01T18:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 4\")\n  |> group()\n  |> aggregateWindow(every: 30m, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with direction: if r._value > 0.0 then 1 else if r._value < 0.0 then -1 else 0}))\n  |> difference(columns: [\"direction\"], nonNegative: false)\n  |> filter(fn: (r) => r.direction == 2 or r.direction == -2)\n  |> keep(columns: [\"_time\", \"direction\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "direction"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What were Hydroforming 9's five smallest upward power jumps between 06:00 and 09:00 on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T06:00:00Z, stop: 2023-08-01T09:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 9\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 5)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-025",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When was Hydroforming 8's last single-reading power drop greater than 300 W between noon and 20:00 on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T12:00:00Z, stop: 2023-08-01T20:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 8\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < -300.0)\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-026",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Hydroforming 5's source channel 11 make its third state transition during the late shift on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T22:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\" and r.device_name == \"Hydroforming 5\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with state_code: if r._value then 1 else 0}))\n  |> difference(columns: [\"state_code\"], nonNegative: false)\n  |> filter(fn: (r) => r.state_code != 0)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\", \"state_code\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "state_code"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the machines active during the first hour of August 1 by their largest upward power jump.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-01T01:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0)\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-028",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the machines by their net power change from the beginning to the end of the June 1 telemetry period.",
+      "gold_query": "base = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-06-01T05:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n\nstarts = base |> first() |> rename(columns: {_value: \"first_power\"})\nends = base |> last() |> rename(columns: {_value: \"last_power\"})\n\njoin(tables: {s: starts, e: ends}, on: [\"device_name\"])\n  |> map(fn: (r) => ({device_name: r.device_name, net_change: r.last_power - r.first_power}))\n  |> group()\n  |> sort(columns: [\"net_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "net_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On August 1, rank products by their smallest signed change in output between consecutive reports for the same product across all machines, using later output minus earlier output and placing the lowest values first.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group(columns: [\"product_id\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"product_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which telemetry attributes had the latest first recorded appearances on August 1, considering all machines, and when was each first recorded that day?",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\")\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group(columns: [\"_field\"])\n  |> sort(columns: [\"_time\"])\n  |> first()\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n\nbest = candidates |> limit(n: 1) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r._time == best._time) |> keep(columns: [\"_field\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which two machine telemetry streams stopped reporting earliest on August 1, and when did they stop?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"record_present\" and r._value == true)\n  |> group(columns: [\"device_name\"])\n  |> last()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 2)\n  |> keep(columns: [\"device_name\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the smallest nonzero absolute change between consecutive populated 15-minute plant-wide average power values over the full record?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\") |> group() |> aggregateWindow(every: 15m, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change_w: if r._value < 0.0 then -r._value else r._value})) |> filter(fn: (r) => r.absolute_change_w > 0.0) |> sort(columns: [\"absolute_change_w\"]) |> limit(n: 1) |> keep(columns: [\"absolute_change_w\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the second-largest drop in total reported production from one active hour to the next?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-08-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group() |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\")\n  |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> sort(columns: [\"_value\"]) |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the recorded telemetry, what was the change from each populated hour to the next in the ratio of Hydroforming 9's hourly mean power to Hydroforming 8's, taking the later ratio minus the earlier one?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\" or r.device_name == \"Hydroforming 9\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with power_ratio: r[\"Hydroforming 9\"] / r[\"Hydroforming 8\"]}))\n  |> difference(columns: [\"power_ratio\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"power_ratio\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across all available reports, which three two-hour periods starting from midnight had the lowest total output across all machines, assigning reports by their start times and considering only periods with reports?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: sum, createEmpty: false)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-036",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When was Hydroforming 4's second-lowest hourly mean power across the recorded telemetry?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 4\")\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"hourly_mean_power_w\"})\n  |> keep(columns: [\"_time\", \"device_name\", \"machine_id\", \"hourly_mean_power_w\"])\n  |> group()\n  |> sort(columns: [\"hourly_mean_power_w\", \"_time\"])\n  |> limit(n: 1, offset: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-037",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each machine, what were its lowest and highest hourly mean power readings across the recorded telemetry?",
+      "gold_query": "hourly = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n\nlows = hourly |> min() |> rename(columns: {_value: \"lowest_mean_power\"})\nhighs = hourly |> max() |> rename(columns: {_value: \"highest_mean_power\"})\n\njoin(tables: {l: lows, h: highs}, on: [\"device_name\"])\n  |> keep(columns: [\"device_name\", \"lowest_mean_power\", \"highest_mean_power\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "device_name"
+            ],
+            "field_column": "_field",
+            "value_column": "_value",
+            "fields": {
+              "lowest_mean_power": "lowest_mean_power",
+              "highest_mean_power": "highest_mean_power"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "With the recorded telemetry grouped into two-hour intervals starting at midnight, what were the first two intervals in which Hydroforming 5's first power reading was lower than its first reading in the preceding interval with data?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 5\")\n  |> group()\n  |> aggregateWindow(every: 2h, fn: first, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-039",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Hydroforming 12 record its third-largest decline between consecutive hourly ending power readings?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 12\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> sort(columns: [\"_value\"])\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-040",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 1, in which half-hour intervals did Hydroforming 4's proportion of source-channel-11 true readings move from below 75% to at least 75%, or vice versa, compared with the preceding interval with readings?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\" and r.device_name == \"Hydroforming 4\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> group()\n  |> aggregateWindow(every: 30m, fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with state: if r._value >= 0.75 then 1 else 0}))\n  |> difference(columns: [\"state\"], nonNegative: false)\n  |> filter(fn: (r) => r.state != 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 1, what was the change from each hour to the next in Hydroforming 9's hourly mean power minus Hydroforming 8's, taking the later difference minus the earlier one?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\" or r.device_name == \"Hydroforming 9\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with power_gap: r[\"Hydroforming 9\"] - r[\"Hydroforming 8\"]}))\n  |> difference(columns: [\"power_gap\"], nonNegative: false)\n  |> keep(columns: [\"_time\", \"power_gap\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What were the latest three two-hour intervals in which Hydroforming 8's mean power exceeded 1 kW on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 8\")\n  |> aggregateWindow(every: 2h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> filter(fn: (r) => r._value > 1000.0)\n  |> rename(columns: {_value: \"mean_power_w\"})\n  |> keep(columns: [\"_time\", \"device_name\", \"mean_power_w\"])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which hourly intervals on August 1 had a ratio of the sample standard deviation to the mean of all machine power readings at or below the 25th percentile of that ratio across the day's hourly intervals?",
+      "gold_query": "means = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"mean_power\"})\n\nspreads = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group()\n  |> aggregateWindow(every: 1h, fn: stddev, createEmpty: false)\n  |> rename(columns: {_value: \"stddev_power\"})\n\nvariability = join(tables: {m: means, s: spreads}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, coefficient_of_variation: r.stddev_power / r.mean_power}))\n\ncutoff = variability\n  |> map(fn: (r) => ({r with _value: r.coefficient_of_variation}))\n  |> quantile(q: 0.25, method: \"exact_selector\")\n  |> findRecord(fn: (key) => true, idx: 0)\n\nvariability\n  |> filter(fn: (r) => r.coefficient_of_variation <= cutoff._value)\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which four-hour period starting from midnight on August 1 had the second-lowest total interruption time across reports beginning in that period, considering only periods with reports?",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"interruption_minutes\")\n  |> group()\n  |> aggregateWindow(every: 4h, fn: sum, createEmpty: false)\n\nranked = candidates\n  |> keep(columns: [\"_value\"])\n  |> unique(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: false)\n  |> limit(n: 1, offset: 1)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_value\"] == ranked[\"_value\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-045",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Rank the machines from lowest to highest by their median hourly mean power across the recorded telemetry.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> median()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-046",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did Hydroforming 9's per-report scrap rate first rise from its preceding report on August 1?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and (r._field == \"quantity_produced\" or r._field == \"quantity_scrap\") and r.device_name == \"Hydroforming 9\")\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => r.quantity_produced > 0.0)\n  |> map(fn: (r) => ({r with scrap_rate: 100.0 * r.quantity_scrap / r.quantity_produced}))\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"scrap_rate\"], nonNegative: false)\n  |> filter(fn: (r) => r.scrap_rate > 0.0)\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"scrap_rate\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "scrap_rate"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which were the first two hours on August 1 when Hydroforming 8's last recorded power reading was higher than Hydroforming 9's last reading in the same hour?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\" or r.device_name == \"Hydroforming 9\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: last, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => r[\"Hydroforming 8\"] > r[\"Hydroforming 9\"])\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What were the latest three half-hour intervals on August 1 when Hydroforming 4 and Hydroforming 9 ended in different source-channel-11 states?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\" and (r.device_name == \"Hydroforming 4\" or r.device_name == \"Hydroforming 9\"))\n  |> aggregateWindow(every: 30m, fn: last, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\", \"device_name\"])\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> filter(fn: (r) => exists r[\"Hydroforming 4\"] and exists r[\"Hydroforming 9\"] and r[\"Hydroforming 4\"] != r[\"Hydroforming 9\"])\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "Hydroforming 4",
+            "Hydroforming 9"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-049",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full record, which three quarter-hour intervals had the smallest nonzero absolute changes in Hydroforming 9's power range, defined as the highest reading minus the lowest within an interval, compared with the preceding interval with readings?",
+      "gold_query": "base = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 9\")\n  |> group()\n  |> window(every: 15m)\n\nhighs = base |> max() |> rename(columns: {_value: \"highest\"})\nlows = base |> min() |> rename(columns: {_value: \"lowest\"})\n\njoin(tables: {h: highs, l: lows}, on: [\"_start\", \"_stop\"])\n  |> map(fn: (r) => ({_time: r._stop, power_range: r.highest - r.lowest}))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"power_range\"], nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r.power_range < 0.0 then -r.power_range else r.power_range}))\n  |> filter(fn: (r) => r.magnitude > 0.0)\n  |> sort(columns: [\"magnitude\"])\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the machines by how many hourly mean-power declines they recorded across the available telemetry.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value < 0.0)\n  |> count()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-051",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Rank the machines from the most negative to the most positive average hourly change in their source-channel-11 true share.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\")\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"device_name\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the available reports, rank product IDs from most negative to most positive by their average change in total output across all machines between successive three-hour periods with reports for that product. Use three-hour periods starting at midnight, and assign each report’s full output to the period in which it starts.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group(columns: [\"product_id\"])\n  |> aggregateWindow(every: 3h, fn: sum, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> group(columns: [\"product_id\"])\n  |> mean()\n  |> group()\n  |> filter(fn: (r) => exists r._value)\n  |> sort(columns: [\"_value\"])\n  |> keep(columns: [\"product_id\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 1, how did machines rank from largest to smallest by their greatest absolute change in mean power between successive hours with readings?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with _value: if r._value < 0.0 then -r._value else r._value}))\n  |> group(columns: [\"device_name\"])\n  |> max()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On August 1, rank machines from lowest to highest by their average absolute hour-to-hour change in power variability relative to their own hourly mean.",
+      "gold_query": "means = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"mean_power\"})\n\nspread = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: stddev, createEmpty: false)\n  |> rename(columns: {_value: \"stddev_power\"})\n\njoin(tables: {m: means, s: spread}, on: [\"_time\", \"device_name\"])\n  |> map(fn: (r) => ({r with variability: r.stddev_power / r.mean_power}))\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"variability\"], nonNegative: false)\n  |> map(fn: (r) => ({r with absolute_change: if r.variability < 0.0 then -r.variability else r.variability}))\n  |> group(columns: [\"device_name\"])\n  |> mean(column: \"absolute_change\")\n  |> group()\n  |> sort(columns: [\"absolute_change\"])\n  |> keep(columns: [\"device_name\", \"absolute_change\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "absolute_change",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-055",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 1, rank machines whose fleet-power share both rose and fell from one hour to the next by their largest hourly gain, greatest first, breaking ties in favor of the smaller worst hourly loss. A machine’s hourly fleet-power share is its mean power for that hour divided by the sum of all machines’ mean power for the same hour.",
+      "gold_query": "hourly = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n\nfleet = hourly\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> rename(columns: {_value: \"fleet_power\"})\n\nchanges = join(tables: {m: hourly, f: fleet}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with power_share: r._value / r.fleet_power}))\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(columns: [\"power_share\"], nonNegative: false)\n\ngains = changes\n  |> filter(fn: (r) => r.power_share > 0.0)\n  |> group(columns: [\"device_name\"])\n  |> max(column: \"power_share\")\n  |> rename(columns: {power_share: \"largest_gain\"})\n\nlosses = changes\n  |> filter(fn: (r) => r.power_share < 0.0)\n  |> group(columns: [\"device_name\"])\n  |> min(column: \"power_share\")\n  |> rename(columns: {power_share: \"smallest_loss\"})\n\njoin(tables: {g: gains, l: losses}, on: [\"device_name\"])\n  |> group()\n  |> sort(columns: [\"largest_gain\", \"smallest_loss\"], desc: true)\n  |> keep(columns: [\"device_name\", \"largest_gain\", \"smallest_loss\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_gain",
+              "direction": "desc"
+            },
+            {
+              "column": "smallest_loss",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 1, in which hours did Hydroforming 9's mean power minus Hydroforming 8's mean power move from below 100 W to at least 100 W, or vice versa, compared with the preceding hour?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\" or r.device_name == \"Hydroforming 9\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with power_lead: r[\"Hydroforming 9\"] - r[\"Hydroforming 8\"]}))\n  |> map(fn: (r) => ({r with above_100: if r.power_lead >= 100.0 then 1 else 0}))\n  |> difference(columns: [\"above_100\"], nonNegative: false)\n  |> filter(fn: (r) => r.above_100 != 0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 1, in which half-hour intervals did Hydroforming 4's fraction of source-channel-11 true readings switch directly from higher than Hydroforming 12's to lower than it, or vice versa, compared with the preceding half-hour interval?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"state_11\" and (r.device_name == \"Hydroforming 4\" or r.device_name == \"Hydroforming 12\"))\n  |> map(fn: (r) => ({r with _value: if r._value then 1.0 else 0.0}))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 30m, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with share_gap: r[\"Hydroforming 4\"] - r[\"Hydroforming 12\"]}))\n  |> map(fn: (r) => ({r with sign: if r.share_gap > 0.0 then 1 else if r.share_gap < 0.0 then -1 else 0}))\n  |> difference(columns: [\"sign\"], nonNegative: false)\n  |> filter(fn: (r) => r.sign == 2 or r.sign == -2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the two recorded telemetry days, in which hours did the number of machines with at least one power reading differ from the preceding hour with power data, and what was the signed change in that count?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: 1}))\n  |> group(columns: [\"_time\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How did each machine's share of hourly good-piece output change from one active hour to the next?",
+      "gold_query": "good_reports = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-08-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and (r._field == \"quantity_produced\" or r._field == \"quantity_scrap\"))\n  |> pivot(rowKey: [\"_time\", \"device_id\", \"device_name\", \"machine_id\", \"product_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({_time: r._time, device_name: r.device_name, _value: r.quantity_produced - r.quantity_scrap}))\nhourly = good_reports |> group(columns: [\"device_name\"]) |> aggregateWindow(every: 1h, fn: sum, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"machine_good_output\"})\ntotals = hourly |> group(columns: [\"_time\"]) |> sum(column: \"machine_good_output\") |> rename(columns: {machine_good_output: \"fleet_good_output\"})\njoin(tables: {hourly: hourly, totals: totals}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, device_name: r.device_name, _value: 100.0 * r.machine_good_output / r.fleet_good_output}))\n  |> group(columns: [\"device_name\"]) |> sort(columns: [\"_time\"]) |> difference(nonNegative: false)\n  |> group() |> sort(columns: [\"device_name\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "device_name"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "Hydroforming 4": "Hydroforming 4",
+              "Hydroforming 5": "Hydroforming 5",
+              "Hydroforming 8": "Hydroforming 8",
+              "Hydroforming 9": "Hydroforming 9",
+              "Hydroforming 12": "Hydroforming 12"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement",
+              "_field",
+              "device_id",
+              "machine_id"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-060",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During August 1, how did the hourly electrical-energy gap between Hydroforming 8 and Hydroforming 9 change from one hour to the next?",
+      "gold_query": "a=from(bucket:\"influx2_hydroforming\") |> range(start:2023-08-01T00:00:00Z,stop:2023-08-02T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"machine_telemetry\" and r.device_name==\"Hydroforming 8\" and r._field==\"power_w\") |> group() |> aggregateWindow(every:1h,fn:(column,tables=<-) => tables |> integral(unit:1h),createEmpty:false,timeSrc:\"_start\") |> rename(columns:{_value:\"a_energy\"})\nb=from(bucket:\"influx2_hydroforming\") |> range(start:2023-08-01T00:00:00Z,stop:2023-08-02T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"machine_telemetry\" and r.device_name==\"Hydroforming 9\" and r._field==\"power_w\") |> group() |> aggregateWindow(every:1h,fn:(column,tables=<-) => tables |> integral(unit:1h),createEmpty:false,timeSrc:\"_start\") |> rename(columns:{_value:\"b_energy\"})\njoin(tables:{a:a,b:b},on:[\"_time\"]) |> map(fn:(r)=>({_time:r._time,_value:r.a_energy-r.b_energy})) |> sort(columns:[\"_time\"]) |> difference(nonNegative:false)",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each machine, how many percentage points did its daily OEE quality ratio, defined as good units as a percentage of total output, change from June 1 to August 1, using the full quantities from reports beginning on each day?",
+      "gold_query": "from(bucket:\"influx2_hydroforming\") |> range(start:2023-06-01T00:00:00Z,stop:2023-08-03T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"production_reports\" and (r._field==\"quantity_produced\" or r._field==\"quantity_scrap\")) |> pivot(rowKey:[\"_time\",\"device_name\",\"product_id\"],columnKey:[\"_field\"],valueColumn:\"_value\") |> map(fn:(r)=>({_time:r._time,device_name:r.device_name,good:r.quantity_produced-r.quantity_scrap,total:r.quantity_produced})) |> group(columns:[\"device_name\"]) |> window(every:1d) |> reduce(identity:{good:0.0,total:0.0},fn:(r,accumulator)=>({good:accumulator.good+r.good,total:accumulator.total+r.total})) |> map(fn:(r)=>({_time:r._start,device_name:r.device_name,_value:100.0*r.good/r.total})) |> window(every:inf) |> group(columns:[\"device_name\"]) |> sort(columns:[\"_time\"]) |> difference(nonNegative:false)\n  |> keep(columns: [\"device_name\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-062",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three hours on August 1 had the narrowest gap between the highest and lowest machine mean power?",
+      "gold_query": "hourly = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false)\n  |> group(columns: [\"_time\"])\n\nhighs = hourly |> max() |> rename(columns: {_value: \"highest\"})\nlows = hourly |> min() |> rename(columns: {_value: \"lowest\"})\n\njoin(tables: {h: highs, l: lows}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, power_spread: r.highest - r.lowest}))\n  |> group()\n  |> sort(columns: [\"power_spread\"])\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "power_spread"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What were the latest two two-hour intervals on August 1 when Hydroforming 8 and Hydroforming 9 together averaged more than 2,800 W?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and (r.device_name == \"Hydroforming 8\" or r.device_name == \"Hydroforming 9\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 2h, fn: mean, createEmpty: false)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with combined_power: r[\"Hydroforming 8\"] + r[\"Hydroforming 9\"]}))\n  |> filter(fn: (r) => r.combined_power > 2800.0)\n  |> sort(columns: [\"_time\"], desc: true)\n  |> limit(n: 2)\n  |> keep(columns: [\"_time\", \"combined_power\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "combined_power"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which three-hour period starting from midnight on August 1 had the third-smallest absolute difference in total output reported by Hydroforming 12 and Hydroforming 4, assigning reports by their start times?",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\" and (r.device_name == \"Hydroforming 4\" or r.device_name == \"Hydroforming 12\"))\n  |> group(columns: [\"device_name\"])\n  |> aggregateWindow(every: 3h, fn: sum, createEmpty: true)\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"device_name\"], valueColumn: \"_value\")\n  |> map(fn: (r) => ({r with output_gap: r[\"Hydroforming 12\"] - r[\"Hydroforming 4\"]}))\n  |> map(fn: (r) => ({r with magnitude: if r.output_gap < 0.0 then -r.output_gap else r.output_gap}))\n\nranked = candidates\n  |> keep(columns: [\"magnitude\"])\n  |> unique(column: \"magnitude\")\n  |> sort(columns: [\"magnitude\"], desc: false)\n  |> limit(n: 1, offset: 2)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"magnitude\"] == ranked[\"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During August 1, which hours contained power observations for every machine discoverable in the telemetry catalog?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\nn=schema.measurementTagValues(bucket:\"influx2_hydroforming\",measurement:\"machine_telemetry\",tag:\"device_name\",start:2023-08-01T00:00:00Z,stop:2023-08-02T00:00:00Z) |> group() |> count() |> findRecord(fn:(key)=>true,idx:0)\nfrom(bucket:\"influx2_hydroforming\") |> range(start:2023-08-01T00:00:00Z,stop:2023-08-02T00:00:00Z) |> filter(fn:(r)=>r._measurement==\"machine_telemetry\" and r._field==\"power_w\") |> group(columns:[\"device_name\"]) |> aggregateWindow(every:1h,fn:count,createEmpty:false,timeSrc:\"_start\") |> group(columns:[\"_time\"]) |> count() |> filter(fn:(r)=>r._value==n._value) |> group() |> sort(columns:[\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-066",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During August 1, which hourly windows had first-pass yield above 90% for at least two machines?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-03T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and (r._field == \"quantity_produced\" or r._field == \"quantity_scrap\" or r._field == \"cycle_time\" or r._field == \"interruption_minutes\"))\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> filter(fn:(r)=>r.quantity_produced>0.0)\n  |> map(fn:(r)=>({_time:r._time,device_name:r.device_name,_value:100.0*(r.quantity_produced-r.quantity_scrap)/r.quantity_produced}))\n  |> group(columns:[\"device_name\"])\n  |> aggregateWindow(every:1h,fn:mean,createEmpty:false)\n  |> filter(fn:(r)=>r._value>90.0)\n  |> group(columns:[\"_time\"])\n  |> count()\n  |> filter(fn:(r)=>r._value>=2)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_value"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which three machines had the largest percentage increase in reported output from one report to the next on August 1, and when did each increase occur?",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"quantity_produced\")\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> duplicate(column: \"_value\", as: \"current_output\")\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 0.0 and r.current_output - r._value > 0.0)\n  |> map(fn: (r) => ({r with percentage_increase: 100.0 * r._value / (r.current_output - r._value)}))\n  |> sort(columns: [\"percentage_increase\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"percentage_increase\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"device_name\", \"_time\", \"percentage_increase\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "percentage_increase"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-068",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the machines by the largest increase in time between consecutive power readings on August 1, and identify when it occurred.",
+      "gold_query": "from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\")\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> elapsed(unit: 1ms)\n  |> difference(columns: [\"elapsed\"], nonNegative: false)\n  |> sort(columns: [\"elapsed\"], desc: true)\n  |> limit(n: 1)\n  |> group()\n  |> sort(columns: [\"elapsed\"], desc: true)\n  |> keep(columns: [\"device_name\", \"_time\", \"elapsed\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "elapsed",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-069",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When and on which machine did the third-smallest absolute change in interruption minutes between consecutive reports for the same machine beginning on August 1 occur?",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"production_reports\" and r._field == \"interruption_minutes\")\n  |> group(columns: [\"device_name\"])\n  |> sort(columns: [\"_time\"])\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> group()\n\nranked = candidates\n  |> keep(columns: [\"magnitude\"])\n  |> unique(column: \"magnitude\")\n  |> sort(columns: [\"magnitude\"], desc: false)\n  |> limit(n: 1, offset: 2)\n  |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"magnitude\"] == ranked[\"magnitude\"])\n  |> keep(columns: [\"device_name\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-070",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During August 1, which two machine/telemetry-field series stopped reporting earliest, and how many observations did they contribute?",
+      "gold_query": "data = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\")\n\ncounts = data\n  |> group(columns: [\"device_name\", \"_field\"])\n  |> count()\n  |> rename(columns: {_value: \"observations\"})\n\nlast_seen = data\n  |> group(columns: [\"device_name\", \"_field\"])\n  |> last()\n  |> keep(columns: [\"device_name\", \"_field\", \"_time\"])\n\njoin(tables: {c: counts, l: last_seen}, on: [\"device_name\", \"_field\"])\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 2)\n  |> keep(columns: [\"device_name\", \"_field\", \"_time\", \"observations\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "_time"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which measurement-attribute pair had the second-shortest retained lifespan on August 1, and when did that span begin and end?",
+      "gold_query": "firstSeen = from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-03T00:00:00Z) |> group(columns: [\"_measurement\", \"_field\"]) |> first() |> rename(columns: {_time: \"first_time\"}) |> keep(columns: [\"_measurement\", \"_field\", \"first_time\"])\nlastSeen = from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-03T00:00:00Z) |> group(columns: [\"_measurement\", \"_field\"]) |> last() |> rename(columns: {_time: \"last_time\"}) |> keep(columns: [\"_measurement\", \"_field\", \"last_time\"])\njoin(tables: {first: firstSeen, last: lastSeen}, on: [\"_measurement\", \"_field\"]) |> map(fn: (r) => ({r with lifespan_seconds: float(v: uint(v: r.last_time) - uint(v: r.first_time)) / 1000000000.0})) |> group() |> sort(columns: [\"lifespan_seconds\"]) |> limit(n: 1, offset: 1) |> keep(columns: [\"_measurement\", \"_field\", \"first_time\", \"last_time\", \"lifespan_seconds\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "lifespan_seconds"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across the full record, which machine and populated 20-minute interval had the smallest nonzero change in its average-power deviation from the plant-wide average?",
+      "gold_query": "deviceMeans = from(bucket: \"influx2_hydroforming\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\") |> group(columns: [\"device_name\"]) |> aggregateWindow(every: 20m, fn: mean, createEmpty: false)\nplantMeans = from(bucket: \"influx2_hydroforming\") |> range(start: 0) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\") |> group() |> aggregateWindow(every: 20m, fn: mean, createEmpty: false)\njoin(tables: {device: deviceMeans, plant: plantMeans}, on: [\"_time\"]) |> map(fn: (r) => ({r with deviation_w: r._value_device - r._value_plant})) |> group(columns: [\"device_name\"]) |> difference(nonNegative: false, columns: [\"deviation_w\"]) |> map(fn: (r) => ({r with absolute_deviation_change_w: if r.deviation_w < 0.0 then -r.deviation_w else r.deviation_w})) |> filter(fn: (r) => r.absolute_deviation_change_w > 0.0) |> group() |> sort(columns: [\"absolute_deviation_change_w\"]) |> limit(n: 1) |> keep(columns: [\"_time\", \"device_name\", \"absolute_deviation_change_w\"])\n  |> keep(columns: [\"_time\", \"device_name\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id",
+            "absolute_deviation_change_w"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-073",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the full record, which measurement had the most recent direct reversal from an increasing to a decreasing number of records per hour, or vice versa, and when did it occur? Compare each hour with the preceding hour containing records for that measurement.",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r._field == \"record_present\")\n  |> group(columns: [\"_measurement\"])\n  |> aggregateWindow(every: 1h, fn: count, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with direction: if r._value > 0 then 1 else if r._value < 0 then -1 else 0}))\n  |> difference(columns: [\"direction\"], nonNegative: false)\n  |> filter(fn: (r) => r.direction == 2 or r.direction == -2)\n  |> group()\n\nbest = candidates |> max(column: \"_time\") |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"_time\"] == best[\"_time\"])\n  |> keep(columns: [\"_time\", \"_measurement\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On August 1, which hour had the smallest nonzero absolute change from the preceding hour in the mean squared difference between Hydroforming 8's and Hydroforming 9's minute-by-minute mean power, averaging only minutes with readings for both machines?",
+      "gold_query": "m8 = from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 8\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"m8_power\"})\nm9 = from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 9\") |> group() |> aggregateWindow(every: 1m, fn: mean, createEmpty: false, timeSrc: \"_start\") |> rename(columns: {_value: \"m9_power\"})\ncandidates = join(tables: {m8: m8, m9: m9}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, _value: (r.m8_power - r.m9_power) * (r.m8_power - r.m9_power)})) |> group() |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value})) |> filter(fn: (r) => r.magnitude > 0.0)\n\nbest = candidates |> min(column: \"magnitude\") |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"magnitude\"] == best[\"magnitude\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "During the June 1 recording, when did the ratio of the sum of Hydroforming 4's and Hydroforming 8's separate ten-minute mean power to Hydroforming 12's ten-minute mean power first switch directly from rising to falling or vice versa, considering intervals with readings for all three and nonzero mean power for Hydroforming 12?",
+      "gold_query": "m4 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-06-01T05:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 4\")\n  |> group()\n  |> aggregateWindow(every: 10m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"m4_power\"})\n\nm8 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-06-01T05:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 8\")\n  |> group()\n  |> aggregateWindow(every: 10m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"m8_power\"})\n\nm12 = from(bucket: \"influx2_hydroforming\")\n  |> range(start: 2023-06-01T00:00:00Z, stop: 2023-06-01T05:29:00Z)\n  |> filter(fn: (r) => r._measurement == \"machine_telemetry\" and r._field == \"power_w\" and r.device_name == \"Hydroforming 12\")\n  |> group()\n  |> aggregateWindow(every: 10m, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> rename(columns: {_value: \"m12_power\"})\n\npair = join(tables: {m4: m4, m8: m8}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, pair_power: r.m4_power + r.m8_power}))\n\njoin(tables: {m12: m12, pair: pair}, on: [\"_time\"])\n  |> filter(fn: (r) => r.m12_power != 0.0)\n  |> map(fn: (r) => ({_time: r._time, power_ratio: r.pair_power / r.m12_power}))\n  |> difference(columns: [\"power_ratio\"], nonNegative: false)\n  |> map(fn: (r) => ({r with direction: if r.power_ratio > 0.0 then 1 else if r.power_ratio < 0.0 then -1 else 0}))\n  |> difference(columns: [\"direction\"], nonNegative: false)\n  |> filter(fn: (r) => r.direction == 2 or r.direction == -2)\n  |> sort(columns: [\"_time\"])\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-hydroforming-076",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On August 1, which product and hour had the largest absolute change in the mean per-report ratio of scrap pieces to interruption minutes compared with that product’s preceding hour with qualifying reports, including only reports that began in each hour and had positive interruption time, with each report weighted equally?",
+      "gold_query": "candidates = from(bucket: \"influx2_hydroforming\") |> range(start: 2023-08-01T00:00:00Z, stop: 2023-08-02T00:00:00Z) |> filter(fn: (r) => r._measurement == \"production_reports\" and (r._field == \"quantity_scrap\" or r._field == \"interruption_minutes\")) |> pivot(rowKey: [\"_time\", \"device_name\", \"product_id\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.interruption_minutes > 0.0) |> map(fn: (r) => ({r with _value: r.quantity_scrap / r.interruption_minutes})) |> group(columns: [\"product_id\"]) |> aggregateWindow(every: 1h, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({r with absolute_change: if r._value < 0.0 then -r._value else r._value})) |> group()\n\nbest = candidates |> max(column: \"absolute_change\") |> findRecord(fn: (key) => true, idx: 0)\n\ncandidates\n  |> filter(fn: (r) => r[\"absolute_change\"] == best[\"absolute_change\"])\n  |> keep(columns: [\"_time\", \"product_id\"])",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "_field",
+            "_measurement",
+            "_start",
+            "_stop",
+            "device_id",
+            "machine_id"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_cloud_native_energy",
+  "source": {
+    "format": "prometheus_matrix_json_zip",
+    "storage": "package data symlink to ${TQTS_STORAGE_ROOT}/benchmark/packages/prometheus_cloud_native_energy/data",
+    "files": [
+      {
+        "path": "data/raw/cloud-native-energy.zip",
+        "role": "source_prometheus_matrix_json"
+      },
+      {
+        "path": "data/blocks",
+        "role": "generated_prometheus_tsdb_blocks"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "container": "prometheus-cloud-native-energy",
+    "data_path": "runtime/prometheus/data/prometheus_cloud_native_energy"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/prepare_prometheus_cloud_native_energy.py",
+        "--archive",
+        "benchmark/packages/prometheus_cloud_native_energy/data/raw/cloud-native-energy.zip",
+        "--output",
+        "benchmark/packages/prometheus_cloud_native_energy/data/blocks",
+        "--work-dir",
+        "benchmark/packages/prometheus_cloud_native_energy/data/work",
+        "--stats-out",
+        "benchmark/packages/prometheus_cloud_native_energy/data/stats.json",
+        "--image",
+        "docker.1ms.run/prom/prometheus:v2.54.1"
+      ]
+    },
+    {
+      "type": "docker_container_remove",
+      "container": "prometheus-cloud-native-energy",
+      "wait_seconds": 1
+    },
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prometheus_cloud_native_energy",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus:v2.54.1",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prometheus_cloud_native_energy",
+      "delete": true,
+      "exclude": [
+        "lock",
+        "wal",
+        "queries.active"
+      ]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-cloud-native-energy",
+      "container": "prometheus-cloud-native-energy",
+      "wait_seconds": 12
+    },
+    {
+      "type": "docker_exec",
+      "container": "prometheus-cloud-native-energy",
+      "command": [
+        "wget",
+        "-qO-",
+        "http://127.0.0.1:9090/-/ready"
+      ],
+      "retries": 30,
+      "retry_delay": 2
+    }
+  ]
+}

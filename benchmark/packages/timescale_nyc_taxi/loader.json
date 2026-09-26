@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "database_id": "timescale_nyc_taxi",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/TimescaleDB/timescale_nyc_taxi",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [{"path":"data/raw/nyc_data.tar.gz","role":"build input","bytes":424130751,"sha256":"e9f5e7aa7b102fdb101cb2cdd800f5d2729c04bf281391a2da969e0ce78e40b5"}],
+    "archive_members": ["nyc_data.sql", "nyc_data_rides.csv"]
+  },
+  "target": {"tsdb":"TimescaleDB","version":"TimescaleDB 2.27.0 on PostgreSQL 18.4","database":"tsbench_timescale_nyc_taxi","container":"timescaledb-local"},
+  "steps": [
+    {"type":"docker_compose_up","compose":"runtime/timescaledb/docker-compose.yml","container":"timescaledb-local","wait_seconds":5},
+    {"type":"docker_exec","container":"timescaledb-local","command":["pg_isready","-U","postgres","-d","postgres"],"retries":12,"retry_delay":2},
+    {"type":"local_exec","command":["python3","scripts/import_final_timescaledb.py","load","--package","timescale_nyc_taxi"]}
+  ]
+}

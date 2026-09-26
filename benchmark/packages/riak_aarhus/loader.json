@@ -1,0 +1,112 @@
+{
+  "target": {
+    "container": "riak-ts-final"
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/fetch_docker_oci.py",
+        "--repository",
+        "basho/riak-ts",
+        "--tag",
+        "ubuntu-1.5.2",
+        "--expected-manifest-digest",
+        "sha256:112642b48419fa09ec19a3ccae181f3743fed4f7c6ae555ad15bea67a3507a4c",
+        "--proxy",
+        "http://127.0.0.1:17890",
+        "--output",
+        "${TQTS_STORAGE_ROOT}/runtime/riak-ts/images/basho-riak-ts-ubuntu-1.5.2-112642b48419.oci.tar"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "docker",
+        "load",
+        "--input",
+        "${TQTS_STORAGE_ROOT}/runtime/riak-ts/images/basho-riak-ts-ubuntu-1.5.2-112642b48419.oci.tar"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "docker",
+        "tag",
+        "basho/riak-ts:ubuntu-1.5.2",
+        "ts-t2sbench/riak-ts:1.5.2-112642b48419"
+      ]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/riak-ts/docker-compose.yml",
+      "services": ["riak-ts-final"],
+      "container": "riak-ts-final",
+      "wait_seconds": 20
+    },
+    {
+      "type": "docker_exec",
+      "container": "riak-ts-final",
+      "command": ["riak", "ping"],
+      "retries": 24,
+      "retry_delay": 5
+    },
+    {
+      "type": "sync_directory",
+      "source": "${TQTS_DATA_ROOT}/benchmark_staging_data/Riak TS/riak_aarhus/data/raw",
+      "target": "${TQTS_STORAGE_ROOT}/benchmark/packages/riak_aarhus/data/raw",
+      "delete": false
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/prepare_riak_aarhus.py",
+        "--source",
+        "benchmark/packages/riak_aarhus/data/raw/demo-data-extract.csv",
+        "--sql",
+        "benchmark/packages/riak_aarhus/data/generated/riak_aarhus_import.sql",
+        "--stats",
+        "benchmark/packages/riak_aarhus/data/generated/riak_aarhus_stats.json"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/ensure_riak_ts_table.py",
+        "--container",
+        "riak-ts-final",
+        "--table",
+        "riak_aarhus_traffic",
+        "--schema",
+        "benchmark/packages/riak_aarhus/schema.sql",
+        "--columns",
+        "status,extid,ts,avg_measured_time,avg_speed,median_measured_time,vehicle_count,source_line_number,source_row_id,report_id"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/run_riak_shell.py",
+        "--container",
+        "riak-ts-final",
+        "--input",
+        "benchmark/packages/riak_aarhus/data/generated/riak_aarhus_import.sql",
+        "--timeout",
+        "900"
+      ]
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3",
+        "scripts/verify_riak_aarhus.py",
+        "--container",
+        "riak-ts-final"
+      ]
+    }
+  ]
+}

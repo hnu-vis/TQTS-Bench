@@ -1,0 +1,247 @@
+{
+  "package": {
+    "id": "opengemini_merra2",
+    "domain": "Environment",
+    "schema_model": "measurement",
+    "query_language": "InfluxQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "openGemini MERRA-2-derived European weather aggregation",
+      "description": "Hourly population-weighted temperature and horizontal radiation series for 28 European countries, aggregated by Renewables.ninja from NASA MERRA-2 reanalysis and loaded into a native openGemini measurement.",
+      "engine": {
+        "name": "opengemini",
+        "version": "1.4.3"
+      },
+      "query_language": "InfluxQL: openGemini's SQL-like time-series query language. Query only the weather measurement, filter country and variable as tags, aggregate the value field with functions such as MEAN, and use GROUP BY time(...) for time buckets. Express bounded UTC ranges as half-open predicates with time >= start and time < end; fill(none) omits empty buckets.",
+      "time": {
+        "current_time": "2019-12-31T23:00:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "1980-01-01T00:00:00Z",
+            "end": "2019-12-31T23:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "database",
+          "name": "opengemini_merra2",
+          "description": "openGemini database containing the benchmark's country-level hourly MERRA-2-derived European weather series."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "weather",
+          "description": "Hourly country-level population-weighted weather observations, with one series for each country and temperature or horizontal-radiation variable.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "timestamp(ns)",
+            "role": "time",
+            "description": "Start of the hourly weather period in Coordinated Universal Time, stored from the source's integer Unix timestamp at nanosecond precision."
+          },
+          "tags": [
+            {
+              "name": "country",
+              "type": "tag/string",
+              "role": "tag",
+              "description": "Two-letter source country code selecting the European country over whose MERRA-2 grid cells the weather value was population-weighted.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "AT",
+                    "description": "Austria."
+                  },
+                  {
+                    "value": "BE",
+                    "description": "Belgium."
+                  },
+                  {
+                    "value": "BG",
+                    "description": "Bulgaria."
+                  },
+                  {
+                    "value": "CH",
+                    "description": "Switzerland."
+                  },
+                  {
+                    "value": "CZ",
+                    "description": "Czech Republic."
+                  },
+                  {
+                    "value": "DE",
+                    "description": "Germany."
+                  },
+                  {
+                    "value": "DK",
+                    "description": "Denmark."
+                  },
+                  {
+                    "value": "EE",
+                    "description": "Estonia."
+                  },
+                  {
+                    "value": "ES",
+                    "description": "Spain."
+                  },
+                  {
+                    "value": "FI",
+                    "description": "Finland."
+                  },
+                  {
+                    "value": "FR",
+                    "description": "France."
+                  },
+                  {
+                    "value": "GB",
+                    "description": "United Kingdom."
+                  },
+                  {
+                    "value": "GR",
+                    "description": "Greece."
+                  },
+                  {
+                    "value": "HR",
+                    "description": "Croatia."
+                  },
+                  {
+                    "value": "HU",
+                    "description": "Hungary."
+                  },
+                  {
+                    "value": "IE",
+                    "description": "Ireland."
+                  },
+                  {
+                    "value": "IT",
+                    "description": "Italy."
+                  },
+                  {
+                    "value": "LT",
+                    "description": "Lithuania."
+                  },
+                  {
+                    "value": "LU",
+                    "description": "Luxembourg."
+                  },
+                  {
+                    "value": "LV",
+                    "description": "Latvia."
+                  },
+                  {
+                    "value": "NL",
+                    "description": "Netherlands."
+                  },
+                  {
+                    "value": "NO",
+                    "description": "Norway."
+                  },
+                  {
+                    "value": "PL",
+                    "description": "Poland."
+                  },
+                  {
+                    "value": "PT",
+                    "description": "Portugal."
+                  },
+                  {
+                    "value": "RO",
+                    "description": "Romania."
+                  },
+                  {
+                    "value": "SE",
+                    "description": "Sweden."
+                  },
+                  {
+                    "value": "SI",
+                    "description": "Slovenia."
+                  },
+                  {
+                    "value": "SK",
+                    "description": "Slovakia."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "variable",
+              "type": "tag/string",
+              "role": "tag",
+              "description": "Weather quantity represented by value; this tag determines whether the numeric field is temperature, direct horizontal radiation, or diffuse horizontal radiation and therefore determines its unit.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "temperature",
+                    "description": "Population-weighted mean temperature across all MERRA-2 grid cells within the country, in degrees Celsius."
+                  },
+                  {
+                    "value": "radiation_direct_horizontal",
+                    "description": "Population-weighted mean direct horizontal radiation across all MERRA-2 grid cells within the country, in W/m^2."
+                  },
+                  {
+                    "value": "radiation_diffuse_horizontal",
+                    "description": "Population-weighted mean diffuse horizontal radiation across all MERRA-2 grid cells within the country, in W/m^2."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "value",
+              "type": "float",
+              "role": "field",
+              "description": "Numeric hourly weather value for the country and variable tags. Its physical quantity and unit are defined by variable.",
+              "unit": null,
+              "value_semantics": "For variable=temperature, value is the population-weighted country mean in degrees Celsius; for variable=radiation_direct_horizontal or radiation_diffuse_horizontal, value is the corresponding population-weighted country mean radiation in W/m^2. Filter to one variable, or otherwise keep unit-compatible variables separate, before aggregating value."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "country",
+              "variable"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Yotahub European Weather Data long-table distribution",
+      "uri": "https://www.yotahub.com/european-weather-data/",
+      "version": "DataHub 2025-2",
+      "license": null
+    },
+    {
+      "name": "Open Power System Data Weather Data",
+      "uri": "https://doi.org/10.25832/weather_data/2020-09-16",
+      "version": "2020-09-16",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "opengemini_http_influxql",
+    "config": {
+      "base_url": "http://127.0.0.1:24686",
+      "endpoint": "/query",
+      "database": "opengemini_merra2",
+      "measurements": [
+        "weather"
+      ]
+    }
+  }
+}

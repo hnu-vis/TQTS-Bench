@@ -1,0 +1,332 @@
+{
+  "package": {
+    "id": "timescale_bitcoin_blocks",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB Bitcoin transactions in blocks 817178-817877",
+      "description": "Real Bitcoin transaction facts from 700 consecutive verified blocks.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL SQL executed by TimescaleDB, with PostgreSQL JSONB operators and TimescaleDB functions available.",
+      "time": {
+        "current_time": "2023-11-21T23:57:56Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2023-11-17T14:30:51Z",
+            "end": "2023-11-21T23:57:55Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "bitcoin_transactions",
+          "description": "TimescaleDB hypertable containing one row for each Bitcoin transaction in the 700 source blocks.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "UTC timestamp at which the block containing the transaction was recorded.",
+              "nullable": false
+            },
+            {
+              "name": "block_id",
+              "type": "BIGINT",
+              "role": "dimension",
+              "description": "Bitcoin blockchain height of the block containing the transaction.",
+              "nullable": false
+            },
+            {
+              "name": "hash",
+              "type": "TEXT",
+              "role": "primary_key",
+              "description": "Lowercase hexadecimal Bitcoin transaction hash that identifies the transaction.",
+              "nullable": false,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "A 64-character lowercase hexadecimal Bitcoin transaction hash."
+              }
+            },
+            {
+              "name": "size",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Serialized size of the Bitcoin transaction in bytes.",
+              "nullable": false,
+              "unit": "bytes",
+              "value_semantics": "Each value is the serialized byte size of one transaction."
+            },
+            {
+              "name": "weight",
+              "type": "INTEGER",
+              "role": "measure",
+              "description": "Bitcoin transaction weight used for block-weight accounting.",
+              "nullable": false,
+              "unit": "weight units",
+              "value_semantics": "Each value is the protocol-defined weight of one transaction."
+            },
+            {
+              "name": "is_coinbase",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether the row is the block's coinbase transaction that records the miner reward.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The row is a regular Bitcoin transaction, not a coinbase transaction."
+                  },
+                  {
+                    "value": true,
+                    "description": "The row is the containing block's coinbase transaction."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "output_total",
+              "type": "BIGINT",
+              "role": "measure",
+              "description": "Sum of the values of all outputs created by the transaction.",
+              "nullable": false,
+              "unit": "satoshis",
+              "value_semantics": "The integer is the transaction's total output value in satoshis."
+            },
+            {
+              "name": "output_total_usd",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Source-supplied USD conversion of the transaction's total output value at the transaction date.",
+              "nullable": false,
+              "unit": "USD",
+              "value_semantics": "The value is the source's date-specific USD equivalent of output_total."
+            },
+            {
+              "name": "fee",
+              "type": "BIGINT",
+              "role": "measure",
+              "description": "Transaction fee, equal to the input value not assigned to transaction outputs.",
+              "nullable": false,
+              "unit": "satoshis",
+              "value_semantics": "The integer is the fee paid by one transaction in satoshis; source coinbase rows have zero fee."
+            },
+            {
+              "name": "fee_usd",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Source-supplied USD conversion of the transaction fee at the transaction date.",
+              "nullable": false,
+              "unit": "USD",
+              "value_semantics": "The value is the source's date-specific USD equivalent of fee."
+            },
+            {
+              "name": "details",
+              "type": "JSONB",
+              "role": "metadata",
+              "description": "JSON object containing the source-supplied protocol, input/output, fee-rate, and coin-days-destroyed properties of the transaction.",
+              "nullable": false,
+              "children": [
+                {
+                  "name": "version",
+                  "type": "INTEGER",
+                  "role": "metadata",
+                  "description": "Bitcoin transaction version number stored at JSON key `version`.",
+                  "nullable": false,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": 1,
+                        "description": "The transaction header declares protocol version 1."
+                      },
+                      {
+                        "value": 2,
+                        "description": "The transaction header declares protocol version 2."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "lock_time",
+                  "type": "INTEGER",
+                  "role": "metadata",
+                  "description": "Raw Bitcoin transaction lock-time value stored at JSON key `lock_time`.",
+                  "nullable": false,
+                  "value_semantics": "The integer is the transaction's protocol-level lock-time field; its interpretation as a block height or timestamp follows Bitcoin lock-time rules."
+                },
+                {
+                  "name": "has_witness",
+                  "type": "BOOLEAN",
+                  "role": "dimension",
+                  "description": "Whether the transaction includes segregated-witness data, stored at JSON key `has_witness`.",
+                  "nullable": false,
+                  "values": {
+                    "kind": "enum",
+                    "completeness": "complete",
+                    "items": [
+                      {
+                        "value": false,
+                        "description": "The transaction does not include segregated-witness data."
+                      },
+                      {
+                        "value": true,
+                        "description": "The transaction includes segregated-witness data."
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "input_count",
+                  "type": "INTEGER",
+                  "role": "measure",
+                  "description": "Number of inputs consumed by the transaction, stored at JSON key `input_count`.",
+                  "nullable": false,
+                  "unit": "inputs",
+                  "value_semantics": "The integer counts transaction inputs."
+                },
+                {
+                  "name": "output_count",
+                  "type": "INTEGER",
+                  "role": "measure",
+                  "description": "Number of outputs created by the transaction, stored at JSON key `output_count`.",
+                  "nullable": false,
+                  "unit": "outputs",
+                  "value_semantics": "The integer counts transaction outputs."
+                },
+                {
+                  "name": "fee_per_kb",
+                  "type": "NUMBER",
+                  "role": "measure",
+                  "description": "Transaction fee per 1,000 bytes, stored at JSON key `fee_per_kb`.",
+                  "nullable": false,
+                  "unit": "satoshis per 1,000 bytes",
+                  "value_semantics": "The value normalizes the transaction fee by serialized transaction size."
+                },
+                {
+                  "name": "fee_per_kb_usd",
+                  "type": "NUMBER",
+                  "role": "measure",
+                  "description": "Source-supplied USD conversion of the transaction fee per 1,000 bytes at the transaction date, stored at JSON key `fee_per_kb_usd`.",
+                  "nullable": false,
+                  "unit": "USD per 1,000 bytes",
+                  "value_semantics": "The value is the source's date-specific USD equivalent of fee_per_kb."
+                },
+                {
+                  "name": "fee_per_kwu",
+                  "type": "NUMBER",
+                  "role": "measure",
+                  "description": "Transaction fee per 1,000 Bitcoin weight units, stored at JSON key `fee_per_kwu`.",
+                  "nullable": false,
+                  "unit": "satoshis per 1,000 weight units",
+                  "value_semantics": "The value normalizes the transaction fee by protocol-defined transaction weight."
+                },
+                {
+                  "name": "fee_per_kwu_usd",
+                  "type": "NUMBER",
+                  "role": "measure",
+                  "description": "Source-supplied USD conversion of the transaction fee per 1,000 Bitcoin weight units at the transaction date, stored at JSON key `fee_per_kwu_usd`.",
+                  "nullable": false,
+                  "unit": "USD per 1,000 weight units",
+                  "value_semantics": "The value is the source's date-specific USD equivalent of fee_per_kwu."
+                },
+                {
+                  "name": "cdd_total",
+                  "type": "NUMBER",
+                  "role": "measure",
+                  "description": "Coin days destroyed by the transaction's spent outputs, stored at JSON key `cdd_total`.",
+                  "nullable": false,
+                  "unit": "coin-days",
+                  "value_semantics": "The source metric weights spent output value by how many days the outputs remained unspent."
+                }
+              ]
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "time",
+                "hash"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "bitcoin_transactions_block_time_idx",
+              "columns": [
+                "block_id",
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "bitcoin_transactions_time_idx",
+              "columns": [
+                "time"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "time"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "The TimescaleDB hypertable partitions transactions into time-based chunks using the `time` column."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Timescale Query the Bitcoin blockchain tutorial dataset",
+      "uri": "https://assets.timescale.com/docs/downloads/bitcoin-blockchain/bitcoin_sample.zip",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=180000",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_bitcoin_blocks",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

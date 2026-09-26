@@ -1,0 +1,1465 @@
+{
+  "package": {
+    "id": "dolphin_level2_multitable",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "DolphinDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "DolphinDB Level-2 market, queue, and transaction feeds",
+      "description": "Three native DolphinDB TSDB tables preserving complete Level-2 market snapshots, order queues, and transactions for security 600519 across 2023-02-01 through 2023-02-03.",
+      "engine": {
+        "name": "dolphindb",
+        "version": "3.00.6"
+      },
+      "query_language": "DolphinDB SQL: DolphinDB SQL syntax over the declared DFS physical tables. Guidance: The database namespace is dfs://dolphin_level2_multitable. Its tables are market_data, order_queue, and transactions; read each through loadTable with that exact namespace and table symbol.",
+      "time": {
+        "current_time": "2023-02-03T15:40:33Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2023-02-01T08:45:18.000Z",
+            "end": "2023-02-03T15:40:32.000Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "market_data",
+          "description": "Level-2 market snapshots for security 600519, including trading statistics and ten bid/ask depth levels.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "TradeDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange trading date derived from the source YYYYMMDD directory."
+            },
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp formed from TradeDate and the source intraday market time."
+            },
+            {
+              "name": "UpdateTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday time at which the Level-2 market or queue snapshot was generated."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "600519",
+                    "description": "Physical Shanghai exchange security identifier 600519 used by every row in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ImageStatus",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source snapshot-state code identifying a full or updated market image.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Full snapshot according to the public Shanghai Level-2 field dictionary."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Observed snapshot-state code 3 in the selected upstream sample; the accompanying public dictionary does not define this emitted code."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "PreCloPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Previous trading day's closing price."
+            },
+            {
+              "name": "OpenPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Opening price for the trading day."
+            },
+            {
+              "name": "HighPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Highest traded price so far in the trading day."
+            },
+            {
+              "name": "LowPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Lowest traded price so far in the trading day."
+            },
+            {
+              "name": "LastPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Most recent traded price."
+            },
+            {
+              "name": "ClosePrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Closing price for the current trading day when available."
+            },
+            {
+              "name": "InstruStatus",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Current exchange trading state of the instrument.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "START",
+                    "description": "Pre-market startup state."
+                  },
+                  {
+                    "value": "OCALL",
+                    "description": "Opening call-auction state."
+                  },
+                  {
+                    "value": "TRADE",
+                    "description": "Continuous trading state."
+                  },
+                  {
+                    "value": "CCALL",
+                    "description": "Closing call-auction state."
+                  },
+                  {
+                    "value": "CLOSE",
+                    "description": "Market closed state."
+                  },
+                  {
+                    "value": "ENDTR",
+                    "description": "End-of-trading state."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "TradNumber",
+              "type": "INT",
+              "role": "measure",
+              "description": "Cumulative number of trades."
+            },
+            {
+              "name": "TradVolume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Executed quantity of the transaction."
+            },
+            {
+              "name": "Turnover",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Cumulative traded monetary value."
+            },
+            {
+              "name": "TotalBidVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total outstanding bid quantity."
+            },
+            {
+              "name": "WAvgBidPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Quantity-weighted average bid price."
+            },
+            {
+              "name": "AltWAvgBidPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bond-specific weighted average bid price."
+            },
+            {
+              "name": "TotalAskVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total outstanding ask quantity."
+            },
+            {
+              "name": "WAvgAskPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Quantity-weighted average ask price."
+            },
+            {
+              "name": "AltWAvgAskPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bond-specific weighted average ask price."
+            },
+            {
+              "name": "EtfBuyNumber",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ETF creation transactions."
+            },
+            {
+              "name": "EtfBuyVolume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity involved in ETF creation transactions."
+            },
+            {
+              "name": "EtfBuyMoney",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of ETF creation transactions."
+            },
+            {
+              "name": "EtfSellNumber",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ETF redemption transactions."
+            },
+            {
+              "name": "EtfSellVolume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity involved in ETF redemption transactions."
+            },
+            {
+              "name": "ETFSellMoney",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of ETF redemption transactions."
+            },
+            {
+              "name": "YieldToMatu",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bond yield to maturity."
+            },
+            {
+              "name": "TotWarExNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total quantity of warrant exercises."
+            },
+            {
+              "name": "WarLowerPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Lower price limit for the warrant or instrument."
+            },
+            {
+              "name": "WarUpperPri",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Upper price limit for the warrant or instrument."
+            },
+            {
+              "name": "WiDBuyNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of cancelled buy orders."
+            },
+            {
+              "name": "WiDBuyVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity of cancelled buy orders."
+            },
+            {
+              "name": "WiDBuyMon",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of cancelled buy orders."
+            },
+            {
+              "name": "WiDSellNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of cancelled sell orders."
+            },
+            {
+              "name": "WiDSellVol",
+              "type": "INT",
+              "role": "measure",
+              "description": "Quantity of cancelled sell orders."
+            },
+            {
+              "name": "WiDSellMon",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of cancelled sell orders."
+            },
+            {
+              "name": "TotBidNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total number of currently outstanding bid orders."
+            },
+            {
+              "name": "TotSellNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total number of currently outstanding ask orders."
+            },
+            {
+              "name": "MaxBidDur",
+              "type": "INT",
+              "role": "measure",
+              "description": "Maximum waiting duration of a bid order before execution."
+            },
+            {
+              "name": "MaxSellDur",
+              "type": "INT",
+              "role": "measure",
+              "description": "Maximum waiting duration of an ask order before execution."
+            },
+            {
+              "name": "BidNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid price levels."
+            },
+            {
+              "name": "SellNum",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask price levels."
+            },
+            {
+              "name": "IOPV",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Real-time indicative optimized portfolio value for the fund."
+            },
+            {
+              "name": "AskPrice1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 1, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 1."
+            },
+            {
+              "name": "AskPrice2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 2, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 2."
+            },
+            {
+              "name": "AskPrice3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 3, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 3."
+            },
+            {
+              "name": "AskPrice4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 4, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 4."
+            },
+            {
+              "name": "AskPrice5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 5, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 5."
+            },
+            {
+              "name": "AskPrice6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 6, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 6."
+            },
+            {
+              "name": "AskPrice7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 7, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 7."
+            },
+            {
+              "name": "AskPrice8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 8, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 8."
+            },
+            {
+              "name": "AskPrice9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 9, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 9."
+            },
+            {
+              "name": "AskPrice10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Ask price at Level-2 depth 10, where depth 1 is best."
+            },
+            {
+              "name": "AskVolume10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding ask quantity at Level-2 depth 10."
+            },
+            {
+              "name": "BidPrice1",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 1, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 1."
+            },
+            {
+              "name": "BidPrice2",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 2, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 2."
+            },
+            {
+              "name": "BidPrice3",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 3, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 3."
+            },
+            {
+              "name": "BidPrice4",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 4, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 4."
+            },
+            {
+              "name": "BidPrice5",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 5, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 5."
+            },
+            {
+              "name": "BidPrice6",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 6, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 6."
+            },
+            {
+              "name": "BidPrice7",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 7, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 7."
+            },
+            {
+              "name": "BidPrice8",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 8, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 8."
+            },
+            {
+              "name": "BidPrice9",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 9, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 9."
+            },
+            {
+              "name": "BidPrice10",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Bid price at Level-2 depth 10, where depth 1 is best."
+            },
+            {
+              "name": "BidVolume10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Outstanding bid quantity at Level-2 depth 10."
+            },
+            {
+              "name": "NumOrdersB1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 1."
+            },
+            {
+              "name": "NumOrdersB2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 2."
+            },
+            {
+              "name": "NumOrdersB3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 3."
+            },
+            {
+              "name": "NumOrdersB4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 4."
+            },
+            {
+              "name": "NumOrdersB5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 5."
+            },
+            {
+              "name": "NumOrdersB6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 6."
+            },
+            {
+              "name": "NumOrdersB7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 7."
+            },
+            {
+              "name": "NumOrdersB8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 8."
+            },
+            {
+              "name": "NumOrdersB9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 9."
+            },
+            {
+              "name": "NumOrdersB10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of bid orders at Level-2 depth 10."
+            },
+            {
+              "name": "NumOrdersS1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 1."
+            },
+            {
+              "name": "NumOrdersS2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 2."
+            },
+            {
+              "name": "NumOrdersS3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 3."
+            },
+            {
+              "name": "NumOrdersS4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 4."
+            },
+            {
+              "name": "NumOrdersS5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 5."
+            },
+            {
+              "name": "NumOrdersS6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 6."
+            },
+            {
+              "name": "NumOrdersS7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 7."
+            },
+            {
+              "name": "NumOrdersS8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 8."
+            },
+            {
+              "name": "NumOrdersS9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 9."
+            },
+            {
+              "name": "NumOrdersS10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of ask orders at Level-2 depth 10."
+            },
+            {
+              "name": "LocalTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday time at which the source system stored or received the message."
+            },
+            {
+              "name": "SeqNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Source receive/message sequence number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "SeqNo"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "order_queue",
+          "description": "Level-2 best-price order-queue messages for security 600519, with up to 50 published individual order quantities.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "TradeDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange trading date derived from the source YYYYMMDD directory."
+            },
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp formed from TradeDate and the source intraday market time."
+            },
+            {
+              "name": "UpdateTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday time at which the Level-2 market or queue snapshot was generated."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "600519",
+                    "description": "Physical Shanghai exchange security identifier 600519 used by every row in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "ImageStatus",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source snapshot-state code identifying a full or updated market image.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 1,
+                    "description": "Full snapshot according to the public Shanghai Level-2 field dictionary."
+                  },
+                  {
+                    "value": 3,
+                    "description": "Observed snapshot-state code 3 in the selected upstream sample; the accompanying public dictionary does not define this emitted code."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Side",
+              "type": "CHAR",
+              "role": "dimension",
+              "description": "Whether this order-queue row describes the buy or sell side.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "B",
+                    "description": "Buy-side order queue."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Sell-side order queue."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "NoPriceLevel",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of price levels represented by the queue message.",
+              "nullable": true
+            },
+            {
+              "name": "PrcLvlOperator",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source operation code describing how the price level enters or updates the queue.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Observed price-level operation code 0; the selected source dictionary names the operation field but does not expand this code."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "Price",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Price of the order-queue level.",
+              "nullable": true
+            },
+            {
+              "name": "Volume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Total order quantity at the queue price level.",
+              "nullable": true
+            },
+            {
+              "name": "NumOrders",
+              "type": "INT",
+              "role": "measure",
+              "description": "Actual total number of orders at the queue price level.",
+              "nullable": true
+            },
+            {
+              "name": "NoOrders",
+              "type": "INT",
+              "role": "measure",
+              "description": "Number of individual queue orders published in the message.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty1",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 1 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty2",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 2 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty3",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 3 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty4",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 4 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty5",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 5 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty6",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 6 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty7",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 7 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty8",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 8 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty9",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 9 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty10",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 10 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty11",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 11 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty12",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 12 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty13",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 13 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty14",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 14 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty15",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 15 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty16",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 16 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty17",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 17 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty18",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 18 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty19",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 19 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty20",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 20 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty21",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 21 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty22",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 22 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty23",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 23 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty24",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 24 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty25",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 25 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty26",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 26 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty27",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 27 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty28",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 28 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty29",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 29 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty30",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 30 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty31",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 31 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty32",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 32 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty33",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 33 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty34",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 34 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty35",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 35 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty36",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 36 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty37",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 37 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty38",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 38 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty39",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 39 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty40",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 40 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty41",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 41 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty42",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 42 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty43",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 43 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty44",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 44 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty45",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 45 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty46",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 46 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty47",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 47 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty48",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 48 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty49",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 49 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "OrderQty50",
+              "type": "INT",
+              "role": "measure",
+              "description": "Published quantity of individual queue order 50 at the row's best price level and Side.",
+              "nullable": true
+            },
+            {
+              "name": "LocalTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday time at which the source system stored or received the message."
+            },
+            {
+              "name": "SeqNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Source receive/message sequence number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "SeqNo"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "transactions",
+          "description": "Tick-by-tick transaction messages for security 600519 across three trading dates.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "TradeDate",
+              "type": "DATE",
+              "role": "time",
+              "description": "Exchange trading date derived from the source YYYYMMDD directory."
+            },
+            {
+              "name": "EventTime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Asia/Shanghai exchange timestamp formed from TradeDate and the source intraday market time."
+            },
+            {
+              "name": "DataStatus",
+              "type": "INT",
+              "role": "dimension",
+              "description": "Source data-status code for the transaction message.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 0,
+                    "description": "Normal source transaction record with no nonzero status flag."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "TradeIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Message record number of the transaction."
+            },
+            {
+              "name": "TradeChan",
+              "type": "INT",
+              "role": "technical",
+              "description": "Exchange channel code for the transaction."
+            },
+            {
+              "name": "SecurityID",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Exchange security identifier represented by the record.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "600519",
+                    "description": "Physical Shanghai exchange security identifier 600519 used by every row in this source table."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "TradTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday execution time of the transaction."
+            },
+            {
+              "name": "TradPrice",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Execution price of the transaction."
+            },
+            {
+              "name": "TradVolume",
+              "type": "INT",
+              "role": "measure",
+              "description": "Executed quantity of the transaction."
+            },
+            {
+              "name": "TradeMoney",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Monetary value of the transaction."
+            },
+            {
+              "name": "TradeBuyNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the buy order participating in the transaction."
+            },
+            {
+              "name": "TradeSellNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Sequence number of the sell order participating in the transaction."
+            },
+            {
+              "name": "TradeBSFlag",
+              "type": "CHAR",
+              "role": "dimension",
+              "description": "Buy-initiated, sell-initiated, or unknown transaction-side flag.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "B",
+                    "description": "Buy-initiated external-market trade."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Sell-initiated internal-market trade."
+                  },
+                  {
+                    "value": "N",
+                    "description": "Transaction side is unknown."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "BizIndex",
+              "type": "INT",
+              "role": "technical",
+              "description": "Business sequence number assigned to the transaction."
+            },
+            {
+              "name": "LocalTime",
+              "type": "TIME",
+              "role": "time",
+              "description": "Intraday time at which the source system stored or received the message."
+            },
+            {
+              "name": "SeqNo",
+              "type": "INT",
+              "role": "technical",
+              "description": "Source receive/message sequence number."
+            }
+          ],
+          "time_index": {
+            "column": "EventTime"
+          },
+          "partitioning": {
+            "kind": "hash",
+            "columns": [
+              "SecurityID"
+            ],
+            "description": "The DolphinDB TSDB database hashes SecurityID across four partitions."
+          },
+          "keys": [
+            {
+              "kind": "index",
+              "columns": [
+                "SecurityID",
+                "EventTime",
+                "SeqNo"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": null,
+      "uri": "https://github.com/dolphindb/DolphinDBModules/tree/master/easyTLDataImport/testing/setup/data",
+      "version": null,
+      "license": "Upstream repository terms; retain source attribution"
+    }
+  ],
+  "runner": {
+    "type": "dolphindb_rest",
+    "config": {
+      "base_url": "http://127.0.0.1:25848",
+      "database": "dolphin_level2_multitable",
+      "tables": [
+        "market_data",
+        "order_queue",
+        "transactions"
+      ],
+      "result_limit": 10000,
+      "username_secret": "username",
+      "password_secret": "password",
+      "secrets": {
+        "username": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "username"
+        },
+        "password": {
+          "kind": "json_file",
+          "path": "runtime/dolphindb/credentials.secret.json",
+          "key": "password"
+        }
+      }
+    }
+  }
+}

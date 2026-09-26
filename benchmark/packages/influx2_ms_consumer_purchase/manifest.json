@@ -1,0 +1,209 @@
+{
+  "package": {
+    "id": "influx2_ms_consumer_purchase",
+    "domain": "Retail",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Microsoft consumer purchase and ecommerce API telemetry",
+      "description": "Hourly Retail telemetry selected from Microsoft's production cloud-monitoring dataset: six anonymized in-app purchase-count streams and one temporally aligned ecommerce API request-rate stream. Other cloud-monitoring domains are outside this package.",
+      "engine": {
+        "name": "influxdb_2",
+        "version": "2.9.0"
+      },
+      "query_language": "Flux: InfluxDB 2.x's functional query language; read from the declared bucket, apply range(), and filter on _measurement, _field, tags, and _time before grouping or aggregation. Aggregations retain Flux group keys, so use group() before combining series or performing a global sort; range() includes start and excludes stop.",
+      "time": {
+        "current_time": "2018-07-17T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2017-11-01T00:00:00Z",
+            "end": "2018-07-16T23:00:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "bucket",
+          "name": "influx2_ms_consumer_purchase",
+          "description": "Isolated InfluxDB bucket containing only the selected Microsoft Retail purchase and ecommerce API telemetry."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "retail_activity",
+          "description": "One point for every row in the six consumer-purchase-rate CSV files and the aligned ecommerce-api-incoming-rps CSV file; all 13,680 selected rows are retained.",
+          "container": "container_1",
+          "time": {
+            "name": "_time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Source ISO 8601 UTC hour. The second of two API rows at 2017-11-05T01:00:00Z is shifted by exactly one nanosecond to prevent InfluxDB overwrite while preserving both source rows; all other timestamps are unchanged.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "signal_type",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Physical value family distinguishing hourly purchase counts from ecommerce API request rates.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "api_requests_per_second",
+                    "description": "Incoming request rate to the ecommerce API, represented by source series api-01."
+                  },
+                  {
+                    "value": "purchase_count",
+                    "description": "Count of in-app purchases for an anonymized source market or client stream."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "series_id",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Stable source filename stem. Microsoft does not publish the underlying market or client names, so these identifiers remain anonymous.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "api-01",
+                    "description": "The sole ecommerce API incoming-request-rate series."
+                  },
+                  {
+                    "value": "purchase-01",
+                    "description": "A low-volume purchase-count series whose metadata explains that apparent spikes are normal activity."
+                  },
+                  {
+                    "value": "purchase-02",
+                    "description": "An anonymized specific-market in-app purchase-count series."
+                  },
+                  {
+                    "value": "purchase-03",
+                    "description": "An anonymized specific-market in-app purchase-count series."
+                  },
+                  {
+                    "value": "purchase-04",
+                    "description": "An anonymized specific-market in-app purchase-count series."
+                  },
+                  {
+                    "value": "purchase-05",
+                    "description": "An anonymized specific-market in-app purchase-count series."
+                  },
+                  {
+                    "value": "purchase-06",
+                    "description": "An anonymized specific-market in-app purchase-count series."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "purchase_count",
+              "type": "integer",
+              "role": "field",
+              "description": "Source-reported in-app purchase count for an hourly observation; present only on purchase_count series.",
+              "unit": "purchases",
+              "nullable": true,
+              "value_semantics": "A non-negative count for one anonymized purchase stream and source hour. Counts from different series may be summed only when the question explicitly asks to combine the anonymous streams.",
+              "source_range": {
+                "minimum": 0,
+                "maximum": 48398
+              }
+            },
+            {
+              "name": "api_requests_per_second",
+              "type": "float",
+              "role": "field",
+              "description": "Source-reported incoming ecommerce API request rate; present only on api-01.",
+              "unit": "requests/second",
+              "nullable": true,
+              "value_semantics": "A non-negative mean incoming request rate for the source hour, not a request count and not interchangeable with purchase_count.",
+              "source_range": {
+                "minimum": 1.63694444444444,
+                "maximum": 391.411944444444
+              }
+            },
+            {
+              "name": "source_label",
+              "type": "boolean",
+              "role": "field",
+              "description": "Binary annotation published with each source row. It is retained as an ordinary source property, but this Retail package does not ask anomaly-detection, diagnosis, or causal questions.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The source CSV Label value is 0."
+                  },
+                  {
+                    "value": true,
+                    "description": "The source CSV Label value is 1."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "record_present",
+              "type": "boolean",
+              "role": "field",
+              "description": "Synthetic loader-verification marker stored on every selected source row; it is not a Retail metric.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": true,
+                    "description": "The corresponding selected CSV row was transformed and written; true is the only physical value."
+                  }
+                ]
+              }
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "signal_type",
+              "series_id"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Microsoft Cloud Monitoring Dataset",
+      "uri": "https://github.com/microsoft/cloud-monitoring-dataset",
+      "version": "master commit 6a07a53c2fac495fb6831811df4c980d6c04bd10; selected-file hashes verified 2026-08-29",
+      "license": "MIT License"
+    }
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {
+      "container": "influxdb2-local",
+      "org": "tsbench",
+      "bucket": "influx2_ms_consumer_purchase"
+    }
+  }
+}

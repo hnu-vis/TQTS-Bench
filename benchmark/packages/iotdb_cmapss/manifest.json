@@ -1,0 +1,313 @@
+{
+  "package": {
+    "id": "iotdb_cmapss",
+    "domain": "Engineering",
+    "schema_model": "device_tree",
+    "query_language": "IoTDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "Apache IoTDB NASA C-MAPSS turbofan degradation",
+      "description": "NASA C-MAPSS simulated turbofan run-to-failure training trajectories and truncated pre-failure test trajectories, stored as aligned IoTDB devices for all FD001-FD004 engine units.",
+      "engine": {
+        "name": "apache_iotdb",
+        "version": "1.3.3"
+      },
+      "query_language": "IoTDB SQL: use tree-model SQL with an exact fully qualified device path under root.iotdb_cmapss; Time is a relative millisecond axis equal to source cycle multiplied by 1000, and IoTDB aggregates include count, avg, and max_value.",
+      "time": {
+        "current_time": null,
+        "timezone": null,
+        "ranges": []
+      }
+    },
+    "schema": {
+      "root_path": {
+        "name": "root.iotdb_cmapss",
+        "description": "IoTDB database path containing the NASA C-MAPSS train and test engine trajectories for subsets FD001 through FD004."
+      },
+      "device_templates": [
+        {
+          "name": "iotdb_cmapss_device",
+          "description": "Each matched device is one source engine-unit trajectory within a train/test split and FD001-FD004 simulation subset; all 25 measurements are stored as an aligned vector at each cycle.",
+          "path_pattern": "root.iotdb_cmapss.<split>.fd<subset>.engine_<unit>",
+          "path_parameters": [
+            {
+              "name": "split",
+              "type": "STRING",
+              "role": "path_parameter",
+              "description": "Whether the device contains a run-to-failure training trajectory or a test trajectory truncated before failure.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "train",
+                    "description": "Training trajectories progress from normal operation through fault growth to the simulated failure threshold."
+                  },
+                  {
+                    "value": "test",
+                    "description": "Test trajectories stop before simulated failure; separate RUL label files are not loaded into this database."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "subset",
+              "type": "STRING",
+              "role": "path_parameter",
+              "description": "Three-digit C-MAPSS simulation subset identifier following fd in the physical path.",
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "001",
+                    "description": "FD001: one sea-level operating condition and one HPC-degradation fault mode."
+                  },
+                  {
+                    "value": "002",
+                    "description": "FD002: six operating conditions and one HPC-degradation fault mode."
+                  },
+                  {
+                    "value": "003",
+                    "description": "FD003: one sea-level operating condition and two fault modes, HPC degradation and fan degradation."
+                  },
+                  {
+                    "value": "004",
+                    "description": "FD004: six operating conditions and two fault modes, HPC degradation and fan degradation."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "unit",
+              "type": "STRING",
+              "role": "path_parameter",
+              "description": "Source engine unit number appended to engine_ without leading zero padding; it is a high-cardinality entity identifier.",
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[1-9][0-9]*$",
+                "description": "Positive decimal engine unit number exactly as assigned within the selected split and subset."
+              }
+            }
+          ],
+          "time": {
+            "name": "Time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "IoTDB relative time coordinate derived deterministically from the source one-based operational cycle number.",
+            "nullable": false,
+            "value_semantics": "The stored millisecond value is cycle multiplied by 1000; it is not a wall-clock timestamp."
+          },
+          "measurements": [
+            {
+              "name": "cycle",
+              "type": "INT32",
+              "role": "measurement",
+              "description": "One-based operational cycle number from the source engine trajectory.",
+              "unit": "cycle",
+              "value_semantics": "The same relative cycle encoded by Time before multiplication by 1000."
+            },
+            {
+              "name": "setting_1",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "First source operational setting affecting simulated engine performance.",
+              "unit": null,
+              "value_semantics": "The source identifies three settings associated with altitude, Mach number, and throttle resolver angle, but does not explicitly bind this numbered column to one of those conditions."
+            },
+            {
+              "name": "setting_2",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Second source operational setting affecting simulated engine performance.",
+              "unit": null,
+              "value_semantics": "The source identifies three settings associated with altitude, Mach number, and throttle resolver angle, but does not explicitly bind this numbered column to one of those conditions."
+            },
+            {
+              "name": "setting_3",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "Third source operational setting affecting simulated engine performance.",
+              "unit": null,
+              "value_semantics": "The source identifies three settings associated with altitude, Mach number, and throttle resolver angle, but does not explicitly bind this numbered column to one of those conditions."
+            },
+            {
+              "name": "sensor_01",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS T2: total temperature at the fan inlet.",
+              "unit": "°R"
+            },
+            {
+              "name": "sensor_02",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS T24: total temperature at the low-pressure-compressor outlet.",
+              "unit": "°R"
+            },
+            {
+              "name": "sensor_03",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS T30: total temperature at the high-pressure-compressor outlet.",
+              "unit": "°R"
+            },
+            {
+              "name": "sensor_04",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS T50: total temperature at the low-pressure-turbine outlet.",
+              "unit": "°R"
+            },
+            {
+              "name": "sensor_05",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS P2: pressure at the fan inlet.",
+              "unit": "psia"
+            },
+            {
+              "name": "sensor_06",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS P15: total pressure in the bypass duct.",
+              "unit": "psia"
+            },
+            {
+              "name": "sensor_07",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS P30: total pressure at the high-pressure-compressor outlet.",
+              "unit": "psia"
+            },
+            {
+              "name": "sensor_08",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS Nf: physical fan speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_09",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS Nc: physical core speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_10",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS epr: engine pressure ratio P50 divided by P2.",
+              "unit": null,
+              "value_semantics": "A dimensionless pressure ratio."
+            },
+            {
+              "name": "sensor_11",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS Ps30: static pressure at the high-pressure-compressor outlet.",
+              "unit": "psia"
+            },
+            {
+              "name": "sensor_12",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS phi: ratio of fuel flow to Ps30.",
+              "unit": "pps/psi"
+            },
+            {
+              "name": "sensor_13",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS NRf: corrected fan speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_14",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS NRc: corrected core speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_15",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS BPR: bypass ratio.",
+              "unit": null,
+              "value_semantics": "A dimensionless flow ratio."
+            },
+            {
+              "name": "sensor_16",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS farB: burner fuel-air ratio.",
+              "unit": null,
+              "value_semantics": "A dimensionless fuel-to-air ratio."
+            },
+            {
+              "name": "sensor_17",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS htBleed: bleed enthalpy.",
+              "unit": null,
+              "value_semantics": "The source sensor table does not declare a unit."
+            },
+            {
+              "name": "sensor_18",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS Nf_dmd: demanded fan speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_19",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS PCNfR_dmd: demanded corrected fan speed.",
+              "unit": "rpm"
+            },
+            {
+              "name": "sensor_20",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS W31: high-pressure-turbine coolant bleed flow.",
+              "unit": "lbm/s"
+            },
+            {
+              "name": "sensor_21",
+              "type": "DOUBLE",
+              "role": "measurement",
+              "description": "C-MAPSS W32: low-pressure-turbine coolant bleed flow.",
+              "unit": "lbm/s"
+            }
+          ],
+          "alignment": "aligned"
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "NASA C-MAPSS Jet Engine Simulated Data",
+      "uri": "https://data.nasa.gov/dataset/cmapss-jet-engine-simulated-data",
+      "version": "CMAPSSData.zip FD001-FD004 train/test trajectories",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "iotdb_cli",
+    "config": {
+      "container": "iotdb-local",
+      "root_path": "root.iotdb_cmapss",
+      "host": "127.0.0.1",
+      "port": 6667
+    }
+  }
+}

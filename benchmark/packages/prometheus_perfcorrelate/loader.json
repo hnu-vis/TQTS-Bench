@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "database_id": "prometheus_perfcorrelate",
+  "source": {
+    "format": "wide_csv_and_rtt_json_zip",
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_perfcorrelate",
+    "inventory": "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_perfcorrelate/metadata/staging_inventory.tsv",
+    "selection": {"role": "build input", "expected_file_count": 1},
+    "files": [
+      {
+        "path": "data/raw/fgcs-perfCorrelate2025.zip",
+        "role": "build input",
+        "bytes": 1642820895,
+        "sha256": "29301ecdc14ddb35c9974a70f652a4911103b19158adf7dfd4a77cbd212e3ef4",
+        "upstream_md5": "a87e12e2b87466c72580f741da79c654"
+      }
+    ]
+  },
+  "target": {
+    "tsdb": "Prometheus",
+    "version": "2.54.1",
+    "image_digest": "sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+    "container": "prometheus-perfcorrelate",
+    "data_path": "runtime/prometheus/data/prom_perfcorrelate",
+    "host_port": 29104
+  },
+  "steps": [
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/prepare_prometheus_perf_snapshot.py",
+        "--dataset", "prometheus_perfcorrelate",
+        "--source-root", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_perfcorrelate",
+        "--inventory", "${TQTS_DATA_ROOT}/benchmark_staging_data/Prometheus/prom_perfcorrelate/metadata/staging_inventory.tsv",
+        "--output", "benchmark/packages/prometheus_perfcorrelate/data/blocks",
+        "--work-dir", "benchmark/packages/prometheus_perfcorrelate/data/work",
+        "--stats-out", "benchmark/packages/prometheus_perfcorrelate/data/stats.json",
+        "--promtool-binary", "${TQTS_STORAGE_ROOT}/tools/promtool-2.54.1"
+      ]
+    },
+    {"type": "docker_container_remove", "container": "prometheus-perfcorrelate", "wait_seconds": 1},
+    {
+      "type": "clean_directory",
+      "target": "runtime/prometheus/data/prom_perfcorrelate",
+      "method": "docker",
+      "image": "docker.1ms.run/prom/prometheus@sha256:f6639335d34a77d9d9db382b92eeb7fc00934be8eae81dbc03b31cfe90411a94",
+      "user": "0:0"
+    },
+    {
+      "type": "sync_directory",
+      "source": "data/blocks",
+      "target": "runtime/prometheus/data/prom_perfcorrelate",
+      "delete": true,
+      "exclude": ["lock", "wal", "queries.active"]
+    },
+    {
+      "type": "docker_compose_up",
+      "compose": "runtime/prometheus/docker-compose.yml",
+      "service": "prometheus-perfcorrelate",
+      "container": "prometheus-perfcorrelate",
+      "wait_seconds": 20
+    },
+    {
+      "type": "local_exec",
+      "command": [
+        "python3", "scripts/verify_large_prometheus_import.py",
+        "--base-url", "http://127.0.0.1:29104",
+        "--dataset", "prometheus_perfcorrelate",
+        "--stats", "benchmark/packages/prometheus_perfcorrelate/data/stats.json",
+        "--runtime-blocks", "runtime/prometheus/data/prom_perfcorrelate",
+        "--series-out", "benchmark/packages/prometheus_perfcorrelate/data/series-schema.raw.json",
+        "--count-workers", "12",
+        "--ready-retries", "90"
+      ]
+    }
+  ]
+}

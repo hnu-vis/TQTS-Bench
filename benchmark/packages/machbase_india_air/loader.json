@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "database_id": "machbase_india_air",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/MatchBase NEO/machbase_india_air",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/india_air_quality.csv.gz", "role": "build input; complete India monitoring-station metric long table", "bytes": 634578186, "sha256": "356cab7ca5abc9c6af1150d08e2d5d32466c1098abf289387912df50992d6bf5"}
+    ]
+  },
+  "selection": "Every metric/unit for a state-stratified station set (suffix 001 or even) across the continuous 2019-01 through 2022-12 UTC interval.",
+  "target": {"tsdb": "Machbase Neo", "version": "8.5.9", "namespace": "MACHBASE_INDIA_AIR", "container": "machbase-neo-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/machbase/docker-compose.yml", "service": "machbase-neo-final", "container": "machbase-neo-final", "wait_seconds": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "health", "--base-url", "http://127.0.0.1:25654", "--timeout", "30"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_machbase.py", "load", "--package", "machbase_india_air", "--base-url", "http://127.0.0.1:25654", "--container", "machbase-neo-final", "--timeout", "21600"]}
+  ]
+}

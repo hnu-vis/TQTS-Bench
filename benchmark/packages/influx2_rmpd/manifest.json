@@ -1,0 +1,322 @@
+{
+  "package": {
+    "id": "influx2_rmpd",
+    "domain": "Engineering",
+    "schema_model": "measurement",
+    "query_language": "Flux",
+    "files": {"qa": "qa.json", "loader": "loader.json"}
+  },
+  "model_context": {
+    "database": {
+      "name": "RMPD robot motion and performance sample",
+      "description": "The complete official RMPD six-trajectory sample closure for one ABB IRB 4400 robot, preserving trajectory and segment metadata, commanded and measured Cartesian motion, TCP velocity and acceleration, six joint-angle streams, embeddings, and ED, SIDTW, GD, and QDTW evaluations.",
+      "engine": {"name": "influxdb_2", "version": "2.9.0"},
+      "query_language": "Flux: InfluxDB 2.x's functional query language. Read only from the declared bucket and call range() before filtering on _measurement, _field, tags, and _time. Use pivot() or join() when fields or measurements must be related through trajectory_id and segment_id. The source motion timestamps are physical UTC instants at nanosecond precision; evaluation-point _time values are sequence-order tokens anchored at the corresponding segment start, so use points_order rather than treating their nanosecond spacing as sensor timing. range() includes start and excludes stop.",
+      "time": {
+        "current_time": "2026-01-31T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {"start": "2025-12-17T16:36:10.293119744Z", "end": "2025-12-17T16:36:12.556119808Z"},
+          {"start": "2025-12-17T16:57:10.555120128Z", "end": "2025-12-17T16:57:12.292120064Z"},
+          {"start": "2025-12-17T17:06:30.315120128Z", "end": "2025-12-17T17:06:32.380120064Z"},
+          {"start": "2026-01-30T10:54:58.777341696Z", "end": "2026-01-30T10:55:01.492841472Z"},
+          {"start": "2026-01-30T11:30:09.612341760Z", "end": "2026-01-30T11:30:11.912341504Z"},
+          {"start": "2026-01-30T11:52:08.796341504Z", "end": "2026-01-30T11:52:10.736341504Z"}
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "rmpd_bucket",
+          "kind": "bucket",
+          "name": "influx2_rmpd",
+          "description": "Isolated InfluxDB bucket containing all 107,810 rows from the 22 official RMPD sample CSV tables as eleven native measurements."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "robot_profiles",
+          "description": "Static source profile for the ABB IRB 4400 used by every selected trajectory.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Static anchor at the earliest physical timestamp in the six-trajectory sample.", "nullable": false},
+          "tags": [
+            {"name": "robot_model", "type": "STRING", "role": "tag", "description": "Stable source robot-model key used by trajectory_info.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "abb_irb4400", "description": "ABB IRB 4400 Type B industrial robot."}]}},
+            {"name": "location", "type": "STRING", "role": "tag", "description": "Source location code for the robot installation.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "lps", "description": "Chair of Production Systems installation code at Ruhr University Bochum."}]}},
+            {"name": "firmware", "type": "STRING", "role": "tag", "description": "Robot controller firmware recorded by RMPD.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "robotware_5.16", "description": "ABB RobotWare 5.16 firmware value."}]}}
+          ],
+          "fields": [
+            {"name": "model_year", "type": "integer", "role": "field", "description": "Model year recorded for the robot.", "nullable": false, "unit": "year", "source_range": {"minimum": 2005, "maximum": 2005}, "value_semantics": "Calendar model year."},
+            {"name": "max_payload_kg", "type": "float", "role": "field", "description": "Maximum payload capacity declared for the ABB IRB 4400.", "nullable": false, "unit": "kg", "source_range": {"minimum": 60, "maximum": 60}, "value_semantics": "Manufacturer-scale payload limit recorded by RMPD."},
+            {"name": "max_velocity_mm_s", "type": "float", "role": "field", "description": "Maximum TCP velocity recorded in the robot profile.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 3200, "maximum": 3200}, "value_semantics": "Profile limit, not an observed trajectory sample."},
+            {"name": "max_acceleration_mm_s2", "type": "float", "role": "field", "description": "Maximum TCP acceleration recorded in the robot profile.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": 10200, "maximum": 10200}, "value_semantics": "Profile limit, not an observed trajectory sample."},
+            {"name": "workspace_max_x_mm", "type": "float", "role": "field", "description": "Upper X boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": 1900, "maximum": 1900}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "workspace_max_y_mm", "type": "float", "role": "field", "description": "Upper Y boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": 1100, "maximum": 1100}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "workspace_max_z_mm", "type": "float", "role": "field", "description": "Upper Z boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": 2000, "maximum": 2000}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "workspace_min_x_mm", "type": "float", "role": "field", "description": "Lower X boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": 400, "maximum": 400}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "workspace_min_y_mm", "type": "float", "role": "field", "description": "Lower Y boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": -1100, "maximum": -1100}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "workspace_min_z_mm", "type": "float", "role": "field", "description": "Lower Z boundary of the recorded workspace.", "nullable": false, "unit": "mm", "source_range": {"minimum": 400, "maximum": 400}, "value_semantics": "Cartesian workspace boundary."},
+            {"name": "robot_description", "type": "STRING", "role": "field", "description": "Upstream human-readable robot description.", "nullable": false, "value_semantics": "Exact source text."},
+            {"name": "axes", "type": "integer", "role": "field", "description": "Number of articulated robot axes.", "nullable": false, "unit": "axis", "source_range": {"minimum": 6, "maximum": 6}, "value_semantics": "Six-axis industrial robot."}
+          ],
+          "series_identity": {"tags": ["robot_model", "location", "firmware"]}
+        },
+        {
+          "name": "trajectory_info",
+          "description": "One recording-configuration and source-count record for each of the six sampled trajectories.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Earliest physical source timestamp belonging to this trajectory.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Ten-digit RMPD trajectory key; the six complete values are listed.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "1765989370", "description": "First 2025-12-17 sampled trajectory."}, {"value": "1765990630", "description": "Second 2025-12-17 sampled trajectory."}, {"value": "1765991190", "description": "Third 2025-12-17 sampled trajectory."}, {"value": "1769770498", "description": "First 2026-01-30 sampled trajectory."}, {"value": "1769772609", "description": "Second 2026-01-30 sampled trajectory."}, {"value": "1769773928", "description": "Third 2026-01-30 sampled trajectory."}
+            ]}},
+            {"name": "robot_model", "type": "STRING", "role": "tag", "description": "Robot-model relationship key into robot_profiles.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "abb_irb4400", "description": "ABB IRB 4400 Type B."}]}},
+            {"name": "path_planning", "type": "STRING", "role": "tag", "description": "Source path-planning/controller mode.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "abb_steuerung", "description": "ABB controller path-planning mode recorded in all six rows."}]}},
+            {"name": "actual_source", "type": "STRING", "role": "tag", "description": "Acquisition source for actual Cartesian positions.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "leica_at960", "description": "Leica AT960 laser tracker."}]}},
+            {"name": "command_source", "type": "STRING", "role": "tag", "description": "Acquisition source for commanded robot values.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "abb_websocket", "description": "ABB controller WebSocket stream."}]}}
+          ],
+          "fields": [
+            {"name": "recording_date_local", "type": "STRING", "role": "field", "description": "Original local wall-clock recording string; it is not relabelled as UTC and is observed one hour ahead of the epoch timestamp during CET.", "nullable": false, "value_semantics": "Exact upstream wall-clock string."},
+            {"name": "start_time_local", "type": "STRING", "role": "field", "description": "Original local wall-clock trajectory start string without an explicit timezone.", "nullable": false, "value_semantics": "Exact upstream wall-clock string."},
+            {"name": "end_time_local", "type": "STRING", "role": "field", "description": "Original local wall-clock trajectory end string without an explicit timezone.", "nullable": false, "value_semantics": "Exact upstream wall-clock string."},
+            {"name": "record_filename", "type": "STRING", "role": "field", "description": "Source recording filename token associated with the trajectory.", "nullable": false, "value_semantics": "Exact source identifier, not a project path."},
+            {"name": "transformation_matrix_token", "type": "STRING", "role": "field", "description": "Opaque source value from the transformation_matrix column; observed values are date-like tokens and are not decoded as matrix coefficients.", "nullable": false, "value_semantics": "Exact source token retained without invented interpretation."},
+            {"name": "number_setpoints", "type": "integer", "role": "field", "description": "Number of reached setpoints recorded for the trajectory.", "nullable": false, "unit": "record", "source_range": {"minimum": 3, "maximum": 3}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "actual_pose_samples", "type": "integer", "role": "field", "description": "Declared number of transformed actual-pose rows for the trajectory.", "nullable": false, "unit": "record", "source_range": {"minimum": 1722, "maximum": 2646}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "actual_velocity_samples", "type": "integer", "role": "field", "description": "Declared number of actual TCP-velocity rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 287, "maximum": 441}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "actual_acceleration_samples", "type": "integer", "role": "field", "description": "Declared number of actual TCP-acceleration rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 144, "maximum": 221}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "commanded_position_samples", "type": "integer", "role": "field", "description": "Declared number of commanded-position rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 822, "maximum": 1260}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "commanded_orientation_samples", "type": "integer", "role": "field", "description": "Declared number of commanded-orientation rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 822, "maximum": 1260}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "commanded_velocity_samples", "type": "integer", "role": "field", "description": "Declared number of commanded TCP-velocity rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 274, "maximum": 420}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "joint_state_samples", "type": "integer", "role": "field", "description": "Declared number of six-axis joint-state rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 822, "maximum": 1260}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "commanded_acceleration_samples", "type": "integer", "role": "field", "description": "Declared number of commanded TCP-acceleration rows.", "nullable": false, "unit": "record", "source_range": {"minimum": 137, "maximum": 210}, "value_semantics": "Upstream per-trajectory count."},
+            {"name": "stop_point", "type": "integer", "role": "field", "description": "Source controller stop-point parameter.", "nullable": false, "source_range": {"minimum": 100, "maximum": 100}, "value_semantics": "Opaque upstream controller setting."},
+            {"name": "actual_pose_frequency_hz", "type": "float", "role": "field", "description": "Observed actual-pose acquisition frequency for the trajectory.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 1000.0000000000122, "maximum": 1000.0005227394474}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "commanded_position_frequency_hz", "type": "float", "role": "field", "description": "Observed commanded-position stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 474.2177170559774, "maximum": 478.0203784570598}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "commanded_orientation_frequency_hz", "type": "float", "role": "field", "description": "Observed commanded-orientation stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 474.2177170559775, "maximum": 477.8812572759024}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "actual_velocity_frequency_hz", "type": "float", "role": "field", "description": "Observed actual TCP-velocity stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 166.66659318051484, "maximum": 166.66666666666714}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "commanded_velocity_frequency_hz", "type": "float", "role": "field", "description": "Observed commanded TCP-velocity stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 158.05739514348846, "maximum": 159.3230230522323}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "actual_acceleration_frequency_hz", "type": "float", "role": "field", "description": "Observed actual TCP-acceleration stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 83.33330176768867, "maximum": 83.33337728553649}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "joint_state_frequency_hz", "type": "float", "role": "field", "description": "Observed joint-state stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 474.2177170559775, "maximum": 477.8812572759024}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "payload_kg", "type": "float", "role": "field", "description": "Payload used for the recorded trajectory.", "nullable": false, "unit": "kg", "source_range": {"minimum": 12, "maximum": 12}, "value_semantics": "All six selected trajectories use a 12 kg load."},
+            {"name": "commanded_acceleration_frequency_hz", "type": "float", "role": "field", "description": "Observed commanded TCP-acceleration stream frequency.", "nullable": false, "unit": "Hz", "source_range": {"minimum": 79.02869757174399, "maximum": 79.62529274004686}, "value_semantics": "Upstream frequency derived from source timing."},
+            {"name": "configured_velocity_mm_s", "type": "float", "role": "field", "description": "Controller velocity setting for the trajectory.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 3000, "maximum": 3000}, "value_semantics": "Configured value, distinct from measured TCP velocity."},
+            {"name": "wait_time_seconds", "type": "float", "role": "field", "description": "Configured wait time for the trajectory.", "nullable": false, "unit": "s", "source_range": {"minimum": 0, "maximum": 0}, "value_semantics": "Controller setting recorded by RMPD."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "robot_model", "path_planning", "actual_source", "command_source"]}
+        },
+        {
+          "name": "segment_metadata",
+          "description": "Metadata and actual-motion summary statistics for six whole trajectories and their eighteen numbered subsegments.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Earliest physical timestamp for the numbered subsegment, or its trajectory start for a whole-trajectory summary.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key, one of the six IDs declared by trajectory_info.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete RMPD sample trajectory IDs."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Whole-trajectory ID or one of its `_1`, `_2`, and `_3` numbered subsegments.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)(?:_[1-3])?$", "description": "Exactly the 24 source segment keys: each trajectory key and its three numbered child segments."}},
+            {"name": "movement_type", "type": "STRING", "role": "tag", "description": "Source geometric movement-type code for the trajectory or segment.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "circular", "description": "Circular trajectory movement."}, {"value": "cll", "description": "Circular-linear-linear composite movement."}, {"value": "lcl", "description": "Linear-circular-linear composite movement."}, {"value": "linear", "description": "Single linear movement."}, {"value": "lll", "description": "Linear-linear-linear composite movement."}
+            ]}}
+          ],
+          "fields": [
+            {"name": "duration_seconds", "type": "float", "role": "field", "description": "Recorded duration of the whole trajectory or segment.", "nullable": false, "unit": "s", "source_range": {"minimum": 0.517, "maximum": 2.64}, "value_semantics": "Elapsed motion duration."},
+            {"name": "payload_kg", "type": "float", "role": "field", "description": "Payload used for this motion.", "nullable": false, "unit": "kg", "source_range": {"minimum": 12, "maximum": 12}, "value_semantics": "All selected motions use 12 kg."},
+            {"name": "length_mm", "type": "float", "role": "field", "description": "Cartesian path length of the whole trajectory or segment.", "nullable": false, "unit": "mm", "source_range": {"minimum": 321.979, "maximum": 2791.046}, "value_semantics": "Source trajectory length."},
+            {"name": "minimum_actual_velocity_mm_s", "type": "float", "role": "field", "description": "Minimum actual TCP velocity summary.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 7.668, "maximum": 46.629}, "value_semantics": "Minimum across the associated motion."},
+            {"name": "maximum_actual_velocity_mm_s", "type": "float", "role": "field", "description": "Maximum actual TCP velocity summary.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 1124.079, "maximum": 2509.892}, "value_semantics": "Maximum across the associated motion."},
+            {"name": "mean_actual_velocity_mm_s", "type": "float", "role": "field", "description": "Mean actual TCP velocity summary.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 684.973, "maximum": 1357.346}, "value_semantics": "Arithmetic mean across the associated motion."},
+            {"name": "median_actual_velocity_mm_s", "type": "float", "role": "field", "description": "Median actual TCP velocity summary.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 647.344, "maximum": 1766.314}, "value_semantics": "Median across the associated motion."},
+            {"name": "stddev_actual_velocity_mm_s", "type": "float", "role": "field", "description": "Standard deviation of actual TCP velocity.", "nullable": false, "unit": "mm/s", "source_range": {"minimum": 381.72, "maximum": 825.317}, "value_semantics": "Source-provided standard deviation."},
+            {"name": "minimum_actual_acceleration_mm_s2", "type": "float", "role": "field", "description": "Minimum signed actual TCP acceleration summary.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": -7740.301, "maximum": -3361.19}, "value_semantics": "Minimum signed acceleration across the associated motion."},
+            {"name": "maximum_actual_acceleration_mm_s2", "type": "float", "role": "field", "description": "Maximum signed actual TCP acceleration summary.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": 3472.535, "maximum": 7781.174}, "value_semantics": "Maximum signed acceleration across the associated motion."},
+            {"name": "mean_actual_acceleration_mm_s2", "type": "float", "role": "field", "description": "Mean signed actual TCP acceleration summary.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": -260.628, "maximum": 366.037}, "value_semantics": "Arithmetic mean signed acceleration."},
+            {"name": "median_actual_acceleration_mm_s2", "type": "float", "role": "field", "description": "Median signed actual TCP acceleration summary.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": -652.321, "maximum": 1004.469}, "value_semantics": "Median signed acceleration."},
+            {"name": "stddev_actual_acceleration_mm_s2", "type": "float", "role": "field", "description": "Standard deviation of actual TCP acceleration.", "nullable": false, "unit": "mm/s²", "source_range": {"minimum": 2405.36, "maximum": 5558.292}, "value_semantics": "Source-provided standard deviation."},
+            {"name": "representative_x_mm", "type": "float", "role": "field", "description": "Source representative X position for the motion.", "nullable": false, "unit": "mm", "source_range": {"minimum": 1150.036, "maximum": 1741.536}, "value_semantics": "Metadata position component."},
+            {"name": "representative_y_mm", "type": "float", "role": "field", "description": "Source representative Y position for the motion.", "nullable": false, "unit": "mm", "source_range": {"minimum": -328.307, "maximum": 485.517}, "value_semantics": "Metadata position component."},
+            {"name": "representative_z_mm", "type": "float", "role": "field", "description": "Source representative Z position for the motion.", "nullable": false, "unit": "mm", "source_range": {"minimum": 591.717, "maximum": 1237.619}, "value_semantics": "Metadata position component."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "movement_type"]}
+        },
+        {
+          "name": "trajectory_embeddings",
+          "description": "Five validated fixed-dimension vector embeddings for every whole trajectory and numbered subsegment; InfluxDB 2 has no vector type, so exact arrays are stored as strings.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Same segment or trajectory start anchor used by segment_metadata.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Whole-trajectory or numbered segment key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)(?:_[1-3])?$", "description": "Exactly one of the 24 source segment keys."}}
+          ],
+          "fields": [
+            {"name": "joint_embedding", "type": "STRING", "role": "field", "description": "Compact JSON array containing the 60-dimensional joint-state embedding.", "nullable": false, "value_semantics": "Ten resampled values for each of six joints; dimensions validated during conversion."},
+            {"name": "position_embedding", "type": "STRING", "role": "field", "description": "Compact JSON array containing the 30-dimensional Cartesian-position embedding.", "nullable": false, "value_semantics": "Ten resampled three-axis position vectors; dimensions validated during conversion."},
+            {"name": "orientation_embedding", "type": "STRING", "role": "field", "description": "Compact JSON array containing the 30-dimensional orientation embedding.", "nullable": false, "value_semantics": "Upstream orientation representation retained exactly; dimensions validated during conversion."},
+            {"name": "velocity_embedding", "type": "STRING", "role": "field", "description": "Compact JSON array containing the 30-dimensional velocity embedding.", "nullable": false, "value_semantics": "Upstream velocity representation retained exactly; dimensions validated during conversion."},
+            {"name": "metadata_embedding", "type": "STRING", "role": "field", "description": "Compact JSON array containing the 14-dimensional metadata embedding.", "nullable": false, "value_semantics": "Upstream metadata representation retained exactly; dimensions validated during conversion."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id"]}
+        },
+        {
+          "name": "cartesian_motion",
+          "description": "Transformed actual poses, raw laser-tracker poses, commanded positions and orientations, and reached setpoints in a reversible signal-kind layout.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Exact source integer epoch timestamp interpreted as a UTC nanosecond instant.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Numbered subsegment key for this motion record.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)_[1-3]$", "description": "Exactly one of the eighteen numbered source subsegments."}},
+            {"name": "signal_kind", "type": "STRING", "role": "tag", "description": "Complete discriminator for the source pose/command table and coordinate meaning.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [
+              {"value": "actual_transformed_pose", "description": "Leica actual pose transformed into the robot coordinate frame."}, {"value": "actual_raw_tracker_pose", "description": "Untransformed raw Leica tracker pose."}, {"value": "commanded_position", "description": "ABB controller commanded Cartesian position."}, {"value": "commanded_orientation", "description": "ABB controller commanded quaternion orientation."}, {"value": "reached_setpoint", "description": "Recorded Cartesian setpoint reached by the robot."}
+            ]}}
+          ],
+          "fields": [
+            {"name": "record_present", "type": "boolean", "role": "field", "description": "True marker emitted once per source Cartesian record so sparse signal kinds can be counted without double-counting coordinate fields.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": true, "description": "A source Cartesian record is present."}]}, "value_semantics": "Always true; technical row-presence marker."},
+            {"name": "x_mm", "type": "float", "role": "field", "description": "Cartesian X coordinate when the signal kind carries position.", "nullable": true, "unit": "mm", "source_range": {"minimum": -1024.0427001779988, "maximum": 1874.66}, "value_semantics": "Coordinate frame is selected by signal_kind; absent for commanded_orientation rows."},
+            {"name": "y_mm", "type": "float", "role": "field", "description": "Cartesian Y coordinate when the signal kind carries position.", "nullable": true, "unit": "mm", "source_range": {"minimum": -484.37629165958606, "maximum": 2771.8303244415747}, "value_semantics": "Coordinate frame is selected by signal_kind; absent for commanded_orientation rows."},
+            {"name": "z_mm", "type": "float", "role": "field", "description": "Cartesian Z coordinate when the signal kind carries position.", "nullable": true, "unit": "mm", "source_range": {"minimum": -780.9669610613174, "maximum": 1331.5}, "value_semantics": "Coordinate frame is selected by signal_kind; absent for commanded_orientation rows."},
+            {"name": "qx", "type": "float", "role": "field", "description": "Quaternion X component when the signal kind carries orientation.", "nullable": true, "source_range": {"minimum": 0.3167, "maximum": 0.7022065102724393}, "value_semantics": "Dimensionless quaternion component; absent for commanded_position rows."},
+            {"name": "qy", "type": "float", "role": "field", "description": "Quaternion Y component when the signal kind carries orientation.", "nullable": true, "source_range": {"minimum": -0.2022481684720305, "maximum": 0.5258}, "value_semantics": "Dimensionless quaternion component; absent for commanded_position rows."},
+            {"name": "qz", "type": "float", "role": "field", "description": "Quaternion Z component when the signal kind carries orientation.", "nullable": true, "source_range": {"minimum": 0.1892945811109581, "maximum": 0.6781296906520389}, "value_semantics": "Dimensionless quaternion component; absent for commanded_position rows."},
+            {"name": "qw", "type": "float", "role": "field", "description": "Quaternion W component when the signal kind carries orientation.", "nullable": true, "source_range": {"minimum": 0.4815, "maximum": 0.7852448564674854}, "value_semantics": "Dimensionless quaternion component; absent for commanded_position rows."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "signal_kind"]}
+        },
+        {
+          "name": "tcp_dynamics",
+          "description": "Actual and commanded scalar TCP velocity and acceleration streams.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Exact source integer epoch timestamp interpreted as a UTC nanosecond instant.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Numbered source subsegment key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)_[1-3]$", "description": "Exactly one of the eighteen numbered source subsegments."}},
+            {"name": "quantity", "type": "STRING", "role": "tag", "description": "Physical quantity represented by value and therefore its unit.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "velocity", "description": "TCP velocity in millimetres per second."}, {"value": "acceleration", "description": "Signed TCP acceleration in millimetres per second squared."}]}},
+            {"name": "signal_source", "type": "STRING", "role": "tag", "description": "Whether the value is measured/derived actual motion or commanded motion.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "actual", "description": "Actual motion derived from acquired position."}, {"value": "commanded", "description": "Commanded motion from the ABB controller stream."}]}}
+          ],
+          "fields": [
+            {"name": "value", "type": "float", "role": "field", "description": "Scalar TCP velocity or signed acceleration selected by the quantity tag.", "nullable": false, "source_range": {"minimum": -7746.810814258612, "maximum": 7781.173812737212}, "value_semantics": "Unit is mm/s when quantity=velocity and mm/s² when quantity=acceleration; always filter quantity before combining values."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "quantity", "signal_source"]}
+        },
+        {
+          "name": "joint_states",
+          "description": "Six-axis robot joint-angle values from the ABB commanded/controller stream; the upstream source does not disclose degree versus radian units.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Exact source integer epoch timestamp interpreted as a UTC nanosecond instant.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Numbered source subsegment key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)_[1-3]$", "description": "Exactly one of the eighteen numbered source subsegments."}}
+          ],
+          "fields": [
+            {"name": "joint_1", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 1 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": -21.88, "maximum": 31.2399609375}, "value_semantics": "Raw source joint-angle value."},
+            {"name": "joint_2", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 2 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": -24.02, "maximum": 71.63999755859376}, "value_semantics": "Raw source joint-angle value."},
+            {"name": "joint_3", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 3 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": 11.03, "maximum": 84.05}, "value_semantics": "Raw source joint-angle value."},
+            {"name": "joint_4", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 4 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": -36.49, "maximum": 71.24}, "value_semantics": "Raw source joint-angle value."},
+            {"name": "joint_5", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 5 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": -101.58, "maximum": -24.67}, "value_semantics": "Raw source joint-angle value."},
+            {"name": "joint_6", "type": "float", "role": "field", "description": "Joint-angle value for robot axis 6 in the undisclosed source angle unit.", "nullable": false, "source_range": {"minimum": 21.55, "maximum": 116.99}, "value_semantics": "Raw source joint-angle value."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id"]}
+        },
+        {
+          "name": "position_evaluation",
+          "description": "Point-ordered commanded-versus-actual TCP position comparisons for Euclidean distance and scale-invariant DTW.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Sequence-order token equal to the segment's earliest real timestamp plus points_order minus one nanoseconds; it preserves evaluation order but is not a sensor acquisition time.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Numbered subsegment evaluated by the method.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)_[1-3]$", "description": "Exactly one of the eighteen numbered source subsegments."}},
+            {"name": "method", "type": "STRING", "role": "tag", "description": "Position-alignment evaluation method.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "ed", "description": "Euclidean-distance point alignment."}, {"value": "sidtw", "description": "Scale-invariant dynamic time warping position alignment."}]}}
+          ],
+          "fields": [
+            {"name": "deviation_mm", "type": "float", "role": "field", "description": "Commanded-to-actual TCP position deviation for this aligned point.", "nullable": false, "unit": "mm", "source_range": {"minimum": 0.0028546, "maximum": 2.7661}, "value_semantics": "ED or SIDTW position deviation selected by method."},
+            {"name": "points_order", "type": "integer", "role": "field", "description": "One-based source order within the method and segment alignment.", "nullable": false, "unit": "point", "source_range": {"minimum": 1, "maximum": 3915}, "value_semantics": "Use this field for evaluation sequence position."},
+            {"name": "commanded_x_mm", "type": "float", "role": "field", "description": "Aligned commanded TCP X coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": 803.8255, "maximum": 1874.66}, "value_semantics": "Commanded position participating in ED or SIDTW alignment."},
+            {"name": "commanded_y_mm", "type": "float", "role": "field", "description": "Aligned commanded TCP Y coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": -484.216, "maximum": 766.765}, "value_semantics": "Commanded position participating in ED or SIDTW alignment."},
+            {"name": "commanded_z_mm", "type": "float", "role": "field", "description": "Aligned commanded TCP Z coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": 445.94, "maximum": 1331.5}, "value_semantics": "Commanded position participating in ED or SIDTW alignment."},
+            {"name": "actual_x_mm", "type": "float", "role": "field", "description": "Aligned transformed actual TCP X coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": 803.0407, "maximum": 1874.4811}, "value_semantics": "Actual position participating in ED or SIDTW alignment."},
+            {"name": "actual_y_mm", "type": "float", "role": "field", "description": "Aligned transformed actual TCP Y coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": -484.3763, "maximum": 768.9846}, "value_semantics": "Actual position participating in ED or SIDTW alignment."},
+            {"name": "actual_z_mm", "type": "float", "role": "field", "description": "Aligned transformed actual TCP Z coordinate.", "nullable": false, "unit": "mm", "source_range": {"minimum": 445.3532, "maximum": 1331.4072}, "value_semantics": "Actual position participating in ED or SIDTW alignment."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "method"]}
+        },
+        {
+          "name": "orientation_evaluation",
+          "description": "Point-ordered commanded-versus-actual quaternion comparisons for geodesic distance and quaternion DTW.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Sequence-order token equal to the segment's earliest real timestamp plus points_order minus one nanoseconds; it preserves evaluation order but is not a sensor acquisition time.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Numbered subsegment evaluated by the method.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)_[1-3]$", "description": "Exactly one of the eighteen numbered source subsegments."}},
+            {"name": "method", "type": "STRING", "role": "tag", "description": "Quaternion-orientation alignment method.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "gd", "description": "Geodesic quaternion distance."}, {"value": "qdtw", "description": "Quaternion dynamic time warping."}]}}
+          ],
+          "fields": [
+            {"name": "deviation", "type": "float", "role": "field", "description": "Dimensionless quaternion-orientation distance for this aligned point.", "nullable": false, "source_range": {"minimum": 0.003832, "maximum": 0.89138}, "value_semantics": "GD or QDTW distance selected by method."},
+            {"name": "points_order", "type": "integer", "role": "field", "description": "One-based source order within the method and segment alignment.", "nullable": false, "unit": "point", "source_range": {"minimum": 1, "maximum": 2646}, "value_semantics": "Use this field for evaluation sequence position."},
+            {"name": "commanded_qx", "type": "float", "role": "field", "description": "Aligned commanded quaternion X component.", "nullable": false, "source_range": {"minimum": 0.31673, "maximum": 0.54586}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "commanded_qy", "type": "float", "role": "field", "description": "Aligned commanded quaternion Y component.", "nullable": false, "source_range": {"minimum": 0.37505, "maximum": 0.52584}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "commanded_qz", "type": "float", "role": "field", "description": "Aligned commanded quaternion Z component.", "nullable": false, "source_range": {"minimum": 0.45277, "maximum": 0.64287}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "commanded_qw", "type": "float", "role": "field", "description": "Aligned commanded quaternion W component.", "nullable": false, "source_range": {"minimum": 0.48155, "maximum": 0.63156}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "actual_qx", "type": "float", "role": "field", "description": "Aligned actual quaternion X component.", "nullable": false, "source_range": {"minimum": 0.31712, "maximum": 0.54588}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "actual_qy", "type": "float", "role": "field", "description": "Aligned actual quaternion Y component.", "nullable": false, "source_range": {"minimum": 0.37472, "maximum": 0.52516}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "actual_qz", "type": "float", "role": "field", "description": "Aligned actual quaternion Z component.", "nullable": false, "source_range": {"minimum": 0.45304, "maximum": 0.64259}, "value_semantics": "Dimensionless quaternion component."},
+            {"name": "actual_qw", "type": "float", "role": "field", "description": "Aligned actual quaternion W component.", "nullable": false, "source_range": {"minimum": 0.4823, "maximum": 0.6316}, "value_semantics": "Dimensionless quaternion component."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "method"]}
+        },
+        {
+          "name": "position_evaluation_summaries",
+          "description": "ED and SIDTW minimum, maximum, average, and standard-deviation position errors for every whole trajectory and numbered segment.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Segment or trajectory start anchor used for the static summary.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Whole-trajectory or numbered segment summary key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)(?:_[1-3])?$", "description": "Exactly one of the 24 source segment keys."}},
+            {"name": "method", "type": "STRING", "role": "tag", "description": "Position evaluation method summarized by the fields.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "ed", "description": "Euclidean distance."}, {"value": "sidtw", "description": "Scale-invariant dynamic time warping."}]}}
+          ],
+          "fields": [
+            {"name": "minimum_deviation_mm", "type": "float", "role": "field", "description": "Minimum pointwise position deviation for the method and segment.", "nullable": false, "unit": "mm", "source_range": {"minimum": 0.0028546, "maximum": 0.24274}, "value_semantics": "Source-provided minimum."},
+            {"name": "maximum_deviation_mm", "type": "float", "role": "field", "description": "Maximum pointwise position deviation for the method and segment.", "nullable": false, "unit": "mm", "source_range": {"minimum": 0.62341, "maximum": 2.7661}, "value_semantics": "Source-provided maximum."},
+            {"name": "average_deviation_mm", "type": "float", "role": "field", "description": "Average pointwise position deviation for the method and segment.", "nullable": false, "unit": "mm", "source_range": {"minimum": 0.28441, "maximum": 1.2283}, "value_semantics": "Source-provided arithmetic average."},
+            {"name": "standard_deviation_mm", "type": "float", "role": "field", "description": "Standard deviation of pointwise position deviation.", "nullable": false, "unit": "mm", "source_range": {"minimum": 0.089223, "maximum": 0.64974}, "value_semantics": "Source-provided standard deviation."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "method"]}
+        },
+        {
+          "name": "orientation_evaluation_summaries",
+          "description": "GD and QDTW minimum, maximum, average, and standard-deviation quaternion distances for every whole trajectory and numbered segment.",
+          "container": "rmpd_bucket",
+          "time": {"name": "_time", "type": "TIMESTAMP", "role": "time", "description": "Segment or trajectory start anchor used for the static summary.", "nullable": false},
+          "tags": [
+            {"name": "trajectory_id", "type": "STRING", "role": "tag", "description": "Parent trajectory key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)$", "description": "Exactly one of the six complete sample trajectories."}},
+            {"name": "segment_id", "type": "STRING", "role": "tag", "description": "Whole-trajectory or numbered segment summary key.", "nullable": false, "values": {"kind": "pattern", "pattern": "^(1765989370|1765990630|1765991190|1769770498|1769772609|1769773928)(?:_[1-3])?$", "description": "Exactly one of the 24 source segment keys."}},
+            {"name": "method", "type": "STRING", "role": "tag", "description": "Orientation evaluation method summarized by the fields.", "nullable": false, "values": {"kind": "enum", "completeness": "complete", "items": [{"value": "gd", "description": "Geodesic quaternion distance."}, {"value": "qdtw", "description": "Quaternion dynamic time warping."}]}}
+          ],
+          "fields": [
+            {"name": "minimum_distance", "type": "float", "role": "field", "description": "Minimum pointwise quaternion distance for the method and segment.", "nullable": false, "source_range": {"minimum": 0.003832, "maximum": 0.075826}, "value_semantics": "Source-provided dimensionless minimum."},
+            {"name": "maximum_distance", "type": "float", "role": "field", "description": "Maximum pointwise quaternion distance for the method and segment.", "nullable": false, "source_range": {"minimum": 0.099397, "maximum": 0.89138}, "value_semantics": "Source-provided dimensionless maximum."},
+            {"name": "average_distance", "type": "float", "role": "field", "description": "Average pointwise quaternion distance for the method and segment.", "nullable": false, "source_range": {"minimum": 0.04441, "maximum": 0.37928}, "value_semantics": "Source-provided dimensionless arithmetic average."},
+            {"name": "standard_deviation", "type": "float", "role": "field", "description": "Standard deviation of pointwise quaternion distance.", "nullable": false, "source_range": {"minimum": 0.012898, "maximum": 0.28184}, "value_semantics": "Source-provided dimensionless standard deviation."}
+          ],
+          "series_identity": {"tags": ["trajectory_id", "segment_id", "method"]}
+        }
+      ],
+      "relationships": [
+        {"name": "trajectory_robot", "kind": "logical_join", "from": {"object": "trajectory_info", "fields": ["robot_model"]}, "to": {"object": "robot_profiles", "fields": ["robot_model"]}, "cardinality": "many_to_one", "description": "Every sampled trajectory belongs to the one profiled ABB robot."},
+        {"name": "segment_trajectory", "kind": "logical_join", "from": {"object": "segment_metadata", "fields": ["trajectory_id"]}, "to": {"object": "trajectory_info", "fields": ["trajectory_id"]}, "cardinality": "many_to_one", "description": "Every whole-trajectory or numbered segment metadata row belongs to one trajectory."},
+        {"name": "embedding_segment", "kind": "logical_join", "from": {"object": "trajectory_embeddings", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "one_to_one", "description": "Every segment metadata key has exactly one embedding row."},
+        {"name": "cartesian_segment", "kind": "logical_join", "from": {"object": "cartesian_motion", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each Cartesian motion record belongs to one numbered segment."},
+        {"name": "dynamics_segment", "kind": "logical_join", "from": {"object": "tcp_dynamics", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each TCP velocity or acceleration record belongs to one numbered segment."},
+        {"name": "joint_segment", "kind": "logical_join", "from": {"object": "joint_states", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each joint-state record belongs to one numbered segment."},
+        {"name": "position_evaluation_segment", "kind": "logical_join", "from": {"object": "position_evaluation", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each point-ordered ED or SIDTW evaluation belongs to one numbered segment."},
+        {"name": "orientation_evaluation_segment", "kind": "logical_join", "from": {"object": "orientation_evaluation", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each point-ordered GD or QDTW evaluation belongs to one numbered segment."},
+        {"name": "position_summary_segment", "kind": "logical_join", "from": {"object": "position_evaluation_summaries", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each method-specific position summary refers to one segment or whole trajectory."},
+        {"name": "orientation_summary_segment", "kind": "logical_join", "from": {"object": "orientation_evaluation_summaries", "fields": ["trajectory_id", "segment_id"]}, "to": {"object": "segment_metadata", "fields": ["trajectory_id", "segment_id"]}, "cardinality": "many_to_one", "description": "Each method-specific orientation summary refers to one segment or whole trajectory."}
+      ]
+    }
+  },
+  "sources": [
+    {"name": "RMPD: Robot motion and performance database", "uri": "https://doi.org/10.5281/zenodo.18549433", "version": null, "license": "CC BY 4.0"},
+    {"name": "Data-driven trajectory performance prediction for industrial robots via multi-modal retrieval", "uri": "https://doi.org/10.1007/s00170-026-18597-2", "version": null, "license": "CC BY 4.0"}
+  ],
+  "runner": {
+    "type": "influxdb2_flux",
+    "config": {"container": "influxdb2-local", "org": "tsbench", "bucket": "influx2_rmpd"}
+  }
+}

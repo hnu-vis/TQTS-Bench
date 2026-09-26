@@ -1,0 +1,2871 @@
+{
+  "database_id": "influx2_soil_carouge",
+  "qa": [
+    {
+      "id": "tsdb-influx2-soil-carouge-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Across the full history, what was the latest soil temperature reported by device *46a1821f02, and when was it recorded?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 0)\n  |> filter(fn: (r) => r[\"_measurement\"] == \"soil_sensors\")\n  |> filter(fn: (r) => r[\"devaddr\"] == \"*46a1821f02\")\n  |> filter(fn: (r) => r[\"_field\"] == \"temp_SOIL\")\n  |> last()\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What soil temperature, water-content, and electrical-conductivity readings were reported during the past 40 minutes?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: -40m)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field =~ /_SOIL$/)\n  |> keep(columns: [\"_time\", \"_value\", \"_field\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time",
+              "devaddr"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "temp_SOIL": "temp_soil",
+              "water_SOIL": "water_soil",
+              "conduct_SOIL": "conduct_soil"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "What soil electrical-conductivity readings did the devices report from 10 a.m. until noon on November 30, 2022, expressed in millisiemens per centimeter?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-11-30T10:00:00Z, stop: 2022-11-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> map(fn: (r) => ({r with _value: r._value / 1000.0}))\n  |> keep(columns: [\"_time\", \"_value\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*46a1821f02": "*46a1821f02",
+              "*5ed1821f0d": "*5ed1821f0d",
+              "*7fe1821efd": "*7fe1821efd",
+              "*8121821f06": "*8121821f06",
+              "*8a51821f09": "*8a51821f09",
+              "*8ad1821efe": "*8ad1821efe",
+              "*bae1821eff": "*bae1821eff",
+              "*bf318378e0": "*bf318378e0",
+              "*c2818378d7": "*c2818378d7",
+              "*ee718378db": "*ee718378db",
+              "*fd21821f10": "*fd21821f10"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each device, list its soil-temperature readings from 8 a.m. until noon on November 30, 2022, from lowest to highest.",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-11-30T08:00:00Z, stop: 2022-11-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> sort(columns: [\"devaddr\", \"_value\"])\n  |> keep(columns: [\"_time\", \"_value\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "partitioned",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "partition_by": [
+            "devaddr"
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For the two devices with the highest peak soil-water content during the first week of June 2022, what was each device's average soil-water reading in six-hour intervals over that week?",
+      "gold_query": "topdevices = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\")\n  |> filter(fn: (r) => r._field == \"water_SOIL\")\n  |> highestMax(n: 2, groupColumns: [\"devaddr\"])\n  |> keep(columns: [\"devaddr\"])\n  |> findColumn(fn: (key) => true, column: \"devaddr\")\n\nfrom(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\")\n  |> filter(fn: (r) => r._field == \"water_SOIL\")\n  |> filter(fn: (r) => contains(set: topdevices, value: r.devaddr))\n  |> aggregateWindow(column: \"_value\", every: 6h, fn: mean)\n  |> keep(columns: [\"_time\", \"_value\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*5ed1821f0d": "*5ed1821f0d",
+              "*7fe1821efd": "*7fe1821efd"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C3"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "Give me a complete 20-minute soil-temperature series for device *46a1821f02 on June 1, 2022, using zero for intervals when it did not report.",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-06-02T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\")\n  |> aggregateWindow(every: 20m, fn: mean, createEmpty: true)\n  |> map(fn: (r) => ({\n      r with\n      _value: if exists r._value then float(v: r._value) * 1.0 else 0.0\n    })\n  )\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which soil-temperature readings fell below 6°C from 10 a.m. until noon on November 30, 2022?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-11-30T10:00:00Z, stop: 2022-11-30T12:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r._value < 6.0)\n  |> keep(columns: [\"_time\", \"_value\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*46a1821f02": "*46a1821f02",
+              "*8a51821f09": "*8a51821f09",
+              "*c2818378d7": "*c2818378d7"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the first week of June 2022, whenever device *46a1821f02 reported soil-water content below 22 V/V%, how long had the current run of low readings lasted?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*46a1821f02\")\n  |> stateDuration(fn: (r) => r._value < 22.0, column: \"low_water_minutes\", unit: 1m)\n  |> filter(fn: (r) => r.low_water_minutes >= 0)\n  |> keep(columns: [\"_time\", \"_value\", \"low_water_minutes\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-009",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "hybrid",
+      "question": "What is the average reporting time—the temporal center of the sample timestamps—for each soil sensor?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"record_present\") |> map(fn:(r)=>({devaddr:r.devaddr,_value:float(v:int(v:r._time))})) |> group(columns:[\"devaddr\"]) |> mean() |> map(fn:(r)=>({sensor:r.devaddr,center_time:time(v:int(v:r._value))}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-010",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C7"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Across the full snapshot, by how many degrees was each sensor's average soil temperature above or below the average across all sensor readings?",
+      "gold_query": "per=from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns:[\"devaddr\"]) |> mean() |> rename(columns:{_value:\"sensor_mean\"})\nall=from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group() |> mean() |> rename(columns:{_value:\"network_mean\"})\njoin(tables:{per:per,all:all},on:[\"_start\",\"_stop\"]) |> map(fn:(r)=>({sensor:r.devaddr,difference:r.sensor_mean-r.network_mean}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Over their complete records, what were the electrical-conductivity coefficients of variation (standard deviation divided by the mean) for sensors *7fe1821efd and *fd21821f10, and what was the ratio of the former to the latter?",
+      "gold_query": "import \"array\"\naMean = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*7fe1821efd\")) |> mean() |> findRecord(fn: (key) => true, idx: 0)\naSd = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*7fe1821efd\")) |> stddev() |> findRecord(fn: (key) => true, idx: 0)\nbMean = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*fd21821f10\")) |> mean() |> findRecord(fn: (key) => true, idx: 0)\nbSd = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*fd21821f10\")) |> stddev() |> findRecord(fn: (key) => true, idx: 0)\narray.from(rows: [{device_a: \"*7fe1821efd\", device_b: \"*fd21821f10\",\n  cv_a: aSd._value / aMean._value, cv_b: bSd._value / bMean._value,\n  cv_ratio: (aSd._value / aMean._value) / (bSd._value / bMean._value)}])\n  |> keep(columns: [\"cv_a\", \"cv_b\", \"cv_ratio\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "cv_a": "cv_a",
+              "cv_b": "cv_b",
+              "cv_ratio": "cv_ratio"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-012",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the full snapshot, by how many degrees did each device's daily average soil temperature rise or fall from the preceding day?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false) |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with step_ns: int(v: r._time)})) |> difference(columns: [\"_value\", \"step_ns\"], nonNegative: false) |> filter(fn: (r) => r.step_ns == 86400000000000) |> keep(columns: [\"_time\", \"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*46a1821f02": "*46a1821f02",
+              "*5ed1821f0d": "*5ed1821f0d",
+              "*7fe1821efd": "*7fe1821efd",
+              "*8121821f06": "*8121821f06",
+              "*8a51821f09": "*8a51821f09",
+              "*8ad1821efe": "*8ad1821efe",
+              "*bae1821eff": "*bae1821eff",
+              "*bf318378e0": "*bf318378e0",
+              "*c2818378d7": "*c2818378d7",
+              "*c641821f08": "*c641821f08",
+              "*ee718378db": "*ee718378db",
+              "*fd21821f10": "*fd21821f10"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During June 2022, what were the average volumetric soil-water readings for sensors *46a1821f02 and *5ed1821f0d, and what was the signed difference obtained by subtracting *5ed1821f0d's average from *46a1821f02's?",
+      "gold_query": "import \"array\"\na = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\")) |> mean() |> findRecord(fn: (key) => true, idx: 0)\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*5ed1821f0d\")) |> mean() |> findRecord(fn: (key) => true, idx: 0)\narray.from(rows: [{device_a: \"*46a1821f02\", device_b: \"*5ed1821f0d\",\n  mean_a: a._value, mean_b: b._value, mean_gap: a._value - b._value}])\n  |> keep(columns: [\"mean_a\", \"mean_b\", \"mean_gap\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "mean_a": "mean_a",
+              "mean_b": "mean_b",
+              "mean_gap": "mean_gap"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each six-hour interval from July 18 through July 24, 2022, what was the average soil-water reading from each of sensors *46a1821f02 and *5ed1821f0d?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-07-18T00:00:00Z, stop: 2022-07-25T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\" or r.devaddr == \"*5ed1821f0d\"))\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 6h, fn: mean, createEmpty: false)\n  |> group()\n  |> sort(columns: [\"_time\", \"devaddr\"])\n  |> keep(columns: [\"_time\", \"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*46a1821f02": "*46a1821f02",
+              "*5ed1821f0d": "*5ed1821f0d"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what times in June 2022 did device *46a1821f02's soil temperature jump upward by at least 1.5 degrees from its preceding reading?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\") |> difference(nonNegative: false) |> filter(fn: (r) => r._value >= 1.5) |> rename(columns: {_value: \"increase_c\"}) |> keep(columns: [\"_time\", \"increase_c\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-016",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During June 2022, when did the sensor ending in 1f0d simultaneously report soil temperature above 20 degrees and water content above 20 percent by volume?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r.devaddr == \"*5ed1821f0d\" and (r._field == \"temp_SOIL\" or r._field == \"water_SOIL\")) |> pivot(rowKey: [\"_time\", \"devaddr\"], columnKey: [\"_field\"], valueColumn: \"_value\") |> filter(fn: (r) => r.temp_SOIL > 20.0 and r.water_SOIL > 20.0) |> keep(columns: [\"_time\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When in April 2022 did sensor *46a1821f02 have a higher soil-water reading than *5ed1821f0d at the same sampling time?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-01T00:00:00Z, stop: 2022-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\"))\n  |> group() |> rename(columns: {_value: \"a_water\"})\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-01T00:00:00Z, stop: 2022-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*5ed1821f0d\"))\n  |> group() |> rename(columns: {_value: \"b_water\"})\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> filter(fn: (r) => r.a_water > r.b_water)\n  |> keep(columns: [\"_time\", \"a_water\", \"b_water\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-018",
+      "difficulty": "easy",
+      "intents": [
+        "C4",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Rank the sensors by the signed change in soil conductivity from their first recorded reading to their last.",
+      "gold_query": "base = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> group(columns: [\"devaddr\"])\nfirsts = base |> first() |> rename(columns: {_value: \"first_value\"})\nlasts = base |> last() |> rename(columns: {_value: \"last_value\"})\njoin(tables: {f: firsts, l: lasts}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, signed_change: r.last_value - r.first_value}))\n  |> group()\n  |> sort(columns: [\"signed_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "signed_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How much did the mean absolute sample-to-sample soil-temperature change differ between the sensors ending in 1f02 and 1f0d?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then r._value else -r._value})) |> mean() |> rename(columns: {_value: \"a\"})\nb = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*5ed1821f0d\") |> difference(nonNegative: false) |> map(fn: (r) => ({r with _value: if r._value >= 0.0 then r._value else -r._value})) |> mean() |> rename(columns: {_value: \"b\"})\njoin(tables: {a: a, b: b}, on: [\"_start\", \"_stop\"]) |> map(fn: (r) => ({mean_absolute_change_gap_c: if r.a >= r.b then r.a - r.b else r.b - r.a}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-020",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "When and where was the third-highest soil-conductivity reading in the entire collection?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> limit(n: 1, offset: 2)\n  |> keep(columns: [\"devaddr\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-021",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Rank all sensors by the coefficient of variation of their soil-temperature readings.",
+      "gold_query": "means = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"mean_C\"})\nspread = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"]) |> stddev() |> rename(columns: {_value: \"stddev_C\"})\njoin(tables: {m: means, s: spread}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, mean_C: r.mean_C, stddev_C: r.stddev_C, coefficient_of_variation: r.stddev_C / r.mean_C}))\n  |> group()\n  |> sort(columns: [\"coefficient_of_variation\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "coefficient_of_variation",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-022",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "Rank the soil-water sensors from highest to lowest mean reading over their respective recorded histories.",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> rename(columns: {_value: \"mean_water_V_V_percent\"})\n  |> keep(columns: [\"devaddr\", \"mean_water_V_V_percent\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_water_v_v_percent",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-023",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4"
+      ],
+      "intent_count": 2,
+      "author": "hybrid",
+      "question": "At each observation time during 2022, how quickly was sensor *8121821f06's soil temperature changing from its preceding reading, expressed as degrees per day?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*8121821f06\") |> derivative(unit:1d,nonNegative:false)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> filter(fn: (r) => r._time >= 2022-01-01T00:00:00Z)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-024",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each soil-water sensor active in August 2022, compare its mean reading in the first half of the month with the second half and calculate the signed change.",
+      "gold_query": "early = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-08-01T00:00:00Z, stop: 2022-08-16T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\")\n  |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"first_half_mean\"})\nlate = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-08-16T00:00:00Z, stop: 2022-09-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\")\n  |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"second_half_mean\"})\njoin(tables: {e: early, l: late}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, first_half_mean: r.first_half_mean, second_half_mean: r.second_half_mean, signed_change: r.second_half_mean - r.first_half_mean}))\n  |> group()\n  |> sort(columns: [\"signed_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "devaddr"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "first_half_mean": "first_half_mean",
+              "second_half_mean": "second_half_mean",
+              "signed_change": "signed_change"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-025",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among sensors with at least 1,000 soil-temperature observations in June 2022, rank their mean temperatures from highest to lowest.",
+      "gold_query": "means = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"mean_temperature\"})\ncounts = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> count() |> rename(columns: {_value: \"observations\"})\njoin(tables: {m: means, c: counts}, on: [\"devaddr\"])\n  |> filter(fn: (r) => r.observations >= 1000)\n  |> group()\n  |> sort(columns: [\"mean_temperature\"], desc: true)\n  |> keep(columns: [\"devaddr\", \"mean_temperature\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_temperature",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-026",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "During May 2022, how do the water-reporting sensors rank by the share of their observations at or above 25 volume percent?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\")\n  |> map(fn: (r) => ({r with _value: if r._value >= 25.0 then 1.0 else 0.0}))\n  |> group(columns: [\"devaddr\"])\n  |> mean()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-027",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C8"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each sensor discoverable in September 2022, when is the center of its temperature-sampling coverage, and how many readings contributed?",
+      "gold_query": "import \"influxdata/influxdb/schema\"\n\ncatalog = schema.tagValues(\n    bucket: \"influx2_soil_carouge\",\n    tag: \"devaddr\",\n    predicate: (r) => r._measurement == \"soil_sensors\",\n    start: 2022-09-01T00:00:00Z,\n    stop: 2022-10-01T00:00:00Z,\n  )\n  |> map(fn: (r) => ({devaddr: r._value}))\nstats = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-09-01T00:00:00Z, stop: 2022-10-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> reduce(\n      identity: {time_sum: 0.0, sample_count: 0},\n      fn: (r, accumulator) => ({time_sum: accumulator.time_sum + float(v: uint(v: r._time)), sample_count: accumulator.sample_count + 1}),\n  )\n  |> map(fn: (r) => ({r with center_time: time(v: uint(v: r.time_sum / float(v: r.sample_count)))}))\njoin(tables: {c: catalog, s: stats}, on: [\"devaddr\"])\n  |> group()\n  |> sort(columns: [\"devaddr\"])\n  |> keep(columns: [\"devaddr\", \"center_time\", \"sample_count\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were sensor *46a1821f02’s five largest increases between successive daily latest soil-temperature readings in 2022?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2022-01-01T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\")\n  |> group()\n  |> aggregateWindow(every:1d,fn:last,createEmpty:false) |> difference(nonNegative:false) |> filter(fn:(r)=>r._value>0.0) |> sort(columns:[\"_value\"],desc:true) |> limit(n:5) |> keep(columns:[\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What were the three steepest declines in sensor *7fe1821efd’s monthly latest conductivity readings?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*7fe1821efd\")\n  |> group()\n  |> aggregateWindow(every:1mo,fn:last,createEmpty:false) |> difference(nonNegative:false) |> sort(columns:[\"_value\"]) |> limit(n:3) |> keep(columns:[\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2022, when did sensor *5ed1821f0d's daily average soil temperature rise by more than 5°C from the preceding day?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-12-31T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*5ed1821f0d\")\n  |> group()\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\",fn:mean,createEmpty:false) |> difference(nonNegative:false) |> filter(fn:(r)=>r._value>5.0)\n  |> keep(columns: [\"_time\"])\n  |> filter(fn: (r) => r._time >= 2022-01-01T00:00:00Z)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From June 1 through June 7, 2022, when did sensor *5ed1821f0d's six-hour mean soil conductivity rise by more than 20 units from the previous six-hour period?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-06-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*5ed1821f0d\"))\n  |> aggregateWindow(every: 6h, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 20.0)\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-032",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During autumn 2021, at which day endings did the daily maximum soil temperature increase by more than one degree from the preceding day?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-09-01T00:00:00Z, stop: 2021-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group() |> aggregateWindow(every: 1d, fn: max, createEmpty: false) |> difference(nonNegative: false) |> filter(fn: (r) => r._value > 1.0) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When did sensor *8a51821f09 first cross from above 0°C to at or below 0°C between December 1, 2021, and February 28, 2022?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-12-01T00:00:00Z, stop: 2022-03-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*8a51821f09\")\n  |> sort(columns: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1.0 else 0.0}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value == -1.0)\n  |> first()\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During 2022, when did sensor *8121821f06 last report a soil-water reading more than 5 percentage points below its preceding reading?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2022-01-01T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*8121821f06\") |> difference(nonNegative:false) |> filter(fn:(r)=>r._value< -5.0) |> last()\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During 2021, when did sensor *c641821f08 have its second-largest increase in conductivity from one reading to the next?",
+      "gold_query": "candidates = from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-03-01T00:00:00Z,stop:2022-01-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*c641821f08\") |> difference(nonNegative:false) |> filter(fn:(r)=>r._value > 0.0)\nranked = candidates |> keep(columns: [\"_value\"]) |> group() |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 1)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-036",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among sensors with soil-water records in the full snapshot, which one made the latest such report during 2022, and when?",
+      "gold_query": "candidates = from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2022-01-01T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\") |> group(columns:[\"devaddr\"]) |> last() |> group() \nlatest = candidates |> sort(columns:[\"_time\"],desc:true) |> findRecord(fn:(key)=>true,idx:0)\ncandidates |> filter(fn:(r)=>r._time == latest._time) |> keep(columns:[\"devaddr\",\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-037",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the largest absolute change in the network-wide monthly average soil temperature?",
+      "gold_query": "import \"math\"\nfrom(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group()\n  |> aggregateWindow(every:1mo,fn:mean,createEmpty:false) |> difference(nonNegative:false) |> map(fn:(r)=>({r with _value:math.abs(x:r._value)})) |> max() |> keep(columns:[\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-038",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the complete record, what was the mean absolute difference between the day-to-day average-temperature changes of devices *46a1821f02 and *7fe1821efd?",
+      "gold_query": "import \"math\" a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"a_change\"}) |> keep(columns: [\"_time\", \"a_change\"]) b = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*7fe1821efd\") |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"b_change\"}) |> keep(columns: [\"_time\", \"b_change\"]) join(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_value: math.abs(x: r.a_change - r.b_change)})) |> mean() |> rename(columns: {_value: \"mean_absolute_change_difference_c\"})",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-039",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each month after the first in the full snapshot, how much did the site's mean soil temperature and mean conductivity increase or decrease from the previous month, and what was the product of those signed changes?",
+      "gold_query": "temperature = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group() |> aggregateWindow(every: 1mo, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> difference(nonNegative: false) |> rename(columns: {_value: \"temperature_change\"})\nconductivity = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> group() |> aggregateWindow(every: 1mo, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> difference(nonNegative: false) |> rename(columns: {_value: \"conductivity_change\"})\njoin(tables: {t: temperature, c: conductivity}, on: [\"_time\"])\n  |> map(fn: (r) => ({_time: r._time, temperature_change: r.temperature_change, conductivity_change: r.conductivity_change, direction_product: r.temperature_change * r.conductivity_change}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "temperature_change": "temperature_change",
+              "conductivity_change": "conductivity_change",
+              "direction_product": "direction_product"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-040",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When did the largest absolute week-to-week change in network-wide mean soil temperature occur?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group() |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, magnitude: if r._value >= 0.0 then r._value else -r._value})) |> sort(columns: [\"magnitude\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, when did the last rise in soil temperature from 0°C or below to above 0°C occur, and which sensor recorded it?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with _value: if r._value > 0.0 then 1.0 else 0.0})) |> difference(nonNegative: false) |> filter(fn: (r) => r._value == 1.0) |> group() |> sort(columns: [\"_time\"], desc: true) |> limit(n: 1) |> keep(columns: [\"_time\", \"devaddr\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-042",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During summer 2022, when did the three days with the highest network-wide mean soil temperature end?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-09-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group() |> aggregateWindow(every: 1d, fn: mean, createEmpty: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 3) |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using Monday-to-Sunday weeks from April through August 2022, which week had sensor *7fe1821efd's second-largest difference between its highest and lowest soil electrical-conductivity readings?",
+      "gold_query": "candidates = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-01T00:00:00Z, stop: 2022-09-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*7fe1821efd\"))\n  |> aggregateWindow(every: 1w, fn: spread, createEmpty: false, offset: 4d)\n  |> group()\nranked = candidates |> keep(columns: [\"_value\"]) |> group() |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 1)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-044",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which day in June 2022 had the third-highest within-day standard deviation in device *bf318378e0's soil conductivity?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*bf318378e0\") |> aggregateWindow(every: 1d, fn: stddev, createEmpty: false) |> sort(columns: [\"_value\"], desc: true) |> limit(n: 1, offset: 2) |> rename(columns: {_value: \"daily_conductivity_standard_deviation\"}) |> keep(columns: [\"_time\", \"daily_conductivity_standard_deviation\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-045",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From June through August 2021, what was each week's average soil-water reading for sensors *46a1821f02 and *8ad1821efe?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-06-01T00:00:00Z,stop:2021-09-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\" or r.devaddr == \"*8ad1821efe\")) |> group(columns:[\"devaddr\"]) |> aggregateWindow(every:1w,fn:mean,createEmpty:false)\n  |> keep(columns: [\"_time\", \"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*46a1821f02": "*46a1821f02",
+              "*8ad1821efe": "*8ad1821efe"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-046",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For each kind of soil reading reported by device *46a1821f02 in both May and June 2022, what were its two monthly averages, and what was the June average divided by the May average?",
+      "gold_query": "may = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r.devaddr == \"*46a1821f02\" and r._field != \"record_present\") |> group(columns: [\"_field\"]) |> mean() |> rename(columns: {_value: \"may_average\"}) |> keep(columns: [\"_field\", \"may_average\"]) june = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r.devaddr == \"*46a1821f02\" and r._field != \"record_present\") |> group(columns: [\"_field\"]) |> mean() |> rename(columns: {_value: \"june_average\"}) |> keep(columns: [\"_field\", \"june_average\"]) join(tables: {may: may, june: june}, on: [\"_field\"]) |> map(fn: (r) => ({measurement: r._field, may_average: r.may_average, june_average: r.june_average, june_to_may_ratio: r.june_average / r.may_average})) |> group() |> sort(columns: [\"measurement\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "measurement"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "may_average": "may_average",
+              "june_average": "june_average",
+              "june_to_may_ratio": "june_to_may_ratio"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-047",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At what time in June 2022 did device *bae1821eff have its largest absolute change between consecutive nonzero soil-temperature readings?",
+      "gold_query": "import \"math\" from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*bae1821eff\" and r._value != 0.0) |> difference(nonNegative: false) |> map(fn: (r) => ({_time: r._time, absolute_change_c: math.abs(x: r._value)})) |> sort(columns: [\"absolute_change_c\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During May 2022, when did sensor *8a51821f09 have the most statistically extreme absolute temperature step relative to that month's typical step size?",
+      "gold_query": "steps = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and (r.devaddr == \"*8a51821f09\")) |> difference(nonNegative: false) |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\nstepMean = steps |> mean(column: \"magnitude\") |> findRecord(fn: (key) => true, idx: 0)\nstepSd = steps |> stddev(column: \"magnitude\") |> findRecord(fn: (key) => true, idx: 0)\nfrom(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and (r.devaddr == \"*8a51821f09\"))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> map(fn: (r) => ({r with z_score: (r.magnitude - stepMean.magnitude) / stepSd.magnitude}))\n  |> group()\n  |> max(column: \"z_score\")\n  |> keep(columns: [\"_time\", \"_value\", \"magnitude\", \"z_score\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From May 1 through May 7, 2022, when was the first jointly recorded observation from sensors *46a1821f02 and *5ed1821f0d on each calendar day?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-05-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"record_present\" and (r.devaddr == \"*46a1821f02\")) |> keep(columns: [\"_time\", \"_value\"])\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-05-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"record_present\" and (r.devaddr == \"*5ed1821f0d\")) |> keep(columns: [\"_time\", \"_value\"])\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> window(every: 1d)\n  |> first(column: \"_value_a\")\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> keep(columns: [\"_start\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-050",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across the full snapshot, between which consecutive months did the site's mean soil conductivity have its largest percentage decrease relative to the earlier month's mean, and how large was that decrease?",
+      "gold_query": "import \"date\"\ncandidates = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> group()\n  |> aggregateWindow(every: 1mo, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> duplicate(column: \"_value\", as: \"current_mean\")\n  |> difference(columns: [\"_value\"], nonNegative: false)\n  |> map(fn: (r) => ({r with previous_mean: r.current_mean - r._value}))\n  |> filter(fn: (r) => r._value < 0.0 and r.previous_mean > 0.0)\n  |> map(fn: (r) => ({r with decline_percent: -100.0 * r._value / r.previous_mean}))\nranked = candidates |> keep(columns: [\"decline_percent\"]) |> group() |> distinct(column: \"decline_percent\") |> sort(columns: [\"_value\"], desc: true) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.decline_percent == ranked._value) |> keep(columns: [\"_time\", \"decline_percent\"])\n  |> map(fn: (r) => ({previous_month: date.sub(d: 1mo, from: r._time), current_month: r._time, decline_percent: r.decline_percent}))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-051",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Across the full snapshot, find each sensor's largest decrease in weekly average soil temperature from the preceding week and rank the sensors from the largest decrease to the smallest.",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2021-02-28T00:00:00Z,stop:2022-12-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns:[\"devaddr\"])\n  |> aggregateWindow(every:1w,timeSrc:\"_start\",fn:mean,createEmpty:false) |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with step_ns: int(v: r._time)})) |> difference(columns: [\"_value\", \"step_ns\"], nonNegative: false) |> filter(fn: (r) => r.step_ns == 604800000000000) |> min() |> group() |> sort(columns:[\"_value\"]) |> keep(columns:[\"devaddr\",\"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "asc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-052",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the sensors rank by the change in weekly report volume from their first active week to their final active week?",
+      "gold_query": "weeks = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"record_present\") |> group(columns: [\"devaddr\"]) |> aggregateWindow(every: 1w, fn: count, createEmpty: false)\nfirsts = weeks |> first() |> rename(columns: {_value: \"first_week_count\"})\nlasts = weeks |> last() |> rename(columns: {_value: \"last_week_count\"})\njoin(tables: {f: firsts, l: lasts}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, count_change: float(v: r.last_week_count - r.first_week_count)}))\n  |> group()\n  |> sort(columns: [\"count_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "count_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the sensors rank by the change in mean soil temperature from the first seven days of May 2022 to the following seven days?",
+      "gold_query": "early = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-05-08T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"first_week_mean\"})\nlate = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-08T00:00:00Z, stop: 2022-05-15T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> mean() |> rename(columns: {_value: \"second_week_mean\"})\njoin(tables: {e: early, l: late}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, mean_change: r.second_week_mean - r.first_week_mean}))\n  |> group()\n  |> sort(columns: [\"mean_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "mean_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-054",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "How do the water-reporting sensors rank by the reduction in their typical within-day soil-water range from June to July 2022?",
+      "gold_query": "juneDaily = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\") |> group(columns: [\"devaddr\"]) |> aggregateWindow(every: 1d, fn: spread, createEmpty: false)\njulyDaily = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-07-01T00:00:00Z, stop: 2022-08-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\") |> group(columns: [\"devaddr\"]) |> aggregateWindow(every: 1d, fn: spread, createEmpty: false)\njuneTypical = juneDaily |> mean() |> rename(columns: {_value: \"june_mean_range\"})\njulyTypical = julyDaily |> mean() |> rename(columns: {_value: \"july_mean_range\"})\njoin(tables: {june: juneTypical, july: julyTypical}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, range_reduction: r.june_mean_range - r.july_mean_range}))\n  |> group()\n  |> sort(columns: [\"range_reduction\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "range_reduction",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-055",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Rank the sensors by how much the variability of their daily mean temperature changed from spring to autumn 2022.",
+      "gold_query": "spring = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-03-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> stddev()\n  |> rename(columns: {_value: \"spring_variability\"})\nautumn = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-09-01T00:00:00Z, stop: 2022-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1d, fn: mean, createEmpty: false)\n  |> stddev()\n  |> rename(columns: {_value: \"autumn_variability\"})\njoin(tables: {s: spring, a: autumn}, on: [\"devaddr\"])\n  |> map(fn: (r) => ({devaddr: r.devaddr, variability_change: r.autumn_variability - r.spring_variability}))\n  |> group()\n  |> sort(columns: [\"variability_change\"], desc: true)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "variability_change",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-056",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For each day in May 2022, subtract sensor *5ed1821f0d's mean soil-water reading from *46a1821f02's. On which dates did this difference increase by more than two percentage points from the preceding day?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-30T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false) |> group()\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-30T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*5ed1821f0d\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false) |> group()\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: r._value_a - r._value_b}))\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value > 2.0)\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> keep(columns: [\"_time\"])\n  |> filter(fn: (r) => r._time >= 2022-05-01T00:00:00Z)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-057",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "When in June 2022 did the six-hour change in device *46a1821f02's mean volumetric water content exceed the corresponding change for *7fe1821efd by more than 5 percentage points?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*46a1821f02\") |> aggregateWindow(every: 6h, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"a_change\"}) |> keep(columns: [\"_time\", \"a_change\"]) b = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*7fe1821efd\") |> aggregateWindow(every: 6h, fn: mean, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"b_change\"}) |> keep(columns: [\"_time\", \"b_change\"]) join(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, change_advantage_points: r.a_change - r.b_change})) |> filter(fn: (r) => r.change_advantage_points > 5.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In the second half of 2022, at which weekly window ends was the absolute difference between the two sensors' mean conductivity smaller than in the preceding week?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-07-01T00:00:00Z, stop: 2023-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*46a1821f02\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"a\"})\nb = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-07-01T00:00:00Z, stop: 2023-01-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*5ed1821f0d\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"b\"})\njoin(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, gap: if r.a >= r.b then r.a - r.b else r.b - r.a})) |> difference(columns: [\"gap\"], nonNegative: false) |> filter(fn: (r) => r.gap < 0.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-059",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each type of soil reading, on which dates in May 2022 did the daily average across all observations from all sensors differ from the previous day’s average, and by how much did it rise or fall?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-30T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\")\n  |> filter(fn: (r) => r._field != \"record_present\")\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> filter(fn: (r) => r._value != 0.0)\n  |> keep(columns: [\"_field\", \"_time\", \"_value\"])\n  |> filter(fn: (r) => r._time >= 2022-05-01T00:00:00Z)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "temp_SOIL": "temp_soil",
+              "water_SOIL": "water_soil",
+              "conduct_SOIL": "conduct_soil"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-060",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each day in July 2022, define sensor *7fe1821efd's growing degree-day contribution as its daily mean soil temperature minus 10°C, or zero when the mean is at most 10°C. On which days did this value differ from the preceding day's by more than five degree-days in absolute terms?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-30T00:00:00Z, stop: 2022-08-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and (r.devaddr == \"*7fe1821efd\"))\n  |> group()\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: if r._value > 10.0 then r._value - 10.0 else 0.0}))\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with change_magnitude: if r._value < 0.0 then -r._value else r._value}))\n  |> filter(fn: (r) => r.change_magnitude > 5.0)\n  |> keep(columns: [\"_time\", \"_value\", \"change_magnitude\"])\n  |> keep(columns: [\"_time\"])\n  |> filter(fn: (r) => r._time >= 2022-07-01T00:00:00Z)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-061",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each day in June 2022 after the first, by how many degrees did the daily average soil temperature of each sensor—*bae1821eff and *bf318378e0—rise or fall from the preceding day?",
+      "gold_query": "from(bucket:\"influx2_soil_carouge\")\n  |> range(start:2022-06-01T00:00:00Z,stop:2022-07-01T00:00:00Z)\n  |> filter(fn:(r)=>r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and (r.devaddr == \"*bae1821eff\" or r.devaddr == \"*bf318378e0\")) |> group(columns:[\"devaddr\"]) |> aggregateWindow(every: 1d, timeSrc: \"_start\",fn:mean,createEmpty:false) |> difference(nonNegative:false)\n  |> keep(columns: [\"_time\", \"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "devaddr"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "*bae1821eff": "*bae1821eff",
+              "*bf318378e0": "*bf318378e0"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During June 2022, how did weekly observation-count changes for each shared soil measurement compare between devices *7fe1821efd and *8a51821f09?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r.devaddr == \"*7fe1821efd\" and r._field != \"record_present\") |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1w, fn: count, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"a_count_change\"}) |> keep(columns: [\"_field\", \"_time\", \"a_count_change\"]) b = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r.devaddr == \"*8a51821f09\" and r._field != \"record_present\") |> group(columns: [\"_field\"]) |> aggregateWindow(every: 1w, fn: count, createEmpty: false) |> difference(nonNegative: false) |> rename(columns: {_value: \"b_count_change\"}) |> keep(columns: [\"_field\", \"_time\", \"b_count_change\"]) join(tables: {a: a, b: b}, on: [\"_field\", \"_time\"]) |> map(fn: (r) => ({measurement: r._field, _time: r._time, a_count_change: r.a_count_change, b_count_change: r.b_count_change, count_change_gap: r.a_count_change - r.b_count_change})) |> group() |> sort(columns: [\"measurement\", \"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "measurement",
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "a_count_change": "a_count_change",
+              "b_count_change": "b_count_change",
+              "count_change_gap": "count_change_gap"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During May 2022, on which day was the sample standard deviation across sensors' daily mean soil temperatures smallest?",
+      "gold_query": "candidates = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> group(columns: [\"_time\"])\n  |> stddev()\n  |> group()\nranked = candidates |> keep(columns: [\"_value\"]) |> group() |> distinct(column: \"_value\") |> sort(columns: [\"_value\"], desc: false) |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r._value == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-064",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During June 2022, which five hours had the strongest jointly high soil-water readings from sensors *46a1821f02 and *7fe1821efd, measured by their geometric mean?",
+      "gold_query": "import \"math\"\n\na = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*46a1821f02\")\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"hourly_mean_water_46a1821f02\"})\n\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and r.devaddr == \"*7fe1821efd\")\n  |> aggregateWindow(every: 1h, fn: mean, createEmpty: false, timeSrc: \"_start\")\n  |> keep(columns: [\"_time\", \"_value\"])\n  |> rename(columns: {_value: \"hourly_mean_water_7fe1821efd\"})\n\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> map(fn: (r) => ({hour_starting: r._time, hourly_mean_water_46a1821f02: r.hourly_mean_water_46a1821f02, hourly_mean_water_7fe1821efd: r.hourly_mean_water_7fe1821efd, geometric_mean_water: math.sqrt(x: r.hourly_mean_water_46a1821f02 * r.hourly_mean_water_7fe1821efd)}))\n  |> sort(columns: [\"geometric_mean_water\"], desc: true)\n  |> limit(n: 5)\n  |> keep(columns: [\"hour_starting\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-065",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During June 2022, which weekly endpoint had the third-smallest absolute difference in mean soil conductivity between devices *bae1821eff and *fd21821f10?",
+      "gold_query": "import \"math\" a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*bae1821eff\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"a_mean\"}) |> keep(columns: [\"_time\", \"a_mean\"]) b = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and r.devaddr == \"*fd21821f10\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"b_mean\"}) |> keep(columns: [\"_time\", \"b_mean\"]) \ncandidates = join(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, absolute_mean_gap_us_cm: math.abs(x: r.a_mean - r.b_mean)}))\nranked = candidates |> keep(columns: [\"absolute_mean_gap_us_cm\"]) |> group() |> distinct(column: \"absolute_mean_gap_us_cm\") |> sort(columns: [\"_value\"], desc: false) |> findRecord(fn: (key) => true, idx: 2)\ncandidates |> filter(fn: (r) => r.absolute_mean_gap_us_cm == ranked._value) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-066",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each sensor and each day in May 2022, take the midpoint of that day's highest and lowest soil temperatures, subtract 5°C, and use zero if the result is negative. Sum these daily heat units for the month and rank the sensors from highest to lowest total.",
+      "gold_query": "dailyMin = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> aggregateWindow(every: 1d, fn: min, createEmpty: false) |> rename(columns: {_value: \"daily_min\"})\ndailyMax = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-05-01T00:00:00Z, stop: 2022-06-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\") |> group(columns: [\"devaddr\"]) |> aggregateWindow(every: 1d, fn: max, createEmpty: false) |> rename(columns: {_value: \"daily_max\"})\njoin(tables: {lo: dailyMin, hi: dailyMax}, on: [\"devaddr\", \"_time\"])\n  |> map(fn: (r) => ({r with _value: if (r.daily_max + r.daily_min) / 2.0 > 5.0 then (r.daily_max + r.daily_min) / 2.0 - 5.0 else 0.0}))\n  |> group(columns: [\"devaddr\"])\n  |> sum()\n  |> group()\n  |> sort(columns: [\"_value\"], desc: true)\n  |> keep(columns: [\"devaddr\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "_value",
+              "direction": "desc"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-067",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each sensor and day in July 2022, define the growing degree-day contribution as the daily mean soil temperature minus 10°C, or zero when the mean is at most 10°C. On which days was *7fe1821efd's contribution at least five degree-days greater than *bae1821eff's?",
+      "gold_query": "series = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-07-01T00:00:00Z, stop: 2022-08-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and (r.devaddr == \"*7fe1821efd\" or r.devaddr == \"*bae1821eff\"))\n  |> map(fn: (r) => ({r with series: if r.devaddr == \"*7fe1821efd\" then \"a\" else \"b\"}))\n  |> group(columns: [\"series\"])\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: if r._value > 10.0 then r._value - 10.0 else 0.0}))\n  |> group()\n  |> pivot(rowKey: [\"_time\"], columnKey: [\"series\"], valueColumn: \"_value\")\nseries\n  |> map(fn: (r) => ({_time: r._time, a_gdd: r.a, b_gdd: r.b, gdd_gap: r.a - r.b}))\n  |> filter(fn: (r) => r.gdd_gap >= 5.0)\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-068",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On which April 2022 days did the daily mean soil electrical conductivity of sensors *46a1821f02 and *5ed1821f0d differ by more than 0.1 dS/m?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-01T00:00:00Z, stop: 2022-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*46a1821f02\"))\n  |> group() |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false) |> rename(columns: {_value: \"a_conductivity\"})\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-04-01T00:00:00Z, stop: 2022-05-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\" and (r.devaddr == \"*5ed1821f0d\"))\n  |> group() |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false) |> rename(columns: {_value: \"b_conductivity\"})\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with conductivity_gap_dS_m: (if r.a_conductivity >= r.b_conductivity then r.a_conductivity - r.b_conductivity else r.b_conductivity - r.a_conductivity) / 1000.0}))\n  |> filter(fn: (r) => r.conductivity_gap_dS_m > 0.1)\n  |> keep(columns: [\"_time\", \"a_conductivity\", \"b_conductivity\", \"conductivity_gap_dS_m\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-069",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During June 2022, when was the absolute difference between the simultaneous reading-to-reading temperature changes of devices *46a1821f02 and *7fe1821efd greatest?",
+      "gold_query": "import \"math\" a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*46a1821f02\") |> difference(nonNegative: false) |> rename(columns: {_value: \"a_change\"}) |> keep(columns: [\"_time\", \"a_change\"]) b = from(bucket: \"influx2_soil_carouge\") |> range(start: 2022-06-01T00:00:00Z, stop: 2022-07-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*7fe1821efd\") |> difference(nonNegative: false) |> rename(columns: {_value: \"b_change\"}) |> keep(columns: [\"_time\", \"b_change\"]) join(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, absolute_change_difference_c: math.abs(x: r.a_change - r.b_change)})) |> sort(columns: [\"absolute_change_difference_c\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-070",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When did the week with the largest absolute change in the mean-temperature gap between the sensors ending in 1efd and 1f09 end?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*7fe1821efd\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"a\"})\nb = from(bucket: \"influx2_soil_carouge\") |> range(start: 2021-02-28T00:00:00Z, stop: 2022-12-01T00:00:00Z) |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\" and r.devaddr == \"*8a51821f09\") |> aggregateWindow(every: 1w, fn: mean, createEmpty: false) |> rename(columns: {_value: \"b\"})\njoin(tables: {a: a, b: b}, on: [\"_time\"]) |> map(fn: (r) => ({_time: r._time, gap: r.a - r.b})) |> difference(columns: [\"gap\"], nonNegative: false) |> map(fn: (r) => ({_time: r._time, magnitude: if r.gap >= 0.0 then r.gap else -r.gap})) |> sort(columns: [\"magnitude\"], desc: true) |> limit(n: 1)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-071",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Across their complete common record, which month saw the largest increase in the disparity between sensors *46a1821f02 and *8a51821f09 in relative soil-water variability?",
+      "gold_query": "aMean = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false) |> group()\naSd = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1mo, fn: stddev, createEmpty: false) |> group()\nbMean = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*8a51821f09\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1mo, fn: mean, createEmpty: false) |> group()\nbSd = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:00:01Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*8a51821f09\")) |> keep(columns: [\"_time\", \"_value\"]) |> aggregateWindow(every: 1mo, fn: stddev, createEmpty: false) |> group()\naCv = join(tables: {m: aMean, s: aSd}, on: [\"_time\"]) |> map(fn: (r) => ({r with _value: r._value_s / r._value_m}))\nbCv = join(tables: {m: bMean, s: bSd}, on: [\"_time\"]) |> map(fn: (r) => ({r with _value: r._value_s / r._value_m}))\njoin(tables: {a: aCv, b: bCv}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with _value: if r._value_a >= r._value_b then r._value_a - r._value_b else r._value_b - r._value_a}))\n  |> difference(nonNegative: false)\n  |> max()\n  |> keep(columns: [\"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-072",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When was the largest weekly divergence between the soil-water changes of sensors *46a1821f02 and *5ed1821f0d across their shared record?",
+      "gold_query": "a = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*46a1821f02\"))\n  |> group() |> aggregateWindow(every: 1w, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false) |> rename(columns: {_value: \"a_change\"})\nb = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\" and (r.devaddr == \"*5ed1821f0d\"))\n  |> group() |> aggregateWindow(every: 1w, fn: mean, createEmpty: false)\n  |> difference(nonNegative: false) |> rename(columns: {_value: \"b_change\"})\njoin(tables: {a: a, b: b}, on: [\"_time\"])\n  |> map(fn: (r) => ({r with divergence: if r.a_change >= r.b_change then r.a_change - r.b_change else r.b_change - r.a_change}))\n  |> sort(columns: [\"divergence\"], desc: true)\n  |> limit(n: 1)\n  |> keep(columns: [\"_time\", \"a_change\", \"b_change\", \"divergence\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-073",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each soil sensor reading type present in the snapshot, which month in the full record saw the largest absolute change in its network-wide monthly average from the preceding month, and what was the signed change?",
+      "gold_query": "changes = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-02-28T23:20:00Z, stop: 2022-11-30T12:20:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and (r._field == \"temp_SOIL\" or r._field == \"water_SOIL\" or r._field == \"conduct_SOIL\"))\n  |> group(columns: [\"_field\"])\n  |> aggregateWindow(every: 1mo, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> difference(nonNegative: false)\n  |> map(fn: (r) => ({r with change_magnitude: if r._value < 0.0 then -r._value else r._value}))\n\nmaxima = changes |> max(column: \"change_magnitude\") |> keep(columns: [\"_field\", \"change_magnitude\"])\njoin(tables: {c: changes, m: maxima}, on: [\"_field\", \"change_magnitude\"])\n  |> keep(columns: [\"_field\", \"_time\", \"_value\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "_time"
+            ],
+            "field_columns": [
+              "_field"
+            ],
+            "value_columns": {
+              "_value": "{field}"
+            },
+            "fields": {
+              "temp_SOIL": "temp_soil",
+              "water_SOIL": "water_soil",
+              "conduct_SOIL": "conduct_soil"
+            },
+            "drop_columns": [
+              "_start",
+              "_stop",
+              "_measurement"
+            ],
+            "missing_fields": "null",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-074",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Among days in 2022 when at least five sensors reported soil-water readings and the average of their daily means was below 20 V/V%, which three had the largest increase from the previous day in the spread between the highest and lowest sensor daily means?",
+      "gold_query": "from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2021-12-31T00:00:00Z, stop: 2022-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"water_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1d, timeSrc: \"_start\", fn: mean, createEmpty: false)\n  |> group(columns: [\"_time\"])\n  |> reduce(\n      identity: {sensor_count: 0, value_sum: 0.0, minimum: 1000000.0, maximum: -1000000.0},\n      fn: (r, accumulator) => ({\n          sensor_count: accumulator.sensor_count + 1,\n          value_sum: accumulator.value_sum + r._value,\n          minimum: if r._value < accumulator.minimum then r._value else accumulator.minimum,\n          maximum: if r._value > accumulator.maximum then r._value else accumulator.maximum,\n      }),\n  )\n  |> map(fn: (r) => ({r with site_mean: r.value_sum / float(v: r.sensor_count), spread: r.maximum - r.minimum}))\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> duplicate(column: \"spread\", as: \"current_spread\")\n  |> sort(columns: [\"_time\"]) |> map(fn: (r) => ({r with step_ns: int(v: r._time)})) |> difference(columns: [\"spread\", \"step_ns\"], nonNegative: false) |> filter(fn: (r) => r.step_ns == 86400000000000)\n  |> filter(fn: (r) => r.sensor_count >= 5 and r.site_mean < 20.0 and r.spread > 0.0)\n  |> filter(fn: (r) => r._time >= 2022-01-01T00:00:00Z)\n  |> sort(columns: [\"spread\"], desc: true)\n  |> limit(n: 3)\n  |> keep(columns: [\"_time\", \"site_mean\", \"current_spread\", \"spread\", \"sensor_count\"])\n  |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "tsdb-influx2-soil-carouge-075",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "For each week from October through November 2022 with at least 10 sensors reporting both measurements, calculate the population covariance across sensors between weekly mean soil temperature and weekly mean conductivity. Which weekly window end showed the largest absolute change in this covariance from the preceding week?",
+      "gold_query": "temperature = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-10-01T00:00:00Z, stop: 2022-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"temp_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1w, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"temperature_mean\"})\nconductivity = from(bucket: \"influx2_soil_carouge\")\n  |> range(start: 2022-10-01T00:00:00Z, stop: 2022-12-01T00:00:00Z)\n  |> filter(fn: (r) => r._measurement == \"soil_sensors\" and r._field == \"conduct_SOIL\")\n  |> group(columns: [\"devaddr\"])\n  |> aggregateWindow(every: 1w, fn: mean, createEmpty: false)\n  |> rename(columns: {_value: \"conductivity_mean\"})\npaired = join(tables: {t: temperature, c: conductivity}, on: [\"devaddr\", \"_time\"])\n  |> group(columns: [\"_time\"])\n  |> reduce(\n      identity: {sensor_count: 0, sum_t: 0.0, sum_c: 0.0, sum_tc: 0.0},\n      fn: (r, accumulator) => ({\n          sensor_count: accumulator.sensor_count + 1,\n          sum_t: accumulator.sum_t + r.temperature_mean,\n          sum_c: accumulator.sum_c + r.conductivity_mean,\n          sum_tc: accumulator.sum_tc + r.temperature_mean * r.conductivity_mean,\n      }),\n  )\n  |> filter(fn: (r) => r.sensor_count >= 10)\n  |> map(fn: (r) => ({r with covariance: r.sum_tc / float(v: r.sensor_count) - (r.sum_t / float(v: r.sensor_count)) * (r.sum_c / float(v: r.sensor_count))}))\ncandidates = paired\n  |> group()\n  |> sort(columns: [\"_time\"])\n  |> duplicate(column: \"covariance\", as: \"current_covariance\")\n  |> difference(columns: [\"covariance\"], nonNegative: false)\n  |> map(fn: (r) => ({r with shift_magnitude: if r.covariance < 0.0 then -r.covariance else r.covariance}))\n\nmaximum = candidates |> max(column: \"shift_magnitude\") |> findRecord(fn: (key) => true, idx: 0)\ncandidates |> filter(fn: (r) => r.shift_magnitude == maximum.shift_magnitude) |> keep(columns: [\"_time\"])",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "flux",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

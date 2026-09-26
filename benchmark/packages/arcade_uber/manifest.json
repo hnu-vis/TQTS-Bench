@@ -1,0 +1,298 @@
+{
+  "package": {
+    "id": "arcade_uber",
+    "domain": "Transportation",
+    "schema_model": "property_graph",
+    "query_language": "ArcadeDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "ArcadeDB UberTrips designed mobility graph",
+      "description": "A native ArcadeDB property graph built from 50,000 designed Uber trip records, with 38,352 riders, 8,963 drivers, six cities, and three typed relationships per trip; the source describes the records as realistic but not as observed Uber operations.",
+      "engine": {
+        "name": "arcadedb",
+        "version": "26.4.2"
+      },
+      "query_language": "ArcadeDB SQL: query the case-sensitive Trip, Driver, Rider, and City vertex types and traverse the directed DrivenBy, RideOf, and InCity edge types with ArcadeDB SQL graph functions such as out('<edge type>') or MATCH. The native graph uses dynamic properties, so use the exact property names declared in this schema.",
+      "time": {
+        "current_time": "2023-02-04T22:48:55Z",
+          "timezone": "America/New_York",
+        "ranges": [
+          {
+              "start": "2023-01-01T00:00:00-05:00",
+              "end": "2023-02-04T17:48:54-05:00"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "vertex_types": [
+        {
+          "name": "Trip",
+        "description": "Each Trip vertex represents one of the source's 50,000 designed Uber trip records and stores its pickup and drop coordinates, distance, fare, ride status, payment method, pickup time, and drop time.",
+          "properties": [
+            {
+              "name": "tripId",
+              "type": "INTEGER",
+            "role": "technical",
+            "description": "Source-level identifier that uniquely distinguishes the Trip vertex; values are 1 through 50,000, but the dynamic ArcadeDB type declares no property constraint or index on this field.",
+              "nullable": false
+            },
+            {
+              "name": "pickupLat",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Latitude coordinate supplied by the source for the trip's pickup location.",
+            "nullable": false,
+            "value_semantics": "A geographic coordinate value; the source does not declare a coordinate reference system."
+            },
+            {
+              "name": "pickupLng",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Longitude coordinate supplied by the source for the trip's pickup location.",
+            "nullable": false,
+            "value_semantics": "A geographic coordinate value; the source does not declare a coordinate reference system."
+            },
+            {
+              "name": "dropLat",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Latitude coordinate supplied by the source for the trip's drop-off location.",
+            "nullable": false,
+            "value_semantics": "A geographic coordinate value; the source does not declare a coordinate reference system."
+            },
+            {
+              "name": "dropLng",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Longitude coordinate supplied by the source for the trip's drop-off location.",
+            "nullable": false,
+            "value_semantics": "A geographic coordinate value; the source does not declare a coordinate reference system."
+            },
+            {
+              "name": "distance",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Numeric trip-distance value supplied by the source for the designed ride record.",
+            "nullable": false,
+            "unit": null,
+            "value_semantics": "A nonnegative continuous distance value; the source does not declare its unit."
+            },
+            {
+              "name": "fare",
+              "type": "DOUBLE",
+              "role": "measure",
+            "description": "Numeric fare amount supplied by the source for the designed ride record.",
+            "nullable": false,
+            "unit": null,
+            "value_semantics": "A nonnegative monetary amount; the source does not declare its currency."
+            },
+            {
+              "name": "status",
+              "type": "STRING",
+              "role": "dimension",
+            "description": "Ride-status category assigned to the trip record.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Cancelled",
+                  "description": "The source labels the trip as cancelled."
+                  },
+                  {
+                    "value": "Completed",
+                  "description": "The source labels the trip as completed."
+                  },
+                  {
+                    "value": "No-Show",
+                  "description": "The source labels the trip as a no-show; it does not identify which party did not appear."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "payment",
+              "type": "STRING",
+              "role": "dimension",
+            "description": "Payment-method category assigned to the trip record.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Card",
+                  "description": "The trip uses the source's card-payment category."
+                  },
+                  {
+                    "value": "Cash",
+                  "description": "The trip uses the source's cash-payment category."
+                  },
+                  {
+                    "value": "UPI",
+                  "description": "The trip uses the source's UPI-payment category."
+                  },
+                  {
+                    "value": "Wallet",
+                  "description": "The trip uses the source's wallet-payment category."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "pickupTime",
+              "type": "DATETIME",
+              "role": "time",
+              "description": "Trip pickup time stored at millisecond precision as offset-free wall-clock text in the database zone America/New_York; it spans 2023-01-01 00:00:00 through 2023-02-04 17:19:00 at one-minute pickup cadence.",
+              "nullable": false
+            },
+            {
+              "name": "dropTime",
+              "type": "DATETIME",
+              "role": "time",
+              "description": "Trip drop-off time stored at millisecond precision as offset-free wall-clock text in the database zone America/New_York; it spans 2023-01-01 00:08:54 through 2023-02-04 17:48:54.",
+              "nullable": false
+            }
+        ]
+        },
+        {
+          "name": "Driver",
+        "description": "Each Driver vertex represents one distinct driver referenced by at least one Trip through an incoming DrivenBy edge.",
+          "properties": [
+            {
+              "name": "driverId",
+              "type": "INTEGER",
+            "role": "technical",
+            "description": "Source-level identifier that uniquely distinguishes the Driver vertex; the dynamic ArcadeDB type declares no property constraint or index on this field.",
+              "nullable": false
+            }
+          ]
+        },
+        {
+          "name": "Rider",
+        "description": "Each Rider vertex represents one distinct rider referenced by at least one Trip through an incoming RideOf edge.",
+          "properties": [
+            {
+              "name": "riderId",
+              "type": "INTEGER",
+            "role": "technical",
+            "description": "Source-level identifier that uniquely distinguishes the Rider vertex; the dynamic ArcadeDB type declares no property constraint or index on this field.",
+              "nullable": false
+            }
+          ]
+        },
+        {
+          "name": "City",
+        "description": "Each City vertex represents one of the six city categories assigned to trips through incoming InCity edges.",
+          "properties": [
+            {
+              "name": "name",
+              "type": "STRING",
+              "role": "dimension",
+            "description": "Name of the city category represented by the City vertex.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Boston",
+                  "description": "Boston city category."
+                  },
+                  {
+                    "value": "Chicago",
+                  "description": "Chicago city category."
+                  },
+                  {
+                    "value": "Los Angeles",
+                  "description": "Los Angeles city category."
+                  },
+                  {
+                    "value": "New York",
+                  "description": "New York city category."
+                  },
+                  {
+                    "value": "San Francisco",
+                  "description": "San Francisco city category."
+                  },
+                  {
+                    "value": "Seattle",
+                  "description": "Seattle city category."
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "edge_types": [
+        {
+          "name": "DrivenBy",
+        "description": "Directed edge from a Trip to the Driver who drove it; every Trip has exactly one outgoing DrivenBy edge, and every Driver has at least one incoming DrivenBy edge.",
+          "direction": "directed",
+          "from": "Trip",
+          "to": "Driver",
+          "properties": []
+        },
+        {
+          "name": "RideOf",
+        "description": "Directed edge from a Trip to its Rider; every Trip has exactly one outgoing RideOf edge, and every Rider has at least one incoming RideOf edge.",
+          "direction": "directed",
+          "from": "Trip",
+          "to": "Rider",
+          "properties": []
+        },
+        {
+          "name": "InCity",
+        "description": "Directed edge from a Trip to its assigned City category; every Trip has exactly one outgoing InCity edge, and all six City vertices have incoming InCity edges.",
+          "direction": "directed",
+          "from": "Trip",
+          "to": "City",
+          "properties": []
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "ArcadeDB UberTrips native graph derived from the Kaggle Uber Trips Dataset",
+      "uri": "https://github.com/ArcadeData/arcadedb-datasets/blob/main/arcadedb/UberTrips.zip",
+      "version": "ArcadeDB datasets commit ee1be90dbe03a636c2e64639da888dc3a18d293e (Added UberTrips dataset, 2026-04-01)",
+      "license": "The Kaggle dataset declares CC BY 4.0. The ArcadeDB datasets repository declares CC0 1.0 for its published native dataset bundle."
+    }
+  ],
+  "runner": {
+    "type": "arcadedb_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:24900",
+      "database": "arcade_uber",
+      "types": [
+        "Trip",
+        "Driver",
+        "Rider",
+        "City",
+        "DrivenBy",
+        "RideOf",
+        "InCity"
+      ],
+      "username": "root",
+      "password_secret": "password",
+      "secrets": {
+        "password": {
+          "kind": "json_file",
+          "path": "runtime/arcadedb/secrets/credentials.json",
+          "key": "password"
+        }
+      },
+      "result_limit": 20000,
+      "result_format": "typed JSON records"
+    }
+  }
+}

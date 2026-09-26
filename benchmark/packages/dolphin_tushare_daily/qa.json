@@ -1,0 +1,1934 @@
+{
+  "database_id": "dolphin_tushare_daily",
+  "qa": [
+    {
+      "id": "dolphin_tushare_daily-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was 000001.SZ's closing price on January 31, 2008?",
+      "gold_query": "select trade_date, ts_code, close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`000001.SZ, trade_date=2008.01.31",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-002",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On which trading days in 2008 did 000001.SZ close above its average closing price for the year, from the lowest such close to the highest?",
+      "gold_query": "select * from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`000001.SZ, close>contextby(avg, close, ts_code) order by ts_code, close",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "close",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each of 000001.SZ's recorded trading days in 2008, what was its trading amount per reported lot in thousands of yuan, and what was its closing-price return over the following 20 recorded sessions? Express the return as the difference between the later and current closing prices divided by the current closing price. If the amount per lot is unavailable, use the most recent available value, or zero if none is available yet.",
+      "gold_query": "select trade_date, nullFill(ffill(amount / vol),0.0) as amount_per_lot, (move(close,-20)-close)/close as ret20 from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" context by ts_code csort trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "trade_date"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "amount_per_lot": "amount_per_lot",
+              "ret20": "ret20"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For 000001.SZ in 2008, starting with its second recorded session and then every second session, what were its average trading volume over the two sessions ending there and total volume over the three sessions ending there, using the available sessions when fewer than three exist?",
+      "gold_query": "select trade_date,average_volume,total_volume from (select trade_date,cumcount(trade_date) as session_no,mavg(vol,2) as average_volume,msum(vol,3,1) as total_volume from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" context by ts_code csort trade_date) where session_no%2=0",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "trade_date"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "average_volume": "average_volume",
+              "total_volume": "total_volume"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-005",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "human",
+      "question": "For each recorded trading day of 000001.SZ in 2008, what was the closing-price kurtosis for up to four sessions with the lowest reported daily percentage price changes in the six calendar days ending that day? Prefer more recent sessions when percentage changes tie, and use Pearson kurtosis without bias correction.",
+      "gold_query": "d = select trade_date,close,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" order by trade_date;\nw = select a.trade_date as trade_date,b.trade_date as sample_date,b.close as sample_close,b.pct_change as sample_return from cj(d as a,d as b) where b.trade_date>a.trade_date-6 and b.trade_date<=a.trade_date;\nr = select *,cumcount(sample_date) as sample_rank from w context by trade_date csort sample_return,sample_date desc;\nc = select trade_date,sample_close-avg(sample_close) as deviation from r where sample_rank<=4 context by trade_date;\nselect trade_date,avg(pow(deviation,4))/pow(avg(pow(deviation,2)),2) as topN from c group by trade_date order by trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "How many distinct A-share securities are represented in the 2008 daily market data?",
+      "gold_query": "select count(*) from (select distinct ts_code from loadTable(\"dfs://dolphin_tushare_daily\", `daily)) a",
+      "match_policy": {
+        "profile": "dolphindb",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On which 2008 trading dates was 600519.SH's daily low above 000002.SZ's daily high?",
+      "gold_query": "select trade_date from (select max(iif(ts_code==`600519.SH,low,NULL)) as first_low,max(iif(ts_code==`000002.SZ,high,NULL)) as second_high,count(*) as matched from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [`600519.SH,`000002.SZ] group by trade_date) where matched=2 and first_low>second_high order by trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-008",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which catalog entries provide the security, trading date, OHLC prices, adjusted previous close, source-defined percentage return, volume in lots, and amount in thousands of CNY?",
+      "gold_query": "select name,typeString from schema(loadTable(\"dfs://dolphin_tushare_daily\", `daily)).colDefs where name in [`ts_code,`trade_date,`open,`high,`low,`close,`pre_close,`pct_change,`vol,`amount] order by name",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which Monday-through-Sunday weeks in the first half of 2008 had an average daily trading amount above two billion yuan for 600030.SH, counting only its recorded trading days within that half-year?",
+      "gold_query": "select week_start from (select avg(amount) as average_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"600030.SH\" and trade_date between 2008.01.01 : 2008.06.30 group by week_start=(bar(trade_date-4,7d)+4)) where average_amount>2000000 order by week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each of 600030.SH and 601318.SH, how much higher or lower, in thousands of yuan, was its average daily trading amount in the fourth quarter of 2008 than in the first quarter?",
+      "gold_query": "select ts_code,avg(iif(trade_date>=2008.10.01,amount,NULL))-avg(iif(trade_date<=2008.03.31,amount,NULL)) as amount_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"600030.SH\",\"601318.SH\"] and (trade_date<=2008.03.31 or trade_date>=2008.10.01) group by ts_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-011",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 600519.SH, what was the largest downward change in month-end closing price during 2008?",
+      "gold_query": "select top 1 close_change from (select closing_price-prev(closing_price) as close_change from (select last(close) as closing_price from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600519.SH group by trading_month=month(trade_date) order by trading_month)) where not isNull(close_change) and close_change<0 order by close_change",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-012",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For 600030.SH, which calendar weeks ended with a lower close than the preceding week?",
+      "gold_query": "select week_start from (select week_start,closing_price-prev(closing_price) as close_change from (select last(close) as closing_price from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600030.SH group by week_start=weekBegin(trade_date) order by week_start)) where close_change<0 order by week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-013",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For 000002.SZ, which months reversed the preceding month's decline in month-end close with an increase?",
+      "gold_query": "select trading_month from (select trading_month,close_change,prev(close_change) as prior_change from (select trading_month,closing_price-prev(closing_price) as close_change from (select last(close) as closing_price from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`000002.SZ group by trading_month=month(trade_date) order by trading_month))) where close_change>0 and prior_change<0 order by trading_month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Among 600030.SH, 601318.SH, 000002.SZ and 600519.SH, how do the securities rank from largest to smallest closing-price movement between their first and last recorded trading days of 2008, including whether each movement was a rise or a fall?",
+      "gold_query": "select ts_code,last(close)-first(close) as endpoint_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"600030.SH\",\"601318.SH\",\"000002.SZ\",\"600519.SH\"] group by ts_code order by abs(endpoint_change) desc,ts_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-015",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "What was the second-largest absolute acceleration in total market trading amount across consecutive calendar weeks?",
+      "gold_query": "select top 1 amount_acceleration from (select top 2 week_start,amount_change-prev(amount_change) as amount_acceleration from (select week_start,total_amount-prev(total_amount) as amount_change from (select sum(amount) as total_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by week_start=weekBegin(trade_date) order by week_start)) order by abs(amount_acceleration) desc,week_start) order by abs(amount_acceleration),week_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which three calendar weeks had the highest average trading amount per reported security-day?",
+      "gold_query": "select week_start from (select top 3 week_start,average_amount from (select avg(amount) as average_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by week_start=(bar(trade_date-4,7d)+4)) order by average_amount desc,week_start)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "How do the Shanghai and Shenzhen code groups rank by their average monthly trading amount per security-day?",
+      "gold_query": "select exchange from (select exchange,avg(monthly_average) as average_monthly_amount from (select avg(amount) as monthly_average from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by exchange=substr(string(ts_code),7,2),trading_month=month(trade_date)) group by exchange order by average_monthly_amount desc,exchange)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-018",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which month had the third-largest contraction from the preceding month in the span between its first and last trading dates?",
+      "gold_query": "select top 1 trading_month,span_change from (select top 3 trading_month,trading_span-prev(trading_span) as span_change from (select max(trade_date)-min(trade_date) as trading_span from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by trading_month=month(trade_date) order by trading_month) order by span_change,trading_month) order by span_change desc,trading_month desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-019",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For 600519.SH, when did its closing price first reach the deepest percentage drawdown from its running high?",
+      "gold_query": "select top 1 trade_date,100.0*(close-running_high)/running_high as drawdown_pct from (select trade_date,close,cummax(close) as running_high from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600519.SH order by trade_date) order by drawdown_pct,trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 600030.SH, when did cumulative reported trading amount first reach half of its 2008 total?",
+      "gold_query": "select top 1 trade_date from cj((select trade_date,cumsum(amount) as cumulative_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600030.SH order by trade_date),(select sum(amount) as annual_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600030.SH)) where cumulative_amount>=annual_amount*0.5 order by trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among 600030.SH, 601318.SH, 000002.SZ and 600519.SH, how do the securities rank by the magnitude of the change from the first half to the second half of 2008 in trading amount per lot, measured as each half-year's total trading amount divided by its total volume? Give the change as the second-half value minus the first-half value.",
+      "gold_query": "select ts_code,late_rate-early_rate as rate_change from ej((select ts_code,sum(amount)/sum(vol) as early_rate from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"600030.SH\",\"601318.SH\",\"000002.SZ\",\"600519.SH\"] and trade_date between 2008.01.01 : 2008.06.30 group by ts_code),(select ts_code,sum(amount)/sum(vol) as late_rate from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"600030.SH\",\"601318.SH\",\"000002.SZ\",\"600519.SH\"] and trade_date between 2008.07.01 : 2008.12.31 group by ts_code),`ts_code) order by abs(rate_change) desc,ts_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Among 600030.SH, 601318.SH, 000002.SZ, and 600519.SH, how do the securities rank by their largest month-to-month decline in month-end close?",
+      "gold_query": "select ts_code,min(close_change) as worst_monthly_change from (select ts_code,trading_month,closing_price-prev(closing_price) as close_change from (select ts_code,last(close) as closing_price from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [`600030.SH,`601318.SH,`000002.SZ,`600519.SH] group by ts_code,trading_month=month(trade_date) order by ts_code,trading_month) context by ts_code csort trading_month) group by ts_code order by worst_monthly_change,ts_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "worst_monthly_change",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-023",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do the Shanghai and Shenzhen code groups rank by their largest absolute month-to-month change in average daily trading amount?",
+      "gold_query": "select exchange from (select exchange,max(abs(amount_change)) as largest_change from (select exchange,trading_month,average_amount-prev(average_amount) as amount_change from (select avg(amount) as average_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by exchange=substr(string(ts_code),7,2),trading_month=month(trade_date) order by exchange,trading_month) context by exchange csort trading_month) group by exchange order by largest_change desc,exchange)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the third-largest absolute month-to-month change in the market's average source-defined daily return, expressed in basis points?",
+      "gold_query": "select top 1 return_change_bps from (select top 3 trading_month,100.0*(average_return-prev(average_return)) as return_change_bps from (select avg(pct_change) as average_return from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by trading_month=month(trade_date) order by trading_month) order by abs(return_change_bps) desc,trading_month) order by abs(return_change_bps),trading_month desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-025",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Using the OHLC convention, which three months gave 600519.SH the highest average intraday range as a percentage of its opening price?",
+      "gold_query": "select top 3 trading_month,avg(100.0*(high-low)/open) as average_range_pct from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600519.SH group by trading_month=month(trade_date) order by average_range_pct desc,trading_month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-026",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the first quarter of 2008, on which trading date did the closing-price gap, defined as 600030.SH's close minus 601318.SH's, have its third-largest absolute change from the preceding trading date within the quarter?",
+      "gold_query": "d = select trade_date,close_gap-prev(close_gap) as gap_change from (select trade_date,max(iif(ts_code==\"600030.SH\",close,NULL))-max(iif(ts_code==\"601318.SH\",close,NULL)) as close_gap from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"600030.SH\",\"601318.SH\"] and trade_date between 2008.01.01 : 2008.03.31 group by trade_date order by trade_date);\nk = select top 3 magnitude from (select distinct abs(gap_change) as magnitude from d where not isNull(gap_change)) order by magnitude desc;\nselect trade_date from d where abs(gap_change)=(exec min(magnitude) from k)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-027",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the second quarter, when did the second-largest change in the squared difference between 000002.SZ's and 600000.SH's reported daily percentage changes occur?",
+      "gold_query": "select top 1 trade_date,distance_change from (select top 2 trade_date,squared_distance-prev(squared_distance) as distance_change from (select trade_date,(first_return-second_return)*(first_return-second_return) as squared_distance from (select trade_date,max(iif(ts_code==`000002.SZ,pct_change,NULL)) as first_return,max(iif(ts_code==`600000.SH,pct_change,NULL)) as second_return from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [`000002.SZ,`600000.SH] and trade_date between 2008.04.01 : 2008.06.30 group by trade_date) order by trade_date) order by distance_change desc,trade_date) order by distance_change,trade_date desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-028",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which month had the third-largest absolute change in the ratio of Shanghai- to Shenzhen-coded total trading amount?",
+      "gold_query": "select top 1 trading_month,ratio_change from (select top 3 trading_month,amount_ratio-prev(amount_ratio) as ratio_change from (select trading_month,shanghai_amount/shenzhen_amount as amount_ratio from (select sum(iif(right(string(ts_code),2)==\"SH\",amount,0)) as shanghai_amount,sum(iif(right(string(ts_code),2)==\"SZ\",amount,0)) as shenzhen_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by trading_month=month(trade_date)) order by trading_month) order by abs(ratio_change) desc,trading_month) order by abs(ratio_change),trading_month desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-029",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which calendar week had the second-largest absolute change in the squared difference between the Shanghai- and Shenzhen-coded groups' average reported daily percentage changes?",
+      "gold_query": "select top 1 week_start from (select top 2 week_start,squared_distance-prev(squared_distance) as distance_change from (select week_start,(shanghai_return-shenzhen_return)*(shanghai_return-shenzhen_return) as squared_distance from (select avg(iif(substr(string(ts_code),7,2)==\"SH\",pct_change,NULL)) as shanghai_return,avg(iif(substr(string(ts_code),7,2)==\"SZ\",pct_change,NULL)) as shenzhen_return from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by week_start=(date(trade_date)-mod(date(trade_date)-2008.01.07,7))) order by week_start) order by abs(distance_change) desc,week_start) order by abs(distance_change),week_start desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-030",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Which December 2008 dates saw both 000001.SZ and 000002.SZ trade more than 400,000 lots?",
+      "gold_query": "select a.trade_date from (select trade_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`000001.SZ and trade_date between 2008.12.01:2008.12.31 and vol>400000) a inner join (select trade_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`000002.SZ and trade_date between 2008.12.01:2008.12.31 and vol>400000) b on a.trade_date=b.trade_date order by a.trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-031",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which September 2008 session for 600519.SH followed the longest gap since its preceding September record?",
+      "gold_query": "select top 1 trade_date from (select trade_date,trade_date-prev(trade_date) as days_since_previous_record from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=`600519.SH and trade_date between 2008.09.01:2008.09.30 context by ts_code csort trade_date) where days_since_previous_record is not null order by days_since_previous_record desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-032",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For Shanghai and Shenzhen securities separately, what was the average reported daily percentage price change across recorded security-days in each month of 2008, and how many percentage points higher or lower was it than in the preceding available month?",
+      "gold_query": "select venue,month_start,mean_move,mean_move-prev(mean_move) as change_from_prior_month from (select venue,month_start,avg(pct_change) as mean_move from (select substr(string(ts_code),7,2) as venue,month(trade_date) as month_start,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily)) group by venue,month_start) context by venue csort month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "venue",
+              "month_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "mean_move": "mean_move",
+              "change_from_prior_month": "change_from_prior_month"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-033",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each fourth-quarter week of 2008, what was the first date when 000001.SZ closed above 9 and 600000.SH closed above 12 on the same session?",
+      "gold_query": "select week_start,trade_date from (select week_start,trade_date,(cumcount(trade_date)-1) as rn from (select (bar(a.trade_date-4,7d)+4) as week_start,a.trade_date from (select trade_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" and trade_date between 2008.10.01:2008.12.31 and close>9) a inner join (select trade_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"600000.SH\" and trade_date between 2008.10.01:2008.12.31 and close>12) b on a.trade_date=b.trade_date) context by week_start csort trade_date) where rn=0 order by week_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which stored attribute and data type provide the adjusted prior-close comparison base, and at each fourth-quarter month start how did 000001.SZ's monthly average base change from the preceding month?",
+      "gold_query": "select m.name,m.typeString,x.month_start,x.change_from_prior_month from (select name,typeString from schema(loadTable(\"dfs://dolphin_tushare_daily\", `daily)).colDefs where name=`pre_close) m cross join (select month_start,mean_base,change_from_prior_month from (select grp,month_start,mean_base,mean_base-prev(mean_base) as change_from_prior_month from (select grp,month_start,avg(pre_close) as mean_base from (select 1 as grp,month(trade_date) as month_start,pre_close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" and trade_date between 2008.09.01:2008.12.31) group by grp,month_start) context by grp csort month_start) where month_start>=2008.10M) x order by x.month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "At each fourth-quarter month start in 2008, which of 000001.SZ, 000002.SZ, and 600000.SH had the highest average daily trading amount?",
+      "gold_query": "select month_start,ts_code,mean_amount from (select month_start,ts_code,mean_amount,rowNo(ts_code) as rn from (select month_start,ts_code,avg(amount) as mean_amount from (select month(trade_date) as month_start,ts_code,amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [`000001.SZ,`000002.SZ,`600000.SH] and trade_date between 2008.10.01:2008.12.31) group by month_start,ts_code) context by month_start csort mean_amount desc) where rn=0 order by month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-036",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "For 000001.SZ and 600000.SH separately, how many daily market records were available in each month of the fourth quarter of 2008?",
+      "gold_query": "select ts_code,month_start,count(*) as observations from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"000001.SZ\",\"600000.SH\"] and trade_date between 2008.10.01:2008.12.31 group by ts_code,month_start=month(trade_date)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-037",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "At each fourth-quarter month start in 2008, which of 000001.SZ, 000002.SZ, and 600000.SH achieved the greatest improvement in average daily percentage move from the previous month?",
+      "gold_query": "select month_start,ts_code,monthly_improvement from (select month_start,ts_code,monthly_improvement,rowNo(ts_code) as rn from (select ts_code,month_start,mean_move-prev(mean_move) as monthly_improvement from (select ts_code,month_start,avg(pct_change) as mean_move from (select ts_code,month(trade_date) as month_start,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [`000001.SZ,`000002.SZ,`600000.SH] and trade_date between 2008.09.01:2008.12.31) group by ts_code,month_start) context by ts_code csort month_start) where month_start>=2008.10M context by month_start csort monthly_improvement desc) where rn=0 order by month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "For each fourth-quarter month of 2008, on which aligned date did the volume-weighted price gap between 000001.SZ and 600000.SH change the most from the preceding aligned session?",
+      "gold_query": "select month_start,trade_date from (select month_start,trade_date,absolute_gap_change,(cumcount(trade_date)-1) as rn from (select month(trade_date) as month_start,trade_date,abs(vwap_gap-prev(vwap_gap)) as absolute_gap_change from (select 1 as grp,a.trade_date,abs(a.amount*10.0/a.vol-b.amount*10.0/b.vol) as vwap_gap from (select trade_date,amount,vol from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" and trade_date between 2008.10.01:2008.12.31 and vol>0) a inner join (select trade_date,amount,vol from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"600000.SH\" and trade_date between 2008.10.01:2008.12.31 and vol>0) b on a.trade_date=b.trade_date) context by grp csort trade_date) where absolute_gap_change is not null context by month_start csort absolute_gap_change desc) where rn=0 order by month_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-039",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "In each month, on what share of common trading dates did Shanghai record more total volume than Shenzhen?",
+      "gold_query": "select a.trading_month,avg(iif((a.daily_volume>b.daily_volume),1.0,0.0)) as shanghai_lead_share from (select trading_month,trade_date,sum(vol) as daily_volume from (select month(trade_date) as trading_month,trade_date,vol from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where right(string(ts_code),2)=\"SH\") group by trading_month,trade_date) a inner join (select trading_month,trade_date,sum(vol) as daily_volume from (select month(trade_date) as trading_month,trade_date,vol from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where right(string(ts_code),2)=\"SZ\") group by trading_month,trade_date) b on a.trading_month=b.trading_month and a.trade_date=b.trade_date group by a.trading_month order by a.trading_month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-040",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What was the market's volume-weighted average closing price in each month of the fourth quarter of 2008, weighting the close on each recorded security-day by its trading volume?",
+      "gold_query": "select trading_month,sum(close*vol)/sum(vol) as volume_weighted_close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.10.01 group by trading_month=month(trade_date)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-041",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In each month of the fourth quarter of 2008, what fraction of dates with records for both 000002.SZ and 601398.SH saw one stock rise and the other fall relative to its adjusted previous close, and how much did that fraction increase or decrease from the preceding month within the quarter?",
+      "gold_query": "select trading_month,opposite_direction_share,opposite_direction_share-prev(opposite_direction_share) as share_change from (select trading_month,min(trade_date) as first_date,avg(iif((a_return*b_return<0),1.0,0.0)) as opposite_direction_share from (select month(a.trade_date) as trading_month,a.trade_date,a.pct_change as a_return,b.pct_change as b_return from (select trade_date,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000002.SZ\" and trade_date>=2008.10.01) a inner join (select trade_date,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"601398.SH\" and trade_date>=2008.10.01) b on a.trade_date=b.trade_date) group by trading_month order by trading_month)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "trading_month"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "opposite_direction_share": "opposite_direction_share",
+              "share_change": "share_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "In the second half of 2008, which month had the smallest overlap between the daily return ranges of 000001.SZ and 000002.SZ?",
+      "gold_query": "select top 1 a.trading_month from (select trading_month,min(trade_date) as first_date,min(pct_change) as min_return,max(pct_change) as max_return from (select month(trade_date) as trading_month,trade_date,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" and trade_date>=2008.07.01) group by trading_month) a inner join (select trading_month,min(trade_date) as first_date,min(pct_change) as min_return,max(pct_change) as max_return from (select month(trade_date) as trading_month,trade_date,pct_change from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000002.SZ\" and trade_date>=2008.07.01) group by trading_month) b on a.trading_month=b.trading_month order by iif(a.max_return<b.max_return,a.max_return,b.max_return)-iif(a.min_return>b.min_return,a.min_return,b.min_return)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-043",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "In each month of the fourth quarter of 2008, what percentage of total market trading volume came from Shanghai securities and what percentage came from Shenzhen securities?",
+      "gold_query": "select trading_month,exchange,exchange_volume/sum(exchange_volume)*100.0 as volume_share_percent from (select trading_month,exchange,sum(vol) as exchange_volume from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.10.01 group by trading_month=month(trade_date),exchange=substr(string(ts_code),7,2)) context by trading_month",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On which common trading date in the fourth quarter of 2008 did Shanghai's and Shenzhen's average daily high-low price ranges move in opposite directions from the preceding common trading date within the quarter by the greatest combined magnitude, measured as the sum of the two absolute changes? Average across each exchange's recorded securities on each date.",
+      "gold_query": "d = select trade_date,abs(shanghai_change)+abs(shenzhen_change) as combined_magnitude from (select trade_date,shanghai_range-prev(shanghai_range) as shanghai_change,shenzhen_range-prev(shenzhen_range) as shenzhen_change from (select a.trade_date,a.average_range as shanghai_range,b.average_range as shenzhen_range from (select trade_date,avg(high-low) as average_range from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.10.01 and substr(string(ts_code),7,2)=\"SH\" group by trade_date) a inner join (select trade_date,avg(high-low) as average_range from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.10.01 and substr(string(ts_code),7,2)=\"SZ\" group by trade_date) b on a.trade_date=b.trade_date order by a.trade_date)) where shanghai_change*shenzhen_change<0 order by combined_magnitude desc;\nselect trade_date from d where combined_magnitude=(exec max(combined_magnitude) from d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which month of the fourth quarter of 2008 had the largest absolute change from the preceding month within the quarter in 000001.SZ's monthly average true-range percentage minus 600000.SH's? Daily true range is the largest of the high-low range and the absolute differences of the high and low from the adjusted previous close; express it as a percentage of that adjusted previous close, considering only days when that base is positive.",
+      "gold_query": "d = select trading_month,first_date,gap_change from (select trading_month,first_date,abs(range_gap-prev(range_gap)) as gap_change from (select a.trading_month,iif(a.first_date<b.first_date,a.first_date,b.first_date) as first_date,a.average_true_range_percent-b.average_true_range_percent as range_gap from (select trading_month,min(trade_date) as first_date,avg(true_range*100.0/pre_close) as average_true_range_percent from (select month(trade_date) as trading_month,trade_date,pre_close,iif((high-low)>abs(high-pre_close),iif((high-low)>abs(low-pre_close),high-low,abs(low-pre_close)),iif(abs(high-pre_close)>abs(low-pre_close),abs(high-pre_close),abs(low-pre_close))) as true_range from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"000001.SZ\" and trade_date>=2008.10.01 and pre_close>0) group by trading_month) a inner join (select trading_month,min(trade_date) as first_date,avg(true_range*100.0/pre_close) as average_true_range_percent from (select month(trade_date) as trading_month,trade_date,pre_close,iif((high-low)>abs(high-pre_close),iif((high-low)>abs(low-pre_close),high-low,abs(low-pre_close)),iif(abs(high-pre_close)>abs(low-pre_close),abs(high-pre_close),abs(low-pre_close))) as true_range from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code=\"600000.SH\" and trade_date>=2008.10.01 and pre_close>0) group by trading_month) b on a.trading_month=b.trading_month order by a.trading_month)) where not isNull(gap_change) order by gap_change desc;\nselect trading_month from d where gap_change=(exec max(gap_change) from d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-046",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On which 2008 trading dates did both 601088.SH and 002089.SZ have daily records?",
+      "gold_query": "select trade_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"601088.SH\",\"002089.SZ\"] group by trade_date having count(*)==2 order by trade_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-047",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "What were the first three calendar months represented in the daily market history, and when did trading data begin in each?",
+      "gold_query": "select top 3 month_key, min(trade_date) as first_trading_date from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by month_key=month(trade_date) order by first_trading_date",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-048",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "During the second half of 2008, at which monthly marks did 002089.SZ average more than 20,000 trading lots per day?",
+      "gold_query": "select month_key, avg(vol) as average_volume from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code==\"002089.SZ\" and trade_date>=2008.07.01 group by month_key=month(trade_date) having avg(vol)>20000 order by month_key",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For 601088.SH during 2008, when did its three largest positive day-to-day closing-price changes occur?",
+      "gold_query": "select top 3 trade_date,close-prior_close as close_change from (select ts_code,trade_date,close,prev(close) as prior_close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code==\"601088.SH\" context by ts_code csort trade_date) where isNull(prior_close)=false order by close_change desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Using Tushare's adjusted previous-close convention, how did average daily return change from the first half to the second half for 601088.SH and 002089.SZ?",
+      "gold_query": "select ts_code,second_half_return-first_half_return as return_change from (select ts_code,avg(iif(trade_date<2008.07.01,100.0*(close-pre_close)/pre_close,NULL)) as first_half_return,avg(iif(trade_date>=2008.07.01,100.0*(close-pre_close)/pre_close,NULL)) as second_half_return from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"601088.SH\",\"002089.SZ\"] group by ts_code) order by ts_code",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-051",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the final quarter, verify the stored trading-amount type and return each monthly mark where Shanghai's total exceeded Shenzhen's by at least 50%.",
+      "gold_query": "select name,typeString,month_key from (select name,typeString from schema(loadTable(\"dfs://dolphin_tushare_daily\", `daily)).colDefs where name==\"amount\") cross join (select month_key,sum(iif(substr(string(ts_code),7,2)==\"SH\",amount,0)) as sh_amount,sum(iif(substr(string(ts_code),7,2)==\"SZ\",amount,0)) as sz_amount from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.10.01 group by month_key=month(trade_date)) where sh_amount>=1.5*sz_amount order by month_key",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-052",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Verify the stored closing-price type, then rank 601088.SH, 601919.SH, and 002089.SZ by improvement in average close from the first half to the second half.",
+      "gold_query": "select name,typeString,ts_code from (select name,typeString from schema(loadTable(\"dfs://dolphin_tushare_daily\", `daily)).colDefs where name==\"close\") cross join (select ts_code,avg(iif(trade_date>=2008.07.01,close,NULL))-avg(iif(trade_date<2008.07.01,close,NULL)) as close_improvement from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"601088.SH\",\"601919.SH\",\"002089.SZ\"] group by ts_code order by close_improvement desc) order by close_improvement desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-053",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On which three trading dates in the first half of 2008 did 601088.SH account for the largest share of the combined trading amount of 601088.SH and 601919.SH?",
+      "gold_query": "select trade_date from (select top 3 trade_date,sum(iif(ts_code==\"601088.SH\",amount,0))/sum(amount) as security_share from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"601088.SH\",\"601919.SH\"] and trade_date<2008.07.01 group by trade_date order by security_share desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-054",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between successive months from July through December 2008, which three months saw the largest changes by magnitude in the absolute illiquidity gap between 601088.SH and 002089.SZ? Measure each stock's monthly Amihud illiquidity as the average daily ratio of absolute percentage price change to trading amount in thousands of yuan.",
+      "gold_query": "select month_key from (select top 3 month_key,illiquidity_gap-prior_gap as gap_change from (select 1 as series_key,month_key,illiquidity_gap,prev(illiquidity_gap) as prior_gap from (select 1 as series_key,month_key,max(average_illiquidity)-min(average_illiquidity) as illiquidity_gap from (select ts_code,month_key,avg(abs(pct_change)/amount) as average_illiquidity from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code in [\"601088.SH\",\"002089.SZ\"] and trade_date>=2008.07.01 group by ts_code,month_key=month(trade_date)) group by month_key) context by series_key csort month_key) where isNull(prior_gap)=false order by abs(gap_change) desc)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-055",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Across the 2008 data, what was total market trading volume in each non-overlapping Thursday-through-Wednesday period with data, and how many lots did that total rise or fall by from the preceding period with data?",
+      "gold_query": "select windowStart, totalVolume, totalVolume-prev(totalVolume) as volumeChange from (select windowStart, sum(vol) as totalVolume from loadTable(\"dfs://dolphin_tushare_daily\", `daily) group by bar(trade_date, 7d) as windowStart order by windowStart)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "windowstart"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "totalvolume": "totalvolume",
+              "volumechange": "volumechange"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For each month of 2008, what was the difference between 002089.SZ's and 000022.SZ's average daily high-low price ranges, defined as 002089.SZ's average minus 000022.SZ's, and how much did that difference increase or decrease from the preceding month?",
+      "gold_query": "select monthStart, rangeGap, rangeGap-prev(rangeGap) as gapChange from (select monthStart, sum(iif(ts_code==\"002089.SZ\", high-low, 0))*1.0/sum(iif(ts_code==\"002089.SZ\", 1, 0))-sum(iif(ts_code==\"000022.SZ\", high-low, 0))*1.0/sum(iif(ts_code==\"000022.SZ\", 1, 0)) as rangeGap from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where ts_code==\"002089.SZ\" or ts_code==\"000022.SZ\" group by month(trade_date) as monthStart order by monthStart)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "monthstart"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "rangegap": "rangegap",
+              "gapchange": "gapchange"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which five securities had the largest percentage closing-price increase from January 2 to December 31, 2008 among those present on both dates?",
+      "gold_query": "select top 5 a.ts_code, 100.0*(b.close-a.close)/a.close as percentChange from (select ts_code, close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date==2008.01.02 and close>0) a inner join (select ts_code, close from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date==2008.12.31) b on a.ts_code=b.ts_code order by percentChange desc",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "dolphin_tushare_daily-qa-058",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Using only records from April through December 2008, which non-overlapping Thursday-through-Wednesday period had the largest absolute change from the preceding period in 002089.SZ's share of the combined trading volume of 002089.SZ and 000022.SZ?",
+      "gold_query": "d = select windowStart, volumeShare, volumeShare-prev(volumeShare) as shareChange from (select windowStart, sum(iif(ts_code==\"002089.SZ\", vol, 0))*1.0/sum(vol) as volumeShare from loadTable(\"dfs://dolphin_tushare_daily\", `daily) where trade_date>=2008.04.01 and (ts_code==\"002089.SZ\" or ts_code==\"000022.SZ\") group by bar(trade_date, 7d) as windowStart order by windowStart) order by abs(shareChange) desc;\nselect windowStart from d where abs(shareChange)=(exec max(abs(shareChange)) from d)",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "dolphindb",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

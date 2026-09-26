@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "database_id": "crate_wind_farms",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CrateDB/crate_wind_farms",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/wind_farm_output.json.gz", "role": "build input; hourly generation fact table", "bytes": 634296, "sha256": "430f698cdac3676fa1a1f00fcbf42d9a335c762a8a7c1ac814f53b7f859431b2"},
+      {"path": "data/raw/wind_farms.json", "role": "build input; wind-farm dimension table", "bytes": 1321703, "sha256": "ad717f6b61bd42c8799bce013ee63becf702865357f4adc2ea13f2434f934ffb"}
+    ]
+  },
+  "target": {"tsdb": "CrateDB", "version": "6.4.0", "schema": "crate_wind_farms", "container": "cratedb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/cratedb/docker-compose.yml", "service": "cratedb-final", "container": "cratedb-final", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "cratedb-final", "command": ["curl", "--fail", "--silent", "http://127.0.0.1:4200/"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cratedb.py", "load", "--package", "crate_wind_farms", "--base-url", "http://127.0.0.1:24200", "--timeout", "21600"]}
+  ]
+}

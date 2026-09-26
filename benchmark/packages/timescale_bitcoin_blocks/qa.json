@@ -1,0 +1,2283 @@
+{
+  "database_id": "timescale_bitcoin_blocks",
+  "qa": [
+    {
+      "id": "timescale_bitcoin_blocks-qa-063",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Roughly how many Bitcoin transaction records are available in the dataset?",
+      "gold_query": "SELECT approximate_row_count('bitcoin_transactions') AS approximate_transaction_count;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-064",
+      "difficulty": "easy",
+      "intents": [
+        "C2"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Across all recorded Bitcoin transactions, what was the average fee rate in satoshis per 1,000 weight units when each transaction was weighted by its transaction weight?",
+      "gold_query": "SELECT vwap(candlestick_agg(time, (details->>'fee_per_kwu')::double precision, weight::double precision)) AS weight_adjusted_average_fee_rate FROM bitcoin_transactions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-065",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the final 24 hours covered by the data, what were the average and largest transaction fees in each Bitcoin block? List the blocks from highest to lowest average fee.",
+      "gold_query": "SELECT block_id, AVG(fee) AS avg_transaction_fee_satoshis, MAX(fee) AS max_transaction_fee_satoshis FROM bitcoin_transactions WHERE time > TIMESTAMPTZ '2023-11-21 23:57:56+00' - INTERVAL '24 hours' GROUP BY block_id ORDER BY avg_transaction_fee_satoshis DESC, block_id;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "avg_transaction_fee_satoshis",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "avg_transaction_fee_satoshis": "avg_transaction_fee_satoshis",
+              "max_transaction_fee_satoshis": "max_transaction_fee_satoshis"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-066",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Show the full transaction record for Bitcoin block 817861 from the final 24 hours covered by the data.",
+      "gold_query": "SELECT * FROM bitcoin_transactions WHERE time > TIMESTAMPTZ '2023-11-21 23:57:56+00' - INTERVAL '24 hours' AND block_id = 817861;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-067",
+      "difficulty": "easy",
+      "intents": [
+        "C1"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Which Bitcoin transactions recorded in the final minute paid more than 500,000 satoshis in fees, how much did each pay, and which block contained it?",
+      "gold_query": "SELECT block_id AS containing_block, hash AS transaction_hash, fee AS fee_satoshis FROM bitcoin_transactions WHERE fee > 500000 AND time >= TIMESTAMPTZ '2023-11-21 23:57:56+00' - INTERVAL '1 minute';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-068",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Over the final 24 hours covered by the data, what was the average number of inputs per transaction in each Bitcoin block? List the blocks from highest to lowest average.",
+      "gold_query": "SELECT block_id, AVG((details->>'input_count')::double precision) AS average_inputs_per_transaction FROM bitcoin_transactions WHERE time > TIMESTAMPTZ '2023-11-21 23:57:56+00' - INTERVAL '24 hours' GROUP BY block_id ORDER BY average_inputs_per_transaction DESC, block_id;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "average_inputs_per_transaction",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-069",
+      "difficulty": "easy",
+      "intents": [
+        "C4"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "Across the available data, at what average per-second rate did the recorded Bitcoin block height advance from the first block to the last?",
+      "gold_query": "SELECT toolkit_experimental.rate(toolkit_experimental.gauge_agg(time, block_id::double precision)) AS average_blocks_per_second FROM bitcoin_transactions GROUP BY date_trunc('month', time);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-070",
+      "difficulty": "easy",
+      "intents": [
+        "C3",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each calendar day covered by the data, what was the height of the last Bitcoin block recorded that day?",
+      "gold_query": "WITH t AS ( SELECT time_bucket('1 day'::interval, time) AS dt, time_weight('Linear', time, block_id::double precision) AS tw FROM bitcoin_transactions GROUP BY time_bucket('1 day'::interval, time) ) SELECT dt, last_val(tw) AS final_block_height FROM t;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-071",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On November 21, how did the approximate median and maximum Bitcoin transaction fees vary across the hours of the day?",
+      "gold_query": "WITH per_hour AS ( SELECT time, fee FROM bitcoin_transactions WHERE time > TIMESTAMPTZ '2023-11-22 00:00:00+00' - interval '1 day' ORDER BY 1 ), hourly AS ( SELECT extract(HOUR FROM time) * interval '1 hour' AS hour, fee FROM per_hour ) SELECT hour, approx_percentile(0.50, percentile_agg(fee::double precision)) AS approximate_median_fee_satoshis, max(fee) AS maximum_fee_satoshis FROM hourly GROUP BY 1 ORDER BY 1;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "aliases": {
+            "hour_of_day": "hour"
+          }
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "hour": {
+              "0": "00:00:00",
+              "1": "01:00:00",
+              "2": "02:00:00",
+              "3": "03:00:00",
+              "4": "04:00:00",
+              "5": "05:00:00",
+              "6": "06:00:00",
+              "7": "07:00:00",
+              "8": "08:00:00",
+              "9": "09:00:00",
+              "10": "10:00:00",
+              "11": "11:00:00",
+              "12": "12:00:00",
+              "13": "13:00:00",
+              "14": "14:00:00",
+              "15": "15:00:00",
+              "16": "16:00:00",
+              "17": "17:00:00",
+              "18": "18:00:00",
+              "19": "19:00:00",
+              "20": "20:00:00",
+              "21": "21:00:00",
+              "22": "22:00:00",
+              "23": "23:00:00",
+              "2023-11-21T00:00:00Z": "00:00:00",
+              "2023-11-21T01:00:00Z": "01:00:00",
+              "2023-11-21T02:00:00Z": "02:00:00",
+              "2023-11-21T03:00:00Z": "03:00:00",
+              "2023-11-21T04:00:00Z": "04:00:00",
+              "2023-11-21T05:00:00Z": "05:00:00",
+              "2023-11-21T06:00:00Z": "06:00:00",
+              "2023-11-21T07:00:00Z": "07:00:00",
+              "2023-11-21T08:00:00Z": "08:00:00",
+              "2023-11-21T09:00:00Z": "09:00:00",
+              "2023-11-21T10:00:00Z": "10:00:00",
+              "2023-11-21T11:00:00Z": "11:00:00",
+              "2023-11-21T12:00:00Z": "12:00:00",
+              "2023-11-21T13:00:00Z": "13:00:00",
+              "2023-11-21T14:00:00Z": "14:00:00",
+              "2023-11-21T15:00:00Z": "15:00:00",
+              "2023-11-21T16:00:00Z": "16:00:00",
+              "2023-11-21T17:00:00Z": "17:00:00",
+              "2023-11-21T18:00:00Z": "18:00:00",
+              "2023-11-21T19:00:00Z": "19:00:00",
+              "2023-11-21T20:00:00Z": "20:00:00",
+              "2023-11-21T21:00:00Z": "21:00:00",
+              "2023-11-21T22:00:00Z": "22:00:00",
+              "2023-11-21T23:00:00Z": "23:00:00"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "approximate_median_fee_satoshis": "approximate_median_fee_satoshis",
+              "maximum_fee_satoshis": "maximum_fee_satoshis"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-072",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each day in the dataset, which ten Bitcoin transactions had the largest size-adjusted fee totals implied by their per-1,000-byte fee rates?",
+      "gold_query": "WITH daily_max AS ( SELECT time_bucket('1 day'::interval, time) AS day, max_n_by((details->>'fee_per_kb')::double precision * size::double precision, bitcoin_transactions, 10) AS max_transactions FROM bitcoin_transactions GROUP BY day ) SELECT day, (data).time AS transaction_time, (data).hash AS transaction_hash, value AS fee_score FROM daily_max, LATERAL into_values(max_transactions, NULL::bitcoin_transactions);",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-073",
+      "difficulty": "easy",
+      "intents": [
+        "C5"
+      ],
+      "intent_count": 1,
+      "author": "human",
+      "question": "What was the height of the latest Bitcoin block recorded in the dataset?",
+      "gold_query": "SELECT last(block_id, time) AS latest_block_height FROM bitcoin_transactions;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-074",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "On November 20, what was the linearly time-weighted average transaction fee rate for each Bitcoin transaction version, based on the mean rate observed in each block?",
+      "gold_query": "WITH block_version_fees AS ( SELECT time, (details->>'version')::integer AS transaction_version, AVG((details->>'fee_per_kwu')::double precision) AS mean_fee_rate FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' GROUP BY time, transaction_version ) SELECT transaction_version, average(time_weight('Linear', time, mean_fee_rate)) AS time_weighted_average_fee_rate FROM block_version_fees GROUP BY transaction_version ORDER BY transaction_version;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-075",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which five Bitcoin blocks recorded on November 21 created the largest total output value, ranked from highest to lowest?",
+      "gold_query": "SELECT block_id, SUM(output_total) AS total_output_satoshis FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-21 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' GROUP BY block_id ORDER BY total_output_satoshis DESC, block_id LIMIT 5;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "total_output_satoshis",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-076",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On November 21, how did the average fee rate per 1,000 weight units for transaction versions 1 and 2 vary in five-minute intervals, carrying each version's most recent average through intervals with no transactions? Show the newest intervals first.",
+      "gold_query": "SELECT time_bucket_gapfill('5 minutes'::interval, time, start => TIMESTAMPTZ '2023-11-21 00:00:00+00', finish => TIMESTAMPTZ '2023-11-22 00:00:00+00') AS bucket, (details->>'version')::integer AS transaction_version, locf(avg((details->>'fee_per_kwu')::double precision)) AS filled_average_fee_rate FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-21 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' GROUP BY bucket, transaction_version ORDER BY bucket DESC, transaction_version;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "bucket",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "bucket"
+            ],
+            "field_column": "transaction_version",
+            "value_column": "filled_average_fee_rate",
+            "fields": {
+              "1": "version_1_fee_rate",
+              "2": "version_2_fee_rate"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-077",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "During the final six hours of November 21, by how much did Bitcoin block height change from the penultimate recorded block to the last one?",
+      "gold_query": "SELECT toolkit_experimental.idelta_right(toolkit_experimental.gauge_agg(time, block_id::double precision)) AS latest_block_height_change FROM bitcoin_transactions WHERE is_coinbase = TRUE AND time >= TIMESTAMPTZ '2023-11-21 18:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00';",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-078",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For each Bitcoin block recorded during the final hour of November 21, how many total, witness, and non-witness transactions fell within the 30-minute period ending at that block?",
+      "gold_query": "WITH per_block AS ( SELECT time AS block_time, block_id, count(*) AS transaction_count, count(*) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_count, count(*) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_count FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-21 22:30:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' GROUP BY time, block_id ), rolling AS ( SELECT block_time, block_id, sum(transaction_count) OVER w AS transactions_in_trailing_30_minutes, sum(witness_count) OVER w AS witness_transactions_in_trailing_30_minutes, sum(non_witness_count) OVER w AS non_witness_transactions_in_trailing_30_minutes FROM per_block WINDOW w AS (ORDER BY block_time RANGE BETWEEN INTERVAL '30 minutes' PRECEDING AND CURRENT ROW) ) SELECT * FROM rolling WHERE block_time >= TIMESTAMPTZ '2023-11-21 23:00:00+00' ORDER BY block_time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_time",
+              "block_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "transactions_in_trailing_30_minutes": "transactions_in_trailing_30_minutes",
+              "witness_transactions_in_trailing_30_minutes": "witness_transactions_in_trailing_30_minutes",
+              "non_witness_transactions_in_trailing_30_minutes": "non_witness_transactions_in_trailing_30_minutes"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-079",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each hour on November 21, how far did Bitcoin block height advance between the first and last blocks, and what was the average per-second pace? List the hours chronologically.",
+      "gold_query": "WITH hourly_gauges AS ( SELECT time_bucket('1 hour'::interval, time) AS hour, toolkit_experimental.gauge_agg(time, block_id::double precision) AS gauge_summary FROM bitcoin_transactions WHERE is_coinbase = TRUE AND time >= TIMESTAMPTZ '2023-11-21 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' GROUP BY hour ) SELECT hour, toolkit_experimental.delta(gauge_summary) AS block_height_change, toolkit_experimental.rate(gauge_summary) AS block_height_change_rate FROM hourly_gauges ORDER BY hour;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "block_height_change": "block_height_change",
+              "block_height_change_rate": "block_height_change_rate"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-080",
+      "difficulty": "easy",
+      "intents": [
+        "C2",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At what times were the recorded Bitcoin blocks produced, and how long had elapsed since the preceding block?",
+      "gold_query": "SELECT block_time,block_time-lag(block_time) OVER (ORDER BY block_id) AS elapsed_since_previous FROM (SELECT block_id,min(time) AS block_time FROM bitcoin_transactions GROUP BY block_id) q ORDER BY block_id",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-081",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On November 20, at what times were regular-transaction fees above that day's 99th percentile?",
+      "gold_query": "WITH cutoff AS (SELECT percentile_cont(0.99) WITHIN GROUP (ORDER BY fee) AS p99_fee FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00') SELECT t.time FROM bitcoin_transactions t CROSS JOIN cutoff c WHERE NOT t.is_coinbase AND t.time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND t.time < TIMESTAMPTZ '2023-11-21 00:00:00+00' AND t.fee > c.p99_fee ORDER BY t.time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-082",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When transactions from blocks 817200 and 817201 are paired by their position in transaction-hash order, for each pair after the first, what was the fee change from the preceding pair within each block, and what was block 817200's change minus block 817201's change?",
+      "gold_query": "WITH ranked AS (SELECT block_id, hash, fee, ROW_NUMBER() OVER (PARTITION BY block_id ORDER BY hash) AS ordinal FROM bitcoin_transactions WHERE block_id IN (817200,817201)), paired AS (SELECT a.ordinal, a.hash AS first_block_hash, b.hash AS second_block_hash, a.fee AS first_fee, b.fee AS second_fee FROM ranked a JOIN ranked b ON b.block_id = 817201 AND b.ordinal = a.ordinal WHERE a.block_id = 817200), changed AS (SELECT *, first_fee - LAG(first_fee) OVER (ORDER BY ordinal) AS first_fee_change, second_fee - LAG(second_fee) OVER (ORDER BY ordinal) AS second_fee_change FROM paired) SELECT ordinal, first_fee_change, second_fee_change, first_fee_change - second_fee_change AS change_difference FROM changed WHERE first_fee_change IS NOT NULL ORDER BY ordinal;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "ordinal"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "first_fee_change": "first_fee_change",
+              "second_fee_change": "second_fee_change",
+              "change_difference": "change_difference"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-083",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between blocks 817178 and 817300, at which block times did both witness and non-witness transactions pay fees above one million satoshis?",
+      "gold_query": "SELECT DISTINCT time FROM bitcoin_transactions WHERE block_id BETWEEN 817178 AND 817300 AND (details->>'has_witness')::boolean AND fee > 1000000 INTERSECT SELECT DISTINCT time FROM bitcoin_transactions WHERE block_id BETWEEN 817178 AND 817300 AND NOT (details->>'has_witness')::boolean AND fee > 1000000 ORDER BY time;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-084",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "At which block times on November 18 were both protocol-version 1 and version 2 transactions present?",
+      "gold_query": "SELECT time FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' GROUP BY time HAVING bool_or((details->>'version')::int=1) AND bool_or((details->>'version')::int=2) ORDER BY time",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-085",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 20, which six-hour periods had an average regular-transaction fee above that day's average?",
+      "gold_query": "WITH b AS (SELECT date_bin(INTERVAL '6 hours', time, TIMESTAMPTZ '2023-11-20 00:00:00+00') AS period_start, avg(fee) AS mean_fee FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' GROUP BY date_bin(INTERVAL '6 hours', time, TIMESTAMPTZ '2023-11-20 00:00:00+00')), overall AS (SELECT avg(fee) AS mean_fee FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00') SELECT b.period_start, b.mean_fee FROM b CROSS JOIN overall o WHERE b.mean_fee > o.mean_fee ORDER BY b.period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-086",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 18, how did hourly average serialized size compare between regular transactions with and without witness data?",
+      "gold_query": "SELECT date_trunc('hour',time) AS hour_start,avg(size) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_mean_size,avg(size) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS legacy_mean_size FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' AND NOT is_coinbase GROUP BY hour_start ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "has_witness": {
+              "t": "true",
+              "f": "false"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_start"
+            ],
+            "field_column": "has_witness",
+            "value_column": "average_size",
+            "fields": {
+              "true": "witness_mean_size",
+              "false": "legacy_mean_size"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-087",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Across blocks 817300 through 817360, for each block whose witness-minus-non-witness average regular-transaction fee difference and that of the immediately preceding block are both defined, how much did that signed difference change from the preceding block?",
+      "gold_query": "WITH per_block AS (SELECT block_id, AVG(fee) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_average_fee, AVG(fee) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_average_fee FROM bitcoin_transactions WHERE block_id BETWEEN 817300 AND 817360 AND NOT is_coinbase GROUP BY block_id), gaps AS (SELECT *, witness_average_fee - non_witness_average_fee AS fee_gap FROM per_block), changed AS (SELECT *, fee_gap - LAG(fee_gap) OVER (ORDER BY block_id) AS gap_change FROM gaps) SELECT block_id, gap_change FROM changed WHERE gap_change IS NOT NULL ORDER BY block_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-088",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 20, for each block containing both version 1 and version 2 regular transactions after the first such block, what was the ratio of version 1's average output value to version 2's, and how much did that ratio rise or fall from the preceding block that contained both versions?",
+      "gold_query": "WITH per_block AS (SELECT block_id, AVG(output_total) FILTER (WHERE (details->>'version')::int = 1) AS version_1_average_output, AVG(output_total) FILTER (WHERE (details->>'version')::int = 2) AS version_2_average_output FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' AND NOT is_coinbase GROUP BY block_id), ratios AS (SELECT *, version_1_average_output / NULLIF(version_2_average_output,0) AS output_ratio FROM per_block WHERE version_1_average_output IS NOT NULL AND version_2_average_output IS NOT NULL), changed AS (SELECT *, output_ratio - LAG(output_ratio) OVER (ORDER BY block_id) AS ratio_change FROM ratios) SELECT block_id, output_ratio, ratio_change FROM changed WHERE ratio_change IS NOT NULL ORDER BY block_id;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "block_id"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "output_ratio": "output_ratio",
+              "ratio_change": "ratio_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-089",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C7",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "For blocks 817400 through 817500, what database types store the two transaction-footprint measures, and how do their averages compare between witness and non-witness regular transactions?",
+      "gold_query": "WITH catalog AS (SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bitcoin_transactions' AND column_name IN ('size','weight')), stats AS (SELECT AVG(size) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_size, AVG(size) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_size, AVG(weight) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_weight, AVG(weight) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_weight FROM bitcoin_transactions WHERE block_id BETWEEN 817400 AND 817500 AND NOT is_coinbase) SELECT catalog.column_name, catalog.data_type, CASE catalog.column_name WHEN 'size' THEN witness_size ELSE witness_weight END AS witness_average, CASE catalog.column_name WHEN 'size' THEN non_witness_size ELSE non_witness_weight END AS non_witness_average FROM catalog CROSS JOIN stats ORDER BY catalog.column_name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "aliases": {
+            "has_witness": {
+              "t": "true",
+              "f": "false"
+            }
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "column_name",
+              "data_type"
+            ],
+            "field_column": "has_witness",
+            "value_column": "average",
+            "fields": {
+              "true": "witness_average",
+              "false": "non_witness_average"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-090",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between 2:30 p.m. on November 20 and 2:30 p.m. on November 21, when did a regular transaction show the largest decrease in serialized size from the preceding regular transaction within that period, and what was the signed size change in bytes? Treat transactions with smaller transaction hashes as earlier when their recorded times coincide, and include all ties for the largest decrease.",
+      "gold_query": "WITH d AS (SELECT time AS period,is_coinbase,size AS level,size-LAG(size) OVER (PARTITION BY is_coinbase ORDER BY time,hash) AS movement FROM bitcoin_transactions WHERE is_coinbase = false AND time >= '2023-11-20 14:30:00+00' AND time < '2023-11-21 14:30:00+00') SELECT period, movement FROM d WHERE movement < 0 ORDER BY movement ASC NULLS LAST FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-091",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 19, which block ended the longest wait since the preceding recorded block, and when did it arrive?",
+      "gold_query": "WITH blocks AS (SELECT DISTINCT block_id, time FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-19 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-20 00:00:00+00'), gaps AS (SELECT block_id, time, time - LAG(time) OVER (ORDER BY block_id) AS waiting_time FROM blocks), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY waiting_time DESC, block_id) AS position FROM gaps WHERE waiting_time IS NOT NULL) SELECT block_id, time, waiting_time FROM ranked WHERE position = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-092",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between blocks 817500 and 817600, which block showed the greatest divergence between the reward transaction's output change and the first regular transaction's output change?",
+      "gold_query": "WITH regular_ranked AS (SELECT block_id, output_total, ROW_NUMBER() OVER (PARTITION BY block_id ORDER BY hash) AS position FROM bitcoin_transactions WHERE NOT is_coinbase AND block_id BETWEEN 817500 AND 817600), paired AS (SELECT c.block_id, c.output_total AS reward_output, r.output_total AS first_regular_output FROM bitcoin_transactions c JOIN regular_ranked r ON r.block_id = c.block_id AND r.position = 1 WHERE c.is_coinbase AND c.block_id BETWEEN 817500 AND 817600), changed AS (SELECT *, reward_output - LAG(reward_output) OVER (ORDER BY block_id) AS reward_change, first_regular_output - LAG(first_regular_output) OVER (ORDER BY block_id) AS regular_change FROM paired), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(reward_change - regular_change) DESC, block_id) AS divergence_rank FROM changed WHERE reward_change IS NOT NULL) SELECT block_id, reward_change, regular_change, reward_change - regular_change AS change_divergence FROM ranked WHERE divergence_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-093",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For each hour after the first across the complete dataset, what was the Pearson correlation between serialized transaction size and fee, and how much did it rise or fall from the preceding hour?",
+      "gold_query": "WITH hourly AS (SELECT time_bucket('1 hour', time) AS hour_start, CORR(size::double precision, fee::double precision) AS size_fee_correlation FROM bitcoin_transactions GROUP BY hour_start), changed AS (SELECT *, size_fee_correlation - LAG(size_fee_correlation) OVER (ORDER BY hour_start) AS correlation_change FROM hourly) SELECT hour_start, size_fee_correlation, correlation_change FROM changed WHERE correlation_change IS NOT NULL ORDER BY hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "hour_start"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "size_fee_correlation": "size_fee_correlation",
+              "correlation_change": "correlation_change"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-094",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which hour collected the largest total transaction fees?",
+      "gold_query": "SELECT date_trunc('hour',time) AS hour_start,sum(fee) AS total_fee FROM bitcoin_transactions GROUP BY hour_start ORDER BY total_fee DESC,hour_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-095",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "When each half-hour interval is split by whether transactions contain witness data, which six resulting groups had the lowest average fees across the full sample? For those groups, what were the transaction counts, total fees, and average transaction weights?",
+      "gold_query": "WITH b AS (SELECT time_bucket('30 minutes',time) AS window_start, (details->>'has_witness')::boolean AS has_witness, COUNT(*) AS transaction_count, AVG(fee) AS mean_fee, SUM(fee) AS total_fee, AVG(weight) AS mean_weight FROM bitcoin_transactions GROUP BY window_start,has_witness) SELECT window_start,has_witness,transaction_count,total_fee,mean_weight FROM b ORDER BY mean_fee ASC NULLS LAST LIMIT 6;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "ordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "window_start",
+              "has_witness"
+            ],
+            "field_column": "metric",
+            "value_column": "value",
+            "fields": {
+              "transaction_count": "transaction_count",
+              "total_fee": "total_fee",
+              "mean_weight": "mean_weight"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-096",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Which day began after the longest overnight gap from the preceding day's last block?",
+      "gold_query": "SELECT day_start,first_block-lag(last_block) OVER (ORDER BY day_start) AS overnight_gap FROM (SELECT date_trunc('day',time) AS day_start,min(time) AS first_block,max(time) AS last_block FROM bitcoin_transactions GROUP BY day_start) q ORDER BY overnight_gap DESC NULLS LAST,day_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-097",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which hours had higher total regular-transaction fees than the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start,sum(fee) FILTER (WHERE NOT is_coinbase) AS fees FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' GROUP BY 1), c AS (SELECT *,fees-lag(fees) OVER (ORDER BY hour_start) AS fee_change FROM h) SELECT hour_start FROM c WHERE fee_change>0 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-098",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 19, which four-hour periods had a lower average serialized size for regular transactions than the preceding four-hour period, and by how many bytes did the average change?",
+      "gold_query": "WITH b AS (SELECT date_bin(INTERVAL '4 hours', time, TIMESTAMPTZ '2023-11-19 00:00:00+00') AS period_start, avg(size) AS mean_size FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-19 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-20 00:00:00+00' GROUP BY date_bin(INTERVAL '4 hours', time, TIMESTAMPTZ '2023-11-19 00:00:00+00')), d AS (SELECT period_start, mean_size - lag(mean_size) OVER (ORDER BY period_start) AS size_change FROM b) SELECT period_start, size_change FROM d WHERE size_change < 0 ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-099",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 21, when did the two-hour total of coin days destroyed increase from the preceding populated interval?",
+      "gold_query": "WITH intervals AS (SELECT time_bucket('2 hours', time) AS interval_start, SUM((details->>'cdd_total')::numeric) AS coin_days_destroyed FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-21 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' AND NOT is_coinbase GROUP BY interval_start), changed AS (SELECT *, coin_days_destroyed - LAG(coin_days_destroyed) OVER (ORDER BY interval_start) AS cdd_change FROM intervals) SELECT interval_start FROM changed WHERE cdd_change > 0 ORDER BY interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-100",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which block had the largest increase in total regular-transaction fees from the previous block, and when was it recorded?",
+      "gold_query": "WITH b AS (SELECT block_id, max(time) AS block_time, sum(fee) AS total_fee FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-18 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-19 00:00:00+00' GROUP BY block_id), d AS (SELECT block_time, total_fee - lag(total_fee) OVER (ORDER BY block_id) AS fee_change FROM b) SELECT block_time, fee_change FROM d WHERE fee_change IS NOT NULL ORDER BY fee_change DESC, block_time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-101",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 20, when was the block with the most negative change in average regular-transaction output value from the preceding block recorded, and what was that signed change in satoshis? If changes tie, choose the earlier block time.",
+      "gold_query": "WITH b AS (SELECT block_id, max(time) AS block_time, avg(output_total) AS mean_output FROM bitcoin_transactions WHERE NOT is_coinbase AND time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' GROUP BY block_id), d AS (SELECT block_time, mean_output - lag(mean_output) OVER (ORDER BY block_id) AS output_change FROM b) SELECT block_time, output_change FROM d WHERE output_change IS NOT NULL ORDER BY output_change, block_time LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-102",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Among blocks 817250 through 817450 that contain both witness and non-witness regular transactions, which block had the largest absolute change from the preceding such block in the witness-minus-non-witness difference between average fees? What was the signed change, and if magnitudes tie, choose the lower block height.",
+      "gold_query": "WITH blocks AS (SELECT block_id, AVG(fee) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_average_fee, AVG(fee) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_average_fee FROM bitcoin_transactions WHERE block_id BETWEEN 817250 AND 817450 AND NOT is_coinbase GROUP BY block_id), gaps AS (SELECT *, witness_average_fee - non_witness_average_fee AS fee_gap FROM blocks WHERE witness_average_fee IS NOT NULL AND non_witness_average_fee IS NOT NULL), changed AS (SELECT *, fee_gap - LAG(fee_gap) OVER (ORDER BY block_id) AS gap_shift FROM gaps), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(gap_shift) DESC, block_id) AS shift_rank FROM changed WHERE gap_shift IS NOT NULL) SELECT block_id, gap_shift FROM ranked WHERE shift_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-103",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 17, which protocol version and hour had the highest hour-ending serialized transaction size?",
+      "gold_query": "SELECT version,hour_start FROM (SELECT version,hour_start,(array_agg(size ORDER BY time DESC,hash DESC))[1] AS closing_size FROM (SELECT time,hash,size,(details->>'version')::int AS version,date_trunc('hour',time) AS hour_start FROM bitcoin_transactions WHERE time>='2023-11-17' AND time<'2023-11-18') q GROUP BY version,hour_start ORDER BY closing_size DESC,version,hour_start LIMIT 1) answer",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09,
+            "by_column": {
+              "version": {
+                "absolute_tolerance": 0,
+                "relative_tolerance": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-104",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From noon on November 20 through midnight, what were the last three two-hour intervals in which both version 1 and version 2 transactions destroyed more than one coin-day?",
+      "gold_query": "WITH version_1_intervals AS (SELECT DISTINCT time_bucket('2 hours', time) AS interval_start FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-20 12:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' AND (details->>'version')::int = 1 AND (details->>'cdd_total')::numeric > 1), version_2_intervals AS (SELECT DISTINCT time_bucket('2 hours', time) AS interval_start FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-20 12:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' AND (details->>'version')::int = 2 AND (details->>'cdd_total')::numeric > 1) SELECT version_1_intervals.interval_start, version_1_intervals.interval_start + INTERVAL '2 hours' AS interval_end FROM version_1_intervals JOIN version_2_intervals USING (interval_start) ORDER BY version_1_intervals.interval_start DESC LIMIT 3;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-105",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What was the largest hour-to-hour change in the ratio of coinbase output value to regular-transaction output value?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, sum(output_total) FILTER (WHERE is_coinbase)::numeric/NULLIF(sum(output_total) FILTER (WHERE NOT is_coinbase),0) AS output_ratio FROM bitcoin_transactions GROUP BY 1),c AS (SELECT output_ratio-lag(output_ratio) OVER (ORDER BY hour_start) AS ratio_change FROM h) SELECT round(ratio_change,6) AS largest_change FROM c WHERE ratio_change IS NOT NULL ORDER BY abs(ratio_change) DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-106",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "How do protocol versions rank by their largest day-to-day change in share of transaction volume?",
+      "gold_query": "SELECT version,max(abs(share-lag_share)) AS largest_share_change FROM (SELECT version,day_start,share,lag(share) OVER (PARTITION BY version ORDER BY day_start) AS lag_share FROM (SELECT (details->>'version')::int AS version,date_trunc('day',time) AS day_start,count(*)::numeric/sum(count(*)) OVER (PARTITION BY date_trunc('day',time)) AS share FROM bitcoin_transactions GROUP BY version,day_start) a) b GROUP BY version ORDER BY largest_share_change DESC,version",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "largest_share_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-107",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which hour had the largest increase in mean output value per transaction from the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start,avg(output_total) AS mean_output FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' GROUP BY 1), c AS (SELECT *,mean_output-lag(mean_output) OVER (ORDER BY hour_start) AS output_change FROM h) SELECT hour_start,round(output_change::numeric,2) AS output_change FROM c WHERE output_change IS NOT NULL ORDER BY output_change DESC LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-108",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which three-hour period had the largest change in average transaction weight?",
+      "gold_query": "SELECT period_start,weight_change FROM (SELECT period_start,mean_weight-lag(mean_weight) OVER (ORDER BY period_start) AS weight_change FROM (SELECT time_bucket('3 hours',time) AS period_start,avg(weight) AS mean_weight FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' GROUP BY period_start) a) b ORDER BY abs(weight_change) DESC NULLS LAST,period_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-109",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On November 20, what was the signed hour-to-hour change with the greatest absolute magnitude in the ratio of SegWit to non-SegWit regular-transaction counts?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, count(*) FILTER (WHERE (details->>'has_witness')::boolean)::numeric/ NULLIF(count(*) FILTER (WHERE NOT (details->>'has_witness')::boolean),0) AS count_ratio FROM bitcoin_transactions WHERE time>='2023-11-20' AND time<'2023-11-21' AND NOT is_coinbase GROUP BY 1), c AS (SELECT count_ratio-lag(count_ratio) OVER (ORDER BY hour_start) AS ratio_change FROM h) SELECT ratio_change AS largest_change FROM c WHERE ratio_change IS NOT NULL ORDER BY abs(ratio_change) DESC FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-110",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On November 19, what was the signed hour-to-hour change with the greatest absolute magnitude in the SegWit-minus-non-SegWit difference between average serialized transaction sizes?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, avg(size) FILTER (WHERE (details->>'has_witness')::boolean)-avg(size) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS size_gap FROM bitcoin_transactions WHERE time>='2023-11-19' AND time<'2023-11-20' GROUP BY 1), c AS (SELECT size_gap-lag(size_gap) OVER (ORDER BY hour_start) AS gap_change FROM h) SELECT gap_change AS largest_change FROM c WHERE gap_change IS NOT NULL ORDER BY abs(gap_change) DESC FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-111",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which hours had a larger SegWit share of regular-transaction fees than the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, sum(fee) FILTER (WHERE (details->>'has_witness')::boolean)::numeric/sum(fee) AS witness_fee_share FROM bitcoin_transactions WHERE time>='2023-11-17 23:00' AND time<'2023-11-19' AND NOT is_coinbase GROUP BY 1), c AS (SELECT *,witness_fee_share-lag(witness_fee_share) OVER (ORDER BY hour_start) AS share_change FROM h) SELECT hour_start FROM c WHERE hour_start>='2023-11-18' AND share_change>0 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-112",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On November 20, which 30-minute periods had a smaller absolute difference between SegWit and non-SegWit regular transactions' average fee rates per 1,000 weight units than the preceding period, and by how much did that gap change?",
+      "gold_query": "WITH h AS (SELECT time_bucket('30 minutes',time) AS period_start, abs(avg((details->>'fee_per_kwu')::numeric) FILTER (WHERE (details->>'has_witness')::boolean)- avg((details->>'fee_per_kwu')::numeric) FILTER (WHERE NOT (details->>'has_witness')::boolean)) AS rate_gap FROM bitcoin_transactions WHERE time>='2023-11-20' AND time<'2023-11-21' AND NOT is_coinbase GROUP BY 1), c AS (SELECT *,rate_gap-lag(rate_gap) OVER (ORDER BY period_start) AS gap_change FROM h) SELECT period_start,gap_change AS gap_change FROM c WHERE gap_change<0 ORDER BY period_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-113",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "On November 21, which hours had a higher version-2 share of transactions than the preceding hour?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, avg(((details->>'version')::int=2)::int) AS version_two_share FROM bitcoin_transactions WHERE time>='2023-11-20 23:00' AND time<'2023-11-22' GROUP BY 1), c AS (SELECT *,version_two_share-lag(version_two_share) OVER (ORDER BY hour_start) AS share_change FROM h) SELECT hour_start FROM c WHERE hour_start>='2023-11-21' AND share_change>0 ORDER BY hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-114",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between noon on November 18 and noon on November 19, which five 90-minute intervals had the largest difference between witness and non-witness median coin days destroyed, and when did they end?",
+      "gold_query": "WITH intervals AS (SELECT time_bucket('90 minutes', time) AS interval_start, percentile_cont(0.5) WITHIN GROUP (ORDER BY (details->>'cdd_total')::numeric) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_median_cdd, percentile_cont(0.5) WITHIN GROUP (ORDER BY (details->>'cdd_total')::numeric) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS non_witness_median_cdd FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-18 12:00:00+00' AND time < TIMESTAMPTZ '2023-11-19 12:00:00+00' AND NOT is_coinbase GROUP BY interval_start), ranked AS (SELECT *, ABS(witness_median_cdd - non_witness_median_cdd) AS median_gap, ROW_NUMBER() OVER (ORDER BY ABS(witness_median_cdd - non_witness_median_cdd) DESC, interval_start) AS gap_rank FROM intervals) SELECT interval_start, interval_start + INTERVAL '90 minutes' AS interval_end FROM ranked WHERE gap_rank <= 5 ORDER BY gap_rank;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-115",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C8"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For November 18 through November 20, what types does the catalog report for the two transaction-footprint measures, and what were their average values on each calendar day?",
+      "gold_query": "WITH catalog AS (SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bitcoin_transactions' AND column_name IN ('size','weight')), daily AS (SELECT time_bucket('1 day', time) AS day_start, AVG(size) AS average_size, AVG(weight) AS average_weight FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-18 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' GROUP BY day_start) SELECT daily.day_start, catalog.column_name, catalog.data_type, CASE catalog.column_name WHEN 'size' THEN daily.average_size ELSE daily.average_weight END AS daily_average FROM daily CROSS JOIN catalog ORDER BY daily.day_start, catalog.column_name;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "long_to_wide",
+            "row_keys": [
+              "day_start",
+              "data_type"
+            ],
+            "field_column": "column_name",
+            "value_column": "daily_average",
+            "fields": {
+              "size": "average_size",
+              "weight": "average_weight"
+            }
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-116",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After confirming that the stored transaction details include both input and output counts, which hours on November 19 had more outputs created per transaction on average than inputs consumed, and what was the average surplus?",
+      "gold_query": "WITH confirmed AS (SELECT COUNT(DISTINCT property_name) = 2 AS has_both FROM bitcoin_transactions CROSS JOIN LATERAL jsonb_object_keys(details) AS k(property_name) WHERE property_name IN ('input_count','output_count')), hourly AS (SELECT time_bucket('1 hour', time) AS hour_start, AVG((details->>'input_count')::numeric) AS average_inputs, AVG((details->>'output_count')::numeric) AS average_outputs FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-19 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-20 00:00:00+00' GROUP BY hour_start) SELECT hour_start, average_outputs - average_inputs AS average_surplus FROM hourly CROSS JOIN confirmed WHERE has_both AND average_outputs > average_inputs ORDER BY hour_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-117",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C8",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "According to the hypertable catalog, what are the transaction hypertable’s schema, table name, number of partitioning dimensions, and chunk count, and during which six-hour intervals on November 20 did total regular-transaction fees exceed 0.01% of total output value?",
+      "gold_query": "WITH storage AS (SELECT hypertable_schema, hypertable_name, num_dimensions, num_chunks FROM timescaledb_information.hypertables WHERE hypertable_schema = 'public' AND hypertable_name = 'bitcoin_transactions'), intervals AS (SELECT time_bucket('6 hours', time) AS interval_start, SUM(fee) AS total_fee, SUM(output_total) AS total_output FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-20 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-21 00:00:00+00' AND NOT is_coinbase GROUP BY interval_start) SELECT storage.hypertable_schema, storage.hypertable_name, storage.num_dimensions, storage.num_chunks, intervals.interval_start FROM storage CROSS JOIN intervals WHERE intervals.total_fee::numeric / NULLIF(intervals.total_output,0) > 0.0001 ORDER BY intervals.interval_start;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-118",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On November 18, which block had the largest absolute change from the preceding block in the SegWit-minus-non-SegWit difference between regular-transaction fee burdens, where each burden is total fees divided by total output value? When was that block recorded, and what was the signed change?",
+      "gold_query": "WITH b AS (SELECT block_id,min(time) AS block_time, sum(fee) FILTER (WHERE (details->>'has_witness')::boolean)::numeric/ NULLIF(sum(output_total) FILTER (WHERE (details->>'has_witness')::boolean),0)- sum(fee) FILTER (WHERE NOT (details->>'has_witness')::boolean)::numeric/ NULLIF(sum(output_total) FILTER (WHERE NOT (details->>'has_witness')::boolean),0) AS burden_gap FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' AND NOT is_coinbase GROUP BY block_id), c AS (SELECT *,burden_gap-lag(burden_gap) OVER (ORDER BY block_id) AS gap_change FROM b) SELECT block_time,block_id,gap_change AS gap_change FROM c WHERE gap_change IS NOT NULL ORDER BY abs(gap_change) DESC FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-119",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Which calendar day had the largest absolute difference between the numerical day-to-day changes in SegWit and non-SegWit transaction counts? Compute the signed result as the SegWit count change minus the non-SegWit count change.",
+      "gold_query": "WITH d AS (SELECT time_bucket('1 day',time) AS day_start, count(*) FILTER (WHERE (details->>'has_witness')::boolean) AS witness_count, count(*) FILTER (WHERE NOT (details->>'has_witness')::boolean) AS nonwitness_count FROM bitcoin_transactions GROUP BY 1), g AS (SELECT *,witness_count-lag(witness_count) OVER (ORDER BY day_start) AS witness_growth, nonwitness_count-lag(nonwitness_count) OVER (ORDER BY day_start) AS nonwitness_growth FROM d) SELECT day_start,(witness_growth-nonwitness_growth) AS growth_difference FROM g WHERE witness_growth IS NOT NULL ORDER BY abs(witness_growth-nonwitness_growth) DESC FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-120",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On which calendar day did the difference between fees' relative dispersion and transaction sizes' relative dispersion change most from the previous day?",
+      "gold_query": "WITH daily AS (SELECT time_bucket('1 day', time) AS day_start, STDDEV_SAMP(fee)::numeric / NULLIF(AVG(fee),0) AS fee_relative_dispersion, STDDEV_SAMP(size)::numeric / NULLIF(AVG(size),0) AS size_relative_dispersion FROM bitcoin_transactions GROUP BY day_start), gaps AS (SELECT *, fee_relative_dispersion - size_relative_dispersion AS dispersion_gap FROM daily), changed AS (SELECT *, dispersion_gap - LAG(dispersion_gap) OVER (ORDER BY day_start) AS gap_change FROM gaps), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(gap_change) DESC, day_start) AS change_rank FROM changed WHERE gap_change IS NOT NULL) SELECT day_start, fee_relative_dispersion, size_relative_dispersion, dispersion_gap, gap_change FROM ranked WHERE change_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-121",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Across the dataset, which combination of transaction class—coinbase or regular—and six-hour period had the greatest absolute change in total serialized bytes from the preceding period for the same class, and what was the signed change?",
+      "gold_query": "WITH totals AS (SELECT is_coinbase,time_bucket('6 hours',time) AS period_start,sum(size) AS total_bytes FROM bitcoin_transactions GROUP BY is_coinbase,period_start), changed AS (SELECT is_coinbase,period_start,total_bytes-lag(total_bytes) OVER (PARTITION BY is_coinbase ORDER BY period_start) AS byte_change FROM totals) SELECT is_coinbase,period_start,byte_change FROM changed WHERE byte_change IS NOT NULL ORDER BY abs(byte_change) DESC FETCH FIRST 1 ROW WITH TIES;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-122",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C8"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "What data type does the database report for transaction fees, and on which calendar day did the average fee have the greatest absolute change from the preceding day? Report the signed change, choosing the earlier day if magnitudes tie.",
+      "gold_query": "WITH catalog AS (SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bitcoin_transactions' AND column_name = 'fee'), daily AS (SELECT time_bucket('1 day', time) AS day_start, AVG(fee) AS average_fee FROM bitcoin_transactions GROUP BY day_start), changed AS (SELECT *, average_fee - LAG(average_fee) OVER (ORDER BY day_start) AS fee_change FROM daily), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(fee_change) DESC, day_start) AS change_rank FROM changed WHERE fee_change IS NOT NULL) SELECT catalog.data_type, ranked.day_start, ranked.fee_change FROM catalog CROSS JOIN ranked WHERE ranked.change_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-123",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On November 18, for each hour, divide SegWit's share of regular-transaction fees by its share of regular-transaction count. Which hour had the greatest absolute change in that ratio from the preceding hour, and what was the signed change?",
+      "gold_query": "WITH h AS (SELECT time_bucket('1 hour',time) AS hour_start, sum(fee) FILTER (WHERE (details->>'has_witness')::boolean)::numeric/sum(fee) AS fee_share, avg(((details->>'has_witness')::boolean)::int) AS transaction_share FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' AND NOT is_coinbase GROUP BY 1), r AS (SELECT *,fee_share/NULLIF(transaction_share,0) AS relative_share FROM h), c AS (SELECT *,relative_share-lag(relative_share) OVER (ORDER BY hour_start) AS relative_change FROM r) SELECT hour_start,relative_change AS relative_change FROM c WHERE relative_change IS NOT NULL ORDER BY abs(relative_change) DESC FETCH FIRST 1 ROW WITH TIES",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-124",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On November 18, which protocol version and three-hour period had the largest change in transaction volume?",
+      "gold_query": "SELECT version,period_start,volume-lag(volume) OVER (PARTITION BY version ORDER BY period_start) AS volume_change FROM (SELECT (details->>'version')::int AS version,time_bucket('3 hours',time) AS period_start,count(*) AS volume FROM bitcoin_transactions WHERE time>='2023-11-18' AND time<'2023-11-19' GROUP BY version,period_start) q ORDER BY abs(volume-lag(volume) OVER (PARTITION BY version ORDER BY period_start)) DESC NULLS LAST,version,period_start LIMIT 1",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "timescale_bitcoin_blocks-qa-125",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 8,
+      "author": "hybrid",
+      "question": "On November 21, for each three-hour interval, subtract the average fee rate per 1,000 weight units of regular transactions larger than 1,000 bytes from that of regular transactions no larger than 306 bytes. Which interval had the greatest absolute change in this signed gap from the preceding interval with both averages available, and what was the signed change? If magnitudes tie, choose the earlier interval.",
+      "gold_query": "WITH intervals AS (SELECT time_bucket('3 hours', time) AS interval_start, AVG((details->>'fee_per_kwu')::numeric) FILTER (WHERE size <= 306) AS small_average_rate, AVG((details->>'fee_per_kwu')::numeric) FILTER (WHERE size > 1000) AS large_average_rate FROM bitcoin_transactions WHERE time >= TIMESTAMPTZ '2023-11-21 00:00:00+00' AND time < TIMESTAMPTZ '2023-11-22 00:00:00+00' AND NOT is_coinbase GROUP BY interval_start), gaps AS (SELECT *, small_average_rate - large_average_rate AS rate_gap FROM intervals WHERE small_average_rate IS NOT NULL AND large_average_rate IS NOT NULL), changed AS (SELECT *, rate_gap - LAG(rate_gap) OVER (ORDER BY interval_start) AS gap_change FROM gaps), ranked AS (SELECT *, ROW_NUMBER() OVER (ORDER BY ABS(gap_change) DESC, interval_start) AS change_rank FROM changed WHERE gap_change IS NOT NULL) SELECT interval_start, gap_change FROM ranked WHERE change_rank = 1;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}

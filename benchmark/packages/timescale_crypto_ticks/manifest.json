@@ -1,0 +1,239 @@
+{
+  "package": {
+    "id": "timescale_crypto_ticks",
+    "domain": "Finance",
+    "schema_model": "relational_table",
+    "query_language": "TimescaleDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "TimescaleDB TigerData crypto tick sample",
+      "description": "Official TigerData cryptocurrency tick data with a crypto-asset dimension table.",
+      "engine": {
+        "name": "timescaledb",
+        "version": "2.27.0"
+      },
+      "query_language": "TimescaleDB SQL: PostgreSQL SQL executed by TimescaleDB, with TimescaleDB functions such as time_bucket available; use ISO-8601 UTC timestamp literals for time filters.",
+      "time": {
+        "current_time": "2026-01-29T12:05:33Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2026-01-12T18:34:00Z",
+            "end": "2026-01-29T12:05:32Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "crypto_assets",
+          "description": "Relational catalog containing the 25 source-provided cryptocurrency/USD symbols and their display names, including six catalog assets that have no rows in crypto_ticks.",
+          "kind": "table",
+          "columns": [
+            {
+              "name": "symbol",
+              "type": "TEXT",
+              "role": "primary_key",
+              "description": "Slash-delimited source identifier for a cryptocurrency quoted in US dollars; this is the physical primary key.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "BTC/USD", "description": "Bitcoin quoted in US dollars; source display name `Bitcoin USD`."},
+                  {"value": "ETH/USD", "description": "Ethereum quoted in US dollars; source display name `Ethereum USD`."},
+                  {"value": "USDT/USD", "description": "Tether quoted in US dollars; source display name `Tether USD`."},
+                  {"value": "BNB/USD", "description": "Binance Coin quoted in US dollars; source display name `Binance Coin USD`."},
+                  {"value": "USDC/USD", "description": "USD Coin quoted in US dollars; source display name `USD Coin USD`."},
+                  {"value": "XRP/USD", "description": "XRP quoted in US dollars; source display name `XRP USD`."},
+                  {"value": "ADA/USD", "description": "Cardano quoted in US dollars; source display name `Cardano USD`."},
+                  {"value": "HEX/USD", "description": "HEX quoted in US dollars; source display name `HEX USD`; no tick rows are present in this snapshot."},
+                  {"value": "SOL/USD", "description": "Solana quoted in US dollars; source display name `Solana USD`."},
+                  {"value": "LUNA1/USD", "description": "Terra quoted in US dollars; source display name `Terra USD`; no tick rows are present in this snapshot."},
+                  {"value": "DOT/USD", "description": "Polkadot quoted in US dollars; source display name `Polkadot USD`."},
+                  {"value": "AVAX/USD", "description": "Avalanche quoted in US dollars; source display name `Avalanche USD`."},
+                  {"value": "DOGE/USD", "description": "Dogecoin quoted in US dollars; source display name `Dogecoin USD`."},
+                  {"value": "SHIB/USD", "description": "SHIBA INU quoted in US dollars; source display name `SHIBA INU USD`."},
+                  {"value": "BUSD/USD", "description": "Binance USD quoted in US dollars; source display name `Binance USD USD`; no tick rows are present in this snapshot."},
+                  {"value": "MATIC/USD", "description": "Polygon quoted in US dollars; source display name `Polygon USD`; no tick rows are present in this snapshot."},
+                  {"value": "CRO/USD", "description": "Crypto.com Coin quoted in US dollars; source display name `Crypto.com Coin USD`."},
+                  {"value": "WBTC/USD", "description": "Wrapped Bitcoin quoted in US dollars; source display name `Wrapped Bitcoin USD`."},
+                  {"value": "UST/USD", "description": "TerraUSD quoted in US dollars; source display name `TerraUSD USD`; no tick rows are present in this snapshot."},
+                  {"value": "DAI/USD", "description": "Dai quoted in US dollars; source display name `Dai USD`."},
+                  {"value": "LTC/USD", "description": "Litecoin quoted in US dollars; source display name `Litecoin USD`."},
+                  {"value": "ATOM/USD", "description": "Cosmos quoted in US dollars; source display name `Cosmos USD`."},
+                  {"value": "LINK/USD", "description": "Chainlink quoted in US dollars; source display name `Chainlink USD`."},
+                  {"value": "NEAR/USD", "description": "NEAR Protocol quoted in US dollars; source display name `NEAR Protocol USD`."},
+                  {"value": "UNI1/USD", "description": "Uniswap quoted in US dollars; source display name `Uniswap USD`; no tick rows are present in this snapshot."}
+                ]
+              }
+            },
+            {
+              "name": "name",
+              "type": "TEXT",
+              "role": "dimension",
+              "description": "Source-provided display name for the asset symbol; join crypto_ticks to this table on symbol when a result needs the asset name.",
+              "nullable": false
+            }
+          ],
+          "keys": [
+            {
+              "kind": "primary",
+              "columns": [
+                "symbol"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "crypto_ticks",
+          "description": "TimescaleDB hypertable containing one row for each source real-time price event for the 19 cryptocurrency/USD symbols represented in this snapshot.",
+          "kind": "hypertable",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMPTZ",
+              "role": "time",
+              "description": "UTC timestamp of the source real-time price event.",
+              "nullable": false
+            },
+            {
+              "name": "symbol",
+              "type": "TEXT",
+              "role": "foreign_key",
+              "description": "Cryptocurrency/USD pair for the price event and physical foreign key to crypto_assets.symbol.",
+              "nullable": false,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {"value": "ADA/USD", "description": "Cardano price events quoted in US dollars."},
+                  {"value": "ATOM/USD", "description": "Cosmos price events quoted in US dollars."},
+                  {"value": "AVAX/USD", "description": "Avalanche price events quoted in US dollars."},
+                  {"value": "BNB/USD", "description": "Binance Coin price events quoted in US dollars."},
+                  {"value": "BTC/USD", "description": "Bitcoin price events quoted in US dollars."},
+                  {"value": "CRO/USD", "description": "Crypto.com Coin price events quoted in US dollars."},
+                  {"value": "DAI/USD", "description": "Dai price events quoted in US dollars."},
+                  {"value": "DOGE/USD", "description": "Dogecoin price events quoted in US dollars."},
+                  {"value": "DOT/USD", "description": "Polkadot price events quoted in US dollars."},
+                  {"value": "ETH/USD", "description": "Ethereum price events quoted in US dollars."},
+                  {"value": "LINK/USD", "description": "Chainlink price events quoted in US dollars."},
+                  {"value": "LTC/USD", "description": "Litecoin price events quoted in US dollars."},
+                  {"value": "NEAR/USD", "description": "NEAR Protocol price events quoted in US dollars."},
+                  {"value": "SHIB/USD", "description": "SHIBA INU price events quoted in US dollars."},
+                  {"value": "SOL/USD", "description": "Solana price events quoted in US dollars."},
+                  {"value": "USDC/USD", "description": "USD Coin price events quoted in US dollars."},
+                  {"value": "USDT/USD", "description": "Tether price events quoted in US dollars."},
+                  {"value": "WBTC/USD", "description": "Wrapped Bitcoin price events quoted in US dollars."},
+                  {"value": "XRP/USD", "description": "XRP price events quoted in US dollars."}
+                ]
+              }
+            },
+            {
+              "name": "price",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Real-time price of one unit of the symbol's base cryptocurrency quoted in US dollars.",
+              "nullable": false,
+              "unit": "USD",
+              "value_semantics": "Compare or aggregate prices within the same symbol or retain symbol in grouped cross-asset results."
+            },
+            {
+              "name": "day_volume",
+              "type": "DOUBLE PRECISION",
+              "role": "measure",
+              "description": "Source-supplied cumulative traded volume for the current day when the upstream real-time event provides it.",
+              "nullable": true,
+              "unit": null,
+              "value_semantics": "This is a cumulative daily volume, not per-event volume; the source file declares no single cross-symbol unit, so interpret it together with symbol and do not assume USD."
+            }
+          ],
+          "keys": [
+            {
+              "kind": "index",
+              "name": "crypto_ticks_time_idx",
+              "columns": [
+                "time"
+              ]
+            },
+            {
+              "kind": "index",
+              "name": "crypto_ticks_symbol_time_idx",
+              "columns": [
+                "symbol",
+                "time"
+              ]
+            }
+          ],
+          "time_index": {
+            "column": "time"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "The TimescaleDB hypertable partitions real-time price events into time-based chunks using the `time` column."
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "crypto_ticks_asset",
+          "kind": "foreign_key",
+          "from": {
+            "object": "crypto_ticks",
+            "fields": [
+              "symbol"
+            ]
+          },
+          "to": {
+            "object": "crypto_assets",
+            "fields": [
+              "symbol"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The physical DDL declares crypto_ticks.symbol as a foreign key referencing crypto_assets.symbol."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Tiger Data financial tick tutorial snapshot sourced from Twelve Data",
+      "uri": "https://assets.timescale.com/docs/downloads/candlestick/crypto_sample.zip",
+      "version": null,
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "timescaledb-local",
+      "command": [
+        "env",
+        "PGOPTIONS=-c default_transaction_read_only=on -c statement_timeout=180000",
+        "psql",
+        "-X",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-U",
+        "postgres",
+        "-d",
+        "tsbench_timescale_crypto_ticks",
+        "--csv",
+        "-P",
+        "footer=off",
+        "-c",
+        "{query}"
+      ]
+    }
+  }
+}

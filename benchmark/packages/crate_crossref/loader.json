@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "database_id": "crate_crossref",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/CrateDB/crate_crossref",
+    "definition": "Crossref DOI prefix 10.7717 full-field REST API snapshot retrieved 2026-08-09; all record types",
+    "inventory": "metadata/staging_inventory.tsv",
+    "manifest": "manifest.json",
+    "files_from_inventory": {"role": "build input", "pattern": "342 cached full-field cursor pages plus one exact missing-set recovery envelope", "count": 343, "records": 342050, "checksum": "per-file SHA-256 in inventory and manifest"},
+    "excluded": [
+      "${TQTS_DATA_ROOT}/benchmark_recovery_downloads/20260809_cratedb/staging_preoverwrite_backup/crate_crossref",
+      "all interrupted, unfiltered-unsorted, field-projected, torrent-probe and DOI-enumeration recovery directories"
+    ]
+  },
+  "transform": {
+    "format": "deterministic UTF-8 NDJSON gzip with mtime 0",
+    "output": "data/transformed/works.json.gz",
+    "rules": "Preserve raw work JSON; normalize scalar fields and strict author/funder/reference/license object arrays; no row sampling; validate prefix and global DOI uniqueness"
+  },
+  "target": {"tsdb": "CrateDB", "version": "6.4.0", "schema": "crate_crossref", "container": "cratedb-final"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/cratedb/docker-compose.yml", "service": "cratedb-final", "container": "cratedb-final", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "cratedb-final", "command": ["curl", "--fail", "--silent", "http://127.0.0.1:4200/"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_cratedb.py", "load", "--package", "crate_crossref", "--base-url", "http://127.0.0.1:24200", "--timeout", "21600"]}
+  ]
+}

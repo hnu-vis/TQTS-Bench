@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "database_id": "db2_oulad",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/IBM DB2/db2_oulad",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [{"path": "data/raw/oulad.zip", "role": "build input", "bytes": 46748244, "sha256": "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4"}],
+    "archive_members": ["assessments.csv", "courses.csv", "studentAssessment.csv", "studentInfo.csv", "studentRegistration.csv", "studentVle.csv", "vle.csv", "OULAD.names"]
+  },
+  "target": {"tsdb": "IBM Db2", "version": "11.5.9.0", "database": "TSOULAD", "container": "db2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/db2/docker-compose.yml", "container": "db2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "db2-local", "command": ["su", "-", "db2inst1", "-c", "db2 connect to TSBOOT"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_db2.py", "load", "--package", "db2_oulad"]}
+  ]
+}

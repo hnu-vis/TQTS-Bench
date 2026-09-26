@@ -1,0 +1,326 @@
+{
+  "package": {
+    "id": "influx3_rooftop_p",
+    "domain": "Energy",
+    "schema_model": "measurement",
+    "query_language": "InfluxQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "InfluxDB 3 Core rooftop photovoltaic telemetry",
+      "description": "Electrical production, irradiance, temperature, and labelled shading-fault telemetry from a 4 kW grid-connected rooftop photovoltaic plant at the University of La Reunion.",
+      "engine": {
+        "name": "influxdb_3",
+        "version": "3.9.3"
+      },
+      "query_language": "InfluxQL: InfluxDB's SQL-like time-series query language. Query the declared measurement names, use tags in filters and GROUP BY clauses, apply InfluxQL functions such as LAST to fields, and express bounded UTC time ranges against time as half-open intervals with >= start and < end.",
+      "time": {
+        "current_time": "2023-04-14T00:00:00Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2021-10-01T10:10:02Z",
+            "end": "2023-04-13T23:59:59Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "containers": [
+        {
+          "id": "container_1",
+          "kind": "database",
+          "name": "rooftop_pv",
+          "description": "InfluxDB database containing the two measurements imported from the source plant's environmental and inverter CSV datasets."
+        }
+      ],
+      "measurements": [
+        {
+          "name": "pv_environment",
+          "description": "One-second environmental observations for the rooftop photovoltaic site, including tilted irradiance, ambient temperature, and photovoltaic-panel back-surface temperature.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Observation timestamp from the environmental CSV; the source's explicit UTC+04:00 offset is normalized to UTC during import.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "site",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Benchmark identifier for the single rooftop photovoltaic installation represented by this measurement.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "rooftop_pv",
+                    "description": "The 4 kW rooftop photovoltaic plant at the University of La Reunion represented by this database."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "dti_w_m2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Diffuse tilted irradiance measured by the SPN1 pyranometer near the photovoltaic panels at the same 26-degree tilt; imported from source variable DTI.",
+              "nullable": true,
+              "unit": "W/m^2",
+              "value_semantics": "An irradiance observation sampled at 1 Hz; the value is radiant power per unit area, not an accumulated energy quantity."
+            },
+            {
+              "name": "gti_w_m2",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Global tilted irradiance measured by the SPN1 pyranometer near the photovoltaic panels at the same 26-degree tilt; imported from source variable GTI.",
+              "nullable": true,
+              "unit": "W/m^2",
+              "value_semantics": "An irradiance observation sampled at 1 Hz; the value is radiant power per unit area, not an accumulated energy quantity."
+            },
+            {
+              "name": "ambient_temp_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Ambient air temperature measured by the source's type-K thermocouple; imported from source variable TA.",
+              "nullable": true,
+              "unit": "degC",
+              "value_semantics": "Ambient temperature observation sampled at 1 Hz and expressed on the Celsius scale."
+            },
+            {
+              "name": "panel_temp_c",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Back-surface temperature of a photovoltaic panel measured by the source's type-T thermocouple; imported from source variable TPV.",
+              "nullable": true,
+              "unit": "degC",
+              "value_semantics": "Photovoltaic-panel back-surface temperature observation sampled at 1 Hz and expressed on the Celsius scale."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "site"
+            ]
+          }
+        },
+        {
+          "name": "pv_inverter",
+          "description": "Electrical production observations from the plant's two separate photovoltaic inverters, with source-labelled shading faults available for inverter 1.",
+          "container": "container_1",
+          "time": {
+            "name": "time",
+            "type": "TIMESTAMP",
+            "role": "time",
+            "description": "Electrical observation timestamp from the inverter CSVs; the source's explicit UTC+04:00 offset is normalized to UTC during import.",
+            "nullable": false
+          },
+          "tags": [
+            {
+              "name": "site",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Benchmark identifier for the single rooftop photovoltaic installation represented by this measurement.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "rooftop_pv",
+                    "description": "The 4 kW rooftop photovoltaic plant at the University of La Reunion represented by this database."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "inverter",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Identifier of the separate photovoltaic inverter and associated module line that produced the electrical observation.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "1",
+                    "description": "Inverter 1, whose source dataset includes the numeric shading-fault label."
+                  },
+                  {
+                    "value": "2",
+                    "description": "Inverter 2, whose source dataset contains electrical variables but no Fault column."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "fault_code",
+              "type": "STRING",
+              "role": "tag",
+              "description": "Shading-fault condition associated with the inverter observation. Numeric labels come from inverter 1's source Fault variable; the benchmark adds not_recorded when no source label is available.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "0",
+                    "description": "No-fault condition."
+                  },
+                  {
+                    "value": "1",
+                    "description": "Uniform shading condition."
+                  },
+                  {
+                    "value": "2.1",
+                    "description": "Constant partial shading of one entire photovoltaic module."
+                  },
+                  {
+                    "value": "2.2",
+                    "description": "Constant partial shading of two entire photovoltaic modules."
+                  },
+                  {
+                    "value": "2.3",
+                    "description": "Constant partial shading of three entire photovoltaic modules."
+                  },
+                  {
+                    "value": "3.1",
+                    "description": "Constant partial shading of one third of a photovoltaic module."
+                  },
+                  {
+                    "value": "3.2",
+                    "description": "Constant partial shading of two thirds of a photovoltaic module."
+                  },
+                  {
+                    "value": "4",
+                    "description": "Static intermittent partial-shading condition."
+                  },
+                  {
+                    "value": "not_recorded",
+                    "description": "No source fault label was recorded: inverter 2 has no Fault column, and six inverter 1 source rows have an empty Fault value."
+                  }
+                ]
+              }
+            }
+          ],
+          "fields": [
+            {
+              "name": "pv_current_a",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Direct-current-side current produced by the photovoltaic plant; imported from source variable Ia.",
+              "nullable": true,
+              "unit": "A",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is the plant-produced current at the observation time."
+            },
+            {
+              "name": "grid_current_a",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Alternating-current-side current injected into the electrical grid; imported from source variable Ig.",
+              "nullable": true,
+              "unit": "A",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is grid-injected current at the observation time."
+            },
+            {
+              "name": "energy_kwh",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Energy injected into the electrical grid as reported by the inverter; imported from source variable Eg.",
+              "nullable": true,
+              "unit": "kWh",
+              "value_semantics": "Inverter-reported grid-injected energy reading sampled at 0.2 Hz. The source does not declare its accumulation or reset interval, so the field must not be assumed to be a lifetime-monotonic counter."
+            },
+            {
+              "name": "grid_frequency_hz",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Electrical-grid frequency measured by the inverter; imported from source variable Fg.",
+              "nullable": true,
+              "unit": "Hz",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is grid frequency at the observation time."
+            },
+            {
+              "name": "power_w",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Electrical power injected into the grid by the inverter; imported from source variable Pg.",
+              "nullable": true,
+              "unit": "W",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is grid-injected power at the observation time rather than accumulated energy."
+            },
+            {
+              "name": "pv_voltage_v",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Direct-current-side photovoltaic-plant voltage measured by the inverter; imported from source variable Va.",
+              "nullable": true,
+              "unit": "V",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is photovoltaic-plant voltage at the observation time."
+            },
+            {
+              "name": "grid_voltage_v",
+              "type": "DOUBLE",
+              "role": "field",
+              "description": "Alternating-current-side electrical-grid voltage measured by the inverter; imported from source variable Vg.",
+              "nullable": true,
+              "unit": "V",
+              "value_semantics": "Inverter electrical telemetry sampled at 0.2 Hz; the value is grid voltage at the observation time."
+            }
+          ],
+          "series_identity": {
+            "tags": [
+              "site",
+              "inverter",
+              "fault_code"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "Electrical production data of a domestic grid-connected rooftop PV plant in normal and shading faults conditions associated with solar and meteorological data in a tropical climate",
+      "uri": "https://zenodo.org/records/7828879",
+      "version": null,
+      "license": "CC-BY-4.0"
+    }
+  ],
+  "runner": {
+    "type": "docker_exec",
+    "config": {
+      "container": "influxdb3-local",
+      "command": [
+        "influxdb3",
+        "query",
+        "--database",
+        "rooftop_pv",
+        "--token",
+        "{influxdb3_token}",
+        "--language",
+        "influxql",
+        "--format",
+        "csv",
+        "{query}"
+      ],
+      "secrets": {
+        "influxdb3_token": {
+          "kind": "json_file",
+          "path": "runtime/influxdb3/explorer/config/config.json",
+          "key": "DEFAULT_API_TOKEN"
+        }
+      }
+    }
+  }
+}

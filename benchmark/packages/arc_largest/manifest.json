@@ -1,0 +1,508 @@
+{
+  "package": {
+    "id": "arc_largest",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "Arc SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "arc_largest",
+      "description": "Complete 2019 five-minute traffic-flow counts for all 716 LargeST Caltrans PeMS District 11 sensors in San Diego, together with the source sensor metadata and aligned road-distance adjacency matrix exposed as three Arc measurements.",
+      "engine": {
+        "name": "arc",
+        "version": "26.06.3"
+      },
+      "query_language": "Arc SQL: Arc's DuckDB-compatible SQL dialect over physical measurements. Qualify every table as database.measurement. In Arc 26.06.3, use LEFT JOIN between database measurements because a direct JOIN can trigger an upstream qualified-name rewrite defect. Standard DuckDB aggregation, time_bucket, date_trunc, aggregate FILTER, NULL-aware counts, ordering, and LIMIT are available.",
+      "time": {
+        "current_time": "2019-12-31T23:55:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2019-01-01T00:00:00Z",
+            "end": "2019-12-31T23:55:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "traffic_flow",
+          "description": "Arc time-partitioned measurement containing the complete five-minute timestamp-by-sensor LargeST traffic-flow matrix for San Diego in 2019; source NaN cells remain SQL NULL rather than being filled with zero.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Five-minute observation timestamp. The LargeST HDF index is timezone-naive; the loader preserves each wall-clock value and Arc exposes it on the benchmark UTC time axis.",
+              "nullable": true,
+              "value_semantics": "The fixed source is a complete, unique sequence from 2019-01-01 00:00 through 2019-12-31 23:55 at five-minute intervals."
+            },
+            {
+              "name": "sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "Caltrans PeMS sensor identifier labeling the HDF matrix column; it joins to the metadata row with the same sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,9}$",
+                "description": "LargeST defines a PeMS sensor ID as a six- to nine-digit numeric identifier stored here as text; all selected District 11 identifiers have seven digits."
+              }
+            },
+            {
+              "name": "flow_vehicles_per_5min",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Traffic flow recorded by the PeMS sensor for the five-minute interval identified by time.",
+              "nullable": true,
+              "unit": "vehicles/5 min",
+              "value_semantics": "Values are vehicle counts for one source interval. A source HDF NaN is stored as SQL NULL, while a physical zero remains a valid zero flow; the training notebook's optional fillna(0) transform is not applied."
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc uses time as the import time column and stores the measurement in hourly physical partitions."
+          }
+        },
+        {
+          "name": "sensors",
+          "description": "Arc time-partitioned static snapshot containing every LargeST metadata attribute imported for each of the 716 selected Caltrans PeMS District 11 sensors.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Synthetic static-snapshot timestamp fixed to 2019-01-01 00:00:00 UTC for every metadata row; it is not a sensor observation time.",
+              "nullable": true
+            },
+            {
+              "name": "sensor_id",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Unique Caltrans PeMS identifier of the sensor in the selected source metadata; traffic_flow.sensor_id and both sensor_edges endpoint columns use this identifier.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,9}$",
+                "description": "LargeST defines a PeMS sensor ID as a six- to nine-digit numeric identifier stored here as text; all selected District 11 identifiers have seven digits."
+              }
+            },
+            {
+              "name": "latitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Latitude of the sensor location supplied by the LargeST metadata.",
+              "nullable": true,
+              "unit": "degrees latitude"
+            },
+            {
+              "name": "longitude",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Longitude of the sensor location supplied by the LargeST metadata.",
+              "nullable": true,
+              "unit": "degrees longitude"
+            },
+            {
+              "name": "district",
+              "type": "BIGINT",
+              "role": "dimension",
+              "description": "Caltrans PeMS district containing the sensor; this package is the complete LargeST District 11 selection.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": 11,
+                    "description": "Caltrans PeMS District 11, the San Diego LargeST subset."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "county",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "California county containing the sensor according to the LargeST metadata.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "San Diego",
+                    "description": "San Diego County, California."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "freeway",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Direction-qualified interstate or California state-route name on which the sensor is located; the suffix agrees with direction.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "I15-N",
+                    "description": "Interstate 15, northbound."
+                  },
+                  {
+                    "value": "I15-S",
+                    "description": "Interstate 15, southbound."
+                  },
+                  {
+                    "value": "I5-N",
+                    "description": "Interstate 5, northbound."
+                  },
+                  {
+                    "value": "I5-S",
+                    "description": "Interstate 5, southbound."
+                  },
+                  {
+                    "value": "I8-E",
+                    "description": "Interstate 8, eastbound."
+                  },
+                  {
+                    "value": "I8-W",
+                    "description": "Interstate 8, westbound."
+                  },
+                  {
+                    "value": "I805-N",
+                    "description": "Interstate 805, northbound."
+                  },
+                  {
+                    "value": "I805-S",
+                    "description": "Interstate 805, southbound."
+                  },
+                  {
+                    "value": "I905-E",
+                    "description": "Interstate 905, eastbound."
+                  },
+                  {
+                    "value": "I905-W",
+                    "description": "Interstate 905, westbound."
+                  },
+                  {
+                    "value": "SR11-E",
+                    "description": "California State Route 11, eastbound."
+                  },
+                  {
+                    "value": "SR11-W",
+                    "description": "California State Route 11, westbound."
+                  },
+                  {
+                    "value": "SR125-N",
+                    "description": "California State Route 125, northbound."
+                  },
+                  {
+                    "value": "SR125-S",
+                    "description": "California State Route 125, southbound."
+                  },
+                  {
+                    "value": "SR163-N",
+                    "description": "California State Route 163, northbound."
+                  },
+                  {
+                    "value": "SR163-S",
+                    "description": "California State Route 163, southbound."
+                  },
+                  {
+                    "value": "SR52-E",
+                    "description": "California State Route 52, eastbound."
+                  },
+                  {
+                    "value": "SR52-W",
+                    "description": "California State Route 52, westbound."
+                  },
+                  {
+                    "value": "SR54-E",
+                    "description": "California State Route 54, eastbound."
+                  },
+                  {
+                    "value": "SR54-W",
+                    "description": "California State Route 54, westbound."
+                  },
+                  {
+                    "value": "SR56-E",
+                    "description": "California State Route 56, eastbound."
+                  },
+                  {
+                    "value": "SR56-W",
+                    "description": "California State Route 56, westbound."
+                  },
+                  {
+                    "value": "SR78-E",
+                    "description": "California State Route 78, eastbound."
+                  },
+                  {
+                    "value": "SR78-W",
+                    "description": "California State Route 78, westbound."
+                  },
+                  {
+                    "value": "SR94-E",
+                    "description": "California State Route 94, eastbound."
+                  },
+                  {
+                    "value": "SR94-W",
+                    "description": "California State Route 94, westbound."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "lanes",
+              "type": "BIGINT",
+              "role": "measure",
+              "description": "Number of traffic lanes represented at the sensor location in the LargeST metadata.",
+              "nullable": true,
+              "unit": "lanes",
+              "source_range": {
+                "minimum": 1,
+                "maximum": 8
+              },
+              "value_semantics": "LargeST declares one through eight lanes as the dataset-wide valid range; the fixed District 11 selection contains two through eight."
+            },
+            {
+              "name": "sensor_type",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "LargeST sensor classification from the source Type metadata column.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Mainline",
+                    "description": "LargeST classifies the detector as a freeway mainline sensor."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "direction",
+              "type": "VARCHAR",
+              "role": "dimension",
+              "description": "Cardinal travel direction of the freeway carriageway monitored by the sensor.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "N",
+                    "description": "Northbound carriageway."
+                  },
+                  {
+                    "value": "S",
+                    "description": "Southbound carriageway."
+                  },
+                  {
+                    "value": "E",
+                    "description": "Eastbound carriageway."
+                  },
+                  {
+                    "value": "W",
+                    "description": "Westbound carriageway."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "source_id2",
+              "type": "BIGINT",
+              "role": "technical",
+              "description": "Zero-based row position of the sensor in the complete California LargeST metadata; the official subset notebook uses this value to slice the matching adjacency-matrix row and column.",
+              "nullable": true
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc requires the static snapshot's time column during import and stores all rows in the single hourly partition containing the snapshot anchor."
+          }
+        },
+        {
+          "name": "sensor_edges",
+          "description": "Arc time-partitioned edge-list representation of every nonzero cell in the 716-by-716 LargeST San Diego road-distance adjacency matrix, including diagonal self-relations.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "time",
+              "type": "TIMESTAMP WITH TIME ZONE",
+              "role": "time",
+              "description": "Synthetic static-snapshot timestamp fixed to 2019-01-01 00:00:00 UTC for every adjacency edge; it is not an edge event time.",
+              "nullable": true
+            },
+            {
+              "name": "source_sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "PeMS sensor identifier corresponding to the adjacency-matrix row and the source endpoint of the directed relation; it joins to sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,9}$",
+                "description": "LargeST PeMS sensor identifier stored as text; every endpoint belongs to the complete selected sensor set."
+              }
+            },
+            {
+              "name": "target_sensor_id",
+              "type": "VARCHAR",
+              "role": "foreign_key",
+              "description": "PeMS sensor identifier corresponding to the adjacency-matrix column and the target endpoint of the directed relation; it joins to sensors.sensor_id.",
+              "nullable": true,
+              "values": {
+                "kind": "pattern",
+                "pattern": "^[0-9]{6,9}$",
+                "description": "LargeST PeMS sensor identifier stored as text; every endpoint belongs to the complete selected sensor set."
+              }
+            },
+            {
+              "name": "adjacency_weight",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Nonzero normalized LargeST adjacency value for the ordered sensor pair, constructed from road-network distance after limiting candidate sensors by geodesic proximity and pruning weak connections at the source threshold.",
+              "nullable": true,
+              "unit": null,
+              "source_range": {
+                "minimum": 0.01,
+                "maximum": 1.0
+              },
+              "value_semantics": "Larger values represent stronger distance-derived graph adjacency. The LargeST paper uses a 0.01 pruning threshold; diagonal self-relations have weight 1."
+            },
+            {
+              "name": "is_self",
+              "type": "BOOLEAN",
+              "role": "dimension",
+              "description": "Whether source_sensor_id and target_sensor_id are the same sensor, derived directly from the adjacency-matrix row and column indices.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": false,
+                    "description": "The edge connects two different sensors."
+                  },
+                  {
+                    "value": true,
+                    "description": "The edge is the matrix diagonal self-relation for one sensor."
+                  }
+                ]
+              }
+            }
+          ],
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "time"
+            ],
+            "description": "Arc requires the static snapshot's time column during import and stores all edges in the single hourly partition containing the snapshot anchor."
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "name": "traffic_flow_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "traffic_flow",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The HDF matrix column labels are the same unique PeMS IDs stored in sensors.sensor_id, so each traffic-flow row maps to exactly one source metadata row even though Arc declares no physical foreign key."
+        },
+        {
+          "name": "sensor_edges_source_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "sensor_edges",
+            "fields": [
+              "source_sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The official subset notebook aligns each adjacency-matrix row with the same unique PeMS ID order used by sensors, so source_sensor_id joins to exactly one metadata row."
+        },
+        {
+          "name": "sensor_edges_target_sensor",
+          "kind": "logical_join",
+          "from": {
+            "object": "sensor_edges",
+            "fields": [
+              "target_sensor_id"
+            ]
+          },
+          "to": {
+            "object": "sensors",
+            "fields": [
+              "sensor_id"
+            ]
+          },
+          "cardinality": "many_to_one",
+          "description": "The official subset notebook aligns each adjacency-matrix column with the same unique PeMS ID order used by sensors, so target_sensor_id joins to exactly one metadata row."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "LargeST official dataset repository and fixed San Diego source selection",
+      "uri": "https://github.com/liuxu77/LargeST",
+      "version": "LargeST main commit b7c6ff5f7f0c10051ed10a319b2cfe58021312f9",
+      "license": "The LargeST dataset is CC BY-NC 4.0; repository code is MIT. Data remain outside Git."
+    },
+    {
+      "name": "LargeST dataset paper",
+      "uri": "https://openreview.net/forum?id=loOw3oyhFW",
+      "version": "NeurIPS 2023 Datasets and Benchmarks Track",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "arc_http_sql",
+    "config": {
+      "base_url": "http://127.0.0.1:24800",
+      "endpoint": "/api/v1/query",
+      "database": "arc_largest",
+      "tables": [
+        "traffic_flow",
+        "sensors",
+        "sensor_edges"
+      ]
+    }
+  }
+}

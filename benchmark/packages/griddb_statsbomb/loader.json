@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "database_id": "griddb_statsbomb",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/GridDB/griddb_statsbomb",
+    "inventory": "metadata/staging_inventory.tsv",
+    "build_input_count": 753,
+    "build_input_bytes": 2260722357,
+    "checksum_manifest": "data/staging_build_inputs.sha256",
+    "checksum_manifest_sha256": "cb34beaf6e158703aa1d99c78f567df89e4338f61e716fedb4ca8ec35a261ae5",
+    "selection": "Four complete competition-season units; every listed JSON is validated, no row sampling."
+  },
+  "target": {
+    "tsdb": "GridDB Community Edition",
+    "version": "5.6.0",
+    "database": "public",
+    "namespace": ["griddb_statsbomb_competitions", "griddb_statsbomb_matches", "griddb_statsbomb_events"],
+    "container": "griddb-final"
+  },
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/griddb/docker-compose.yml", "service": "griddb-final", "container": "griddb-final", "wait_seconds": 3},
+    {"type": "docker_exec", "container": "griddb-final", "command": ["gs_stat", "-u", "admin/admin"], "retries": 30, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_griddb.py", "--db", "griddb_statsbomb"]}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "database_id": "db2_flights",
+  "source": {
+    "staging_root": "${TQTS_DATA_ROOT}/benchmark_staging_data/IBM DB2/db2_flights",
+    "inventory": "metadata/staging_inventory.tsv",
+    "files": [
+      {"path": "data/raw/FLIGHTS_DATA_V3.csv", "role": "build input", "bytes": 92720234, "sha256": "30cf264245493b3110f1ee6a6e4285352bdebc7fdc12e78f762da5c1a5189473"}
+    ]
+  },
+  "target": {"tsdb": "IBM Db2", "version": "11.5.9.0", "database": "TSFLIGHT", "container": "db2-local"},
+  "steps": [
+    {"type": "docker_compose_up", "compose": "runtime/db2/docker-compose.yml", "container": "db2-local", "wait_seconds": 5},
+    {"type": "docker_exec", "container": "db2-local", "command": ["su", "-", "db2inst1", "-c", "db2 connect to TSBOOT"], "retries": 24, "retry_delay": 5},
+    {"type": "local_exec", "command": ["python3", "scripts/import_final_db2.py", "load", "--package", "db2_flights"]}
+  ]
+}

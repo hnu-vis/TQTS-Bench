@@ -1,0 +1,307 @@
+{
+  "package": {
+    "id": "quest_taxi_2018_02",
+    "domain": "Transportation",
+    "schema_model": "relational_table",
+    "query_language": "QuestDB SQL",
+    "files": {
+      "qa": "qa.json",
+      "loader": "loader.json"
+    }
+  },
+  "model_context": {
+    "database": {
+      "name": "QuestDB NYC taxi February 2018 and weather",
+      "description": "NYC taxi trips for February 2018 plus the weather history shipped with the official QuestDB Grafana tutorial archive.",
+      "engine": {
+        "name": "questdb",
+        "version": "9.4.0"
+      },
+      "query_language": "QuestDB SQL: PostgreSQL-compatible SQL with QuestDB extensions. Use the designated timestamp columns for half-open UTC time filters; SAMPLE BY performs time bucketing, and ASOF JOIN can align each row from the left table with the closest preceding timestamp from the right table.",
+      "time": {
+        "current_time": "2020-01-01T23:51:01Z",
+        "timezone": "UTC",
+        "ranges": [
+          {
+            "start": "2010-01-01T00:00:00Z",
+            "end": "2020-01-01T23:51:00Z"
+          }
+        ]
+      }
+    },
+    "schema": {
+      "tables": [
+        {
+          "name": "taxi_trips",
+          "description": "Each row is one NYC taxi trip in the QuestDB tutorial's February 2018 projection. The table retains pickup time, passenger count, taximeter distance, metered fare, payment category, and recorded tip; it does not expose drop-off or location fields.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "pickup_datetime",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "Timestamp at which the taxi meter was engaged for the trip, stored by the archive as a UTC timestamp ending in `Z`.",
+              "nullable": true
+            },
+            {
+              "name": "passenger_count",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Number of passengers in the vehicle as reported in the TLC trip record; the archive stores the count as DOUBLE because its CSV uses decimal notation.",
+              "nullable": true,
+              "unit": "passengers",
+              "value_semantics": "A count attached to one trip; sum(passenger_count) gives the reported passenger total, while count() gives the number of trip rows."
+            },
+            {
+              "name": "trip_distance",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Elapsed trip distance in miles reported by the taximeter.",
+              "nullable": true,
+              "unit": "miles"
+            },
+            {
+              "name": "fare_amount",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Time-and-distance fare calculated by the meter, excluding the separately stored tip amount.",
+              "nullable": true,
+              "unit": "USD"
+            },
+            {
+              "name": "payment_type",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "How the passenger paid for the trip, represented by the five text labels retained in this archive.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "Card",
+                    "description": "The trip was paid by credit card."
+                  },
+                  {
+                    "value": "Cash",
+                    "description": "The trip was paid in cash."
+                  },
+                  {
+                    "value": "No Charge",
+                    "description": "The trip was recorded with no charge."
+                  },
+                  {
+                    "value": "Unknown",
+                    "description": "The source payment code was unknown."
+                  },
+                  {
+                    "value": "Voided",
+                    "description": "The trip payment record was voided."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "tip_amount",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Recorded tip amount. TLC automatically populates this field for credit-card tips; cash tips are not included.",
+              "nullable": true,
+              "unit": "USD"
+            }
+          ],
+          "time_index": {
+            "column": "pickup_datetime"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "pickup_datetime"
+            ],
+            "description": "QuestDB physically partitions taxi_trips by DAY on its designated pickup_datetime column."
+          }
+        },
+        {
+          "name": "weather",
+          "description": "Each row is one hourly or special surface-weather observation in the tutorial archive. The retained fields follow the NCEI abbreviated surface-observation conventions. The table has no station identifier or equality key; QuestDB can align it to taxi_trips by the closest preceding designated timestamp with ASOF JOIN.",
+          "kind": "partitioned_table",
+          "columns": [
+            {
+              "name": "timestamp",
+              "type": "TIMESTAMP",
+              "role": "time",
+              "description": "UTC time of the surface-weather observation. Observations have an irregular cadence and do not exactly match taxi pickup timestamps.",
+              "nullable": true
+            },
+            {
+              "name": "windDir",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Direction from which the wind was blowing, in whole compass degrees from true north.",
+              "nullable": true,
+              "unit": "degrees",
+              "value_semantics": "Ordinary values are compass degrees; the physical value 990 denotes variable wind direction in the abbreviated surface-observation format."
+            },
+            {
+              "name": "windSpeed",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Sustained wind speed reported for the observation.",
+              "nullable": true,
+              "unit": "miles per hour"
+            },
+            {
+              "name": "windGust",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Maximum wind-gust speed reported for the observation; zero means no gust amount was reported.",
+              "nullable": true,
+              "unit": "miles per hour"
+            },
+            {
+              "name": "cloudCeiling",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Height of the lowest opaque cloud layer covering at least five-eighths of the sky.",
+              "nullable": true,
+              "unit": "hundreds of feet",
+              "value_semantics": "The physical value 722 denotes an unlimited ceiling in the abbreviated surface-observation format."
+            },
+            {
+              "name": "skyCover",
+              "type": "SYMBOL",
+              "role": "dimension",
+              "description": "Coded fraction of the sky covered by clouds or obscuration.",
+              "nullable": true,
+              "values": {
+                "kind": "enum",
+                "completeness": "complete",
+                "items": [
+                  {
+                    "value": "BKN",
+                    "description": "Broken cloud cover: five-eighths through seven-eighths of the sky is covered."
+                  },
+                  {
+                    "value": "CLR",
+                    "description": "Clear sky."
+                  },
+                  {
+                    "value": "OBS",
+                    "description": "The sky was obscured."
+                  },
+                  {
+                    "value": "OVC",
+                    "description": "Overcast sky."
+                  },
+                  {
+                    "value": "SCT",
+                    "description": "Scattered cloud cover: one-eighth through four-eighths of the sky is covered."
+                  }
+                ]
+              }
+            },
+            {
+              "name": "visMiles",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Prevailing horizontal visibility in statute miles, reported to the nearest tenth where available.",
+              "nullable": true,
+              "unit": "statute miles"
+            },
+            {
+              "name": "tempF",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Observed air temperature.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "dewpF",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Observed dew-point temperature.",
+              "nullable": true,
+              "unit": "degrees Fahrenheit"
+            },
+            {
+              "name": "rain1H",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Liquid precipitation amount reported for the preceding one-hour period.",
+              "nullable": true,
+              "unit": "inches"
+            },
+            {
+              "name": "rain6H",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Liquid precipitation amount reported for the preceding six-hour period.",
+              "nullable": true,
+              "unit": "inches"
+            },
+            {
+              "name": "rain24H",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Liquid precipitation amount reported for the preceding 24-hour period.",
+              "nullable": true,
+              "unit": "inches"
+            },
+            {
+              "name": "snowDepth",
+              "type": "DOUBLE",
+              "role": "measure",
+              "description": "Snow depth reported at the observation time.",
+              "nullable": true,
+              "unit": "inches"
+            }
+          ],
+          "time_index": {
+            "column": "timestamp"
+          },
+          "partitioning": {
+            "kind": "time",
+            "columns": [
+              "timestamp"
+            ],
+            "description": "QuestDB physically partitions weather by YEAR on its designated timestamp column."
+          }
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "QuestDB Grafana tutorial taxi and weather archive",
+      "uri": "https://s3-eu-west-1.amazonaws.com/questdb.io/datasets/grafana_tutorial_dataset.tar.gz",
+      "version": "S3 object last modified 2020-10-19; SHA-256 4b48c876de6decd8f9be0d5e63a3dd0826b5a1831970abd1eca9aeb8c5fb1fae",
+      "license": null
+    },
+    {
+      "name": "QuestDB Fluid real-time dashboards with Grafana tutorial",
+      "uri": "https://questdb.com/blog/time-series-monitoring-dashboard-grafana-questdb/",
+      "version": null,
+      "license": null
+    },
+    {
+      "name": "NYC TLC Yellow Taxi Trip Records data dictionary",
+      "uri": "https://www.nyc.gov/assets/tlc/downloads/pdf/data_dictionary_trip_records_yellow.pdf",
+      "version": "2025-03-18",
+      "license": null
+    },
+    {
+      "name": "NOAA NCEI Quality Controlled Local Climatological Data documentation",
+      "uri": "https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc%3AC00679",
+      "version": "metadata last modified 2023-06-23",
+      "license": null
+    }
+  ],
+  "runner": {
+    "type": "questdb_http",
+    "config": {
+      "base_url": "http://127.0.0.1:19140",
+      "endpoint": "/exec"
+    }
+  }
+}

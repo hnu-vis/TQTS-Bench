@@ -1,0 +1,2200 @@
+{
+  "database_id": "druid_wikipedia",
+  "qa": [
+    {
+      "id": "druid_wikipedia-qa-001",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many Wikipedia edits on September 12, 2015 had a nonempty edit comment?",
+      "gold_query": "SELECT COUNT(\"comment\") FILTER (WHERE \"comment\" <> '') AS commented_edits FROM \"druid_wikipedia\";",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-002",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many bytes were added by edits to the English Wikipedia edition on September 12, 2015?",
+      "gold_query": "SELECT SUM(\"added\") FILTER (WHERE \"channel\" = '#en.wikipedia') AS total_added_bytes FROM \"druid_wikipedia\";",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-003",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "How many edit events are in the September 12, 2015 dataset, and how many distinct source countries are represented?",
+      "gold_query": "SELECT COUNT(*) AS edit_count, COUNT(DISTINCT \"country_name\") AS distinct_countries FROM \"druid_wikipedia\" GROUP BY ();",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-004",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How many edits did each Wikipedia edition receive in each namespace on September 12, 2015? List the combinations from most edits to fewest.",
+      "gold_query": "SELECT \"channel\", \"namespace\", COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY 1, 2 ORDER BY edit_count DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "edit_count",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-005",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Which ten Wikipedia pages received the most edits on September 12, 2015?",
+      "gold_query": "SELECT \"page\" FROM (SELECT \"page\", COUNT(*) AS edits FROM \"druid_wikipedia\" WHERE TIME_IN_INTERVAL(\"__time\", '2015-09-12/2015-09-13') GROUP BY \"page\" ORDER BY edits DESC LIMIT 10) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-006",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C5"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For each Wikipedia edition, what was the net page-size change from its most recent edit on September 12, 2015?",
+      "gold_query": "SELECT \"channel\", LATEST_BY(\"delta\", \"__time\") AS latest_delta FROM \"druid_wikipedia\" GROUP BY 1;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-007",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On September 12, 2015, how many bytes were added in each Wikipedia edition and namespace, from highest total to lowest?",
+      "gold_query": "SELECT \"channel\", \"namespace\", SUM(\"added\") AS added_bytes FROM \"druid_wikipedia\" WHERE TIME_IN_INTERVAL(\"__time\", '2015-09-12/2015-09-13') GROUP BY \"channel\", \"namespace\" ORDER BY added_bytes DESC;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "added_bytes",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-008",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On September 12, 2015, how did each editor's hourly net page-size change in Kazakh or Lithuanian Wikipedia rank against all editor-hour totals from both editions that day, with the largest net change first? Keep each edition's hourly totals separate, and let ties share a rank with gaps after them.",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'PT1H') AS time_hour, \"channel\", \"user_name\", SUM(\"delta\") AS net_user_change, RANK() OVER (ORDER BY SUM(\"delta\") DESC) AS editing_rank FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#kk.wikipedia', '#lt.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 00:00:00' AND \"__time\" < TIMESTAMP '2015-09-13 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT1H'), \"channel\", \"user_name\" ORDER BY 5;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "editing_rank",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "channel",
+              "time_hour",
+              "user_name"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "editing_rank": "editing_rank",
+              "net_user_change": "net_user_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-009",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "For each edit in Kazakh and Lithuanian Wikipedia on September 12, 2015, how large was the absolute net page-size change in bytes, and what was its edition's running total of those magnitudes through the end of that minute?",
+      "gold_query": "SELECT FLOOR(\"__time\" TO MINUTE) AS \"time\", \"channel\", ABS(\"delta\") AS changes, SUM(ABS(\"delta\")) OVER (PARTITION BY \"channel\" ORDER BY FLOOR(\"__time\" TO MINUTE) ASC) AS cum_changes FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#kk.wikipedia', '#lt.wikipedia') GROUP BY \"channel\", \"__time\", \"delta\";",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-010",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "On September 12, 2015, how did each Kazakh and Lithuanian Wikipedia editor's hourly net page-size change contribute to that editor's combined full-day total across the two editions and the corresponding edition's full-day total?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'PT1H') AS time_hour, \"channel\", \"user_name\", SUM(\"delta\") AS hourly_user_change, SUM(SUM(\"delta\")) OVER (PARTITION BY \"user_name\") AS total_user_change, SUM(SUM(\"delta\")) OVER (PARTITION BY \"channel\") AS total_channel_change FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#kk.wikipedia', '#lt.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 00:00:00' AND \"__time\" < TIMESTAMP '2015-09-13 00:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT1H'), 2, 3 ORDER BY \"channel\", TIME_FLOOR(\"__time\", 'PT1H'), \"user_name\";",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "channel",
+              "time_hour",
+              "user_name"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "hourly_user_change": "hourly_user_change",
+              "total_channel_change": "total_channel_change",
+              "total_user_change": "total_user_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-011",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "For English Wikipedia on September 12, 2015, approximately how many different editors made at least one edit in each namespace during each hour?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'PT1H') AS edit_hour, \"channel\", \"namespace\", APPROX_COUNT_DISTINCT_DS_THETA(\"user_name\") AS distinct_editors FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' GROUP BY 1, 2, 3;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "channel"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 1e-06,
+            "relative_tolerance": 1e-09
+          },
+          "timestamps": "normalize"
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-012",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C6"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "After 11:55 PM on September 12, 2015, when did each edit occur, which page did it affect, and did it increase the page size if missing net changes are treated as zero?",
+      "gold_query": "SELECT \"__time\", \"page\", COALESCE(\"delta\", 0) > 0 AS increased_page_size FROM \"druid_wikipedia\" WHERE \"__time\" > TIMESTAMP '2015-09-12 23:55:00';",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "nulls": "strict",
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-013",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "Among Wikipedia editions with at least two edits on September 12, 2015, which five had the lowest population variance in net page-size change?",
+      "gold_query": "SELECT \"channel\" FROM (SELECT \"channel\", AVG(CAST(\"delta\" AS DOUBLE) * CAST(\"delta\" AS DOUBLE)) - AVG(CAST(\"delta\" AS DOUBLE)) * AVG(CAST(\"delta\" AS DOUBLE)) AS delta_variance FROM \"druid_wikipedia\" WHERE TIME_IN_INTERVAL(\"__time\", '2015-09-12/2015-09-13') GROUP BY 1 HAVING COUNT(*) >= 2 ORDER BY 2 LIMIT 5) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-014",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2"
+      ],
+      "intent_count": 2,
+      "author": "human",
+      "question": "For the Kazakh Wikipedia edition on September 12, 2015, how many bytes did each editor add and delete?",
+      "gold_query": "SELECT \"channel\", \"user_name\", SUM(\"added\") AS added_bytes, SUM(\"deleted\") AS deleted_bytes FROM \"druid_wikipedia\" WHERE \"channel\" LIKE '#kk%' GROUP BY \"channel\", \"user_name\" LIMIT 15;",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "channel"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "channel",
+              "user_name"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "added_bytes": "added_bytes",
+              "deleted_bytes": "deleted_bytes"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-015",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "How did identified editors' activity in the English Wikipedia edition vary by namespace and hour on September 12, 2015, in terms of edit volume and the average and total bytes added and deleted?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'PT1H') AS \"start\", TIME_SHIFT(TIME_FLOOR(\"__time\", 'PT1H'), 'PT1H', 1) AS \"end\", \"namespace\", COUNT(*) AS edit_count, AVG(\"added\") AS avg_added_bytes, SUM(\"added\") AS total_added_bytes, AVG(\"deleted\") AS avg_deleted_bytes, SUM(\"deleted\") AS total_deleted_bytes FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' AND \"is_anonymous\" = 0 GROUP BY 1, 2, 3 ORDER BY 1, 2, 3 DESC;",
+      "match_policy": {
+        "columns": {
+          "exclude": [
+            "end"
+          ],
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "start",
+              "end",
+              "namespace"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "avg_added_bytes": "avg_added_bytes",
+              "avg_deleted_bytes": "avg_deleted_bytes",
+              "edit_count": "edit_count",
+              "total_added_bytes": "total_added_bytes",
+              "total_deleted_bytes": "total_deleted_bytes"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-016",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 4,
+      "author": "human",
+      "question": "Which 45-minute reporting periods, anchored at 8:00 AM on September 12, 2015, contained the first two English Wikipedia edits of the day, and when did those edits occur?",
+      "gold_query": "SELECT \"__time\" AS original_timestamp, TIME_FLOOR(\"__time\", 'PT45M', TIMESTAMP '2015-09-12 08:00:00') AS bucket_start FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' ORDER BY \"__time\" LIMIT 2;",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-017",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "human",
+      "question": "On September 12, 2015, how did each distinct page-size change magnitude in the Kazakh and Lithuanian Wikipedia editions fall within its edition's distribution, in terms of percentile rank, quartile, and the immediately smaller and larger observed magnitudes?",
+      "gold_query": "SELECT FLOOR(\"__time\" TO DAY) AS event_day, \"channel\", ABS(\"delta\") AS change_magnitude, PERCENT_RANK() OVER w AS percentile_rank, NTILE(4) OVER w AS quartile, LAG(ABS(\"delta\"), 1) OVER w AS previous_magnitude, LEAD(ABS(\"delta\"), 1) OVER w AS next_magnitude FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#kk.wikipedia', '#lt.wikipedia') GROUP BY \"channel\", ABS(\"delta\"), FLOOR(\"__time\" TO DAY) WINDOW w AS (PARTITION BY \"channel\" ORDER BY ABS(\"delta\") ASC);",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore",
+          "exclude": [
+            "event_day"
+          ]
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          },
+          "nulls": "strict"
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-018",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "On September 12, 2015, which page and Wikipedia edition had the edit with the second-largest decrease in net page-size change, measured in bytes against the immediately preceding edit across all editions?",
+      "gold_query": "SELECT page, channel FROM (SELECT \"page\", \"channel\", \"delta\", \"delta\" - LAG(\"delta\") OVER (ORDER BY \"__time\", \"page\", \"user_name\", \"channel\", \"delta\") AS change_from_prior_edit FROM \"druid_wikipedia\" QUALIFY change_from_prior_edit IS NOT NULL ORDER BY change_from_prior_edit, \"page\", \"channel\" LIMIT 1 OFFSET 1) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-019",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "During the first six hours of September 12, which quarter-hour periods had more English Wikipedia edits than the preceding period?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, edit_count, edit_count - LAG(edit_count) OVER (ORDER BY period_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT15M') AS period_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' AND \"__time\" < TIMESTAMP '2015-09-12 06:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT15M')) QUALIFY count_change > 0 ORDER BY period_start) audited_result ORDER BY period_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-020",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From noon to 6 p.m. on September 12, 2015, which half-hour periods had a lower total net page-size change in bytes than the preceding half-hour period within that interval, and by how many bytes did it fall?",
+      "gold_query": "SELECT period_start, -growth_change AS decrease_bytes FROM (SELECT period_start, net_bytes, net_bytes - LAG(net_bytes) OVER (ORDER BY period_start) AS growth_change FROM (SELECT period_start, net_bytes FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(\"added\") - SUM(\"deleted\") AS net_bytes FROM \"druid_wikipedia\" WHERE \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M'))) QUALIFY growth_change < 0 ORDER BY period_start) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-021",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "In the final six hours of September 12, 2015, which half-hour periods had no more Main-namespace edits than the preceding period, after that preceding period had more edits than the one before it? Make both comparisons within those six hours.",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, edit_count FROM (SELECT period_start, edit_count, edit_count - LAG(edit_count) OVER (ORDER BY period_start) AS current_change, LAG(edit_count) OVER (ORDER BY period_start) - LAG(edit_count, 2) OVER (ORDER BY period_start) AS prior_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" WHERE \"namespace\" = 'Main' AND \"__time\" >= TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M'))) WHERE current_change <= 0 AND prior_change > 0 ORDER BY period_start) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-022",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Half hour by half hour, how did the difference in edit volume between the English and German editions change?",
+      "gold_query": "SELECT period_start, gap_change FROM (SELECT period_start, edition_gap, edition_gap - LAG(edition_gap) OVER (ORDER BY period_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"channel\" = '#de.wikipedia' THEN 1 ELSE 0 END) AS edition_gap FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#de.wikipedia') GROUP BY TIME_FLOOR(\"__time\", 'PT30M')) ORDER BY period_start) audited_result ORDER BY period_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-023",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On September 12, 2015, which hour had the second-largest decrease in total Wikipedia edit count from the preceding hour, measured as a number of edits? Count tied decreases separately, with earlier hours first.",
+      "gold_query": "SELECT hour_start FROM (SELECT hour_start, edit_count, edit_count - LAG(edit_count) OVER (ORDER BY hour_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT1H') AS hour_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT1H')) QUALIFY count_change IS NOT NULL ORDER BY count_change, hour_start LIMIT 1 OFFSET 1) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-024",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "What was the first twenty-minute period in which edit activity rebounded after falling in each of the prior two periods?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, edit_count FROM (SELECT period_start, edit_count, edit_count - LAG(edit_count) OVER (ORDER BY period_start) AS current_change, LAG(edit_count) OVER (ORDER BY period_start) - LAG(edit_count, 2) OVER (ORDER BY period_start) AS prior_change, LAG(edit_count, 2) OVER (ORDER BY period_start) - LAG(edit_count, 3) OVER (ORDER BY period_start) AS earlier_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT20M') AS period_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT20M'))) WHERE current_change > 0 AND prior_change < 0 AND earlier_change < 0 ORDER BY period_start LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-025",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "When was the final half-hour in which total edit activity reversed direction from its previous rise or fall?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, edit_count, count_change FROM (SELECT period_start, edit_count, count_change, LAG(count_change) OVER (ORDER BY period_start) AS prior_change FROM (SELECT period_start, edit_count, edit_count - LAG(edit_count) OVER (ORDER BY period_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT30M')))) WHERE count_change * prior_change < 0 ORDER BY period_start DESC LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-026",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Under MediaWiki's signed page-size convention, when did the largest reversal from one edit to the next occur?",
+      "gold_query": "SELECT edit_time FROM (SELECT \"__time\" AS edit_time, \"page\", \"delta\" AS signed_delta, \"delta\" - LAG(\"delta\") OVER (ORDER BY \"__time\", \"page\", \"user_name\", \"channel\", \"delta\") AS reversal FROM \"druid_wikipedia\") audited_result WHERE reversal IS NOT NULL ORDER BY ABS(reversal) DESC, edit_time LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-027",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For minor edits in English Wikipedia's Main namespace on September 12, 2015, what was the bot-minus-non-bot difference in total net page-size change during midnight to 6 a.m. and 6 p.m. to midnight, and how many bytes did that signed difference change by from the earlier window to the later one?",
+      "gold_query": "SELECT early_gap, late_gap, late_gap - early_gap AS gap_change FROM (SELECT SUM(CASE WHEN \"__time\" < TIMESTAMP '2015-09-12 06:00:00' AND \"is_robot\" = 1 THEN \"delta\" ELSE 0 END) - SUM(CASE WHEN \"__time\" < TIMESTAMP '2015-09-12 06:00:00' AND \"is_robot\" = 0 THEN \"delta\" ELSE 0 END) AS early_gap, SUM(CASE WHEN \"__time\" >= TIMESTAMP '2015-09-12 18:00:00' AND \"is_robot\" = 1 THEN \"delta\" ELSE 0 END) - SUM(CASE WHEN \"__time\" >= TIMESTAMP '2015-09-12 18:00:00' AND \"is_robot\" = 0 THEN \"delta\" ELSE 0 END) AS late_gap FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' AND \"namespace\" = 'Main' AND \"is_minor\" = 1 AND (\"__time\" < TIMESTAMP '2015-09-12 06:00:00' OR \"__time\" >= TIMESTAMP '2015-09-12 18:00:00'))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "early_gap": "early_gap",
+              "late_gap": "late_gap",
+              "gap_change": "gap_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-028",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For Main-namespace page-creation edits on September 12, 2015, how did the average bytes added per edit change in English and German Wikipedia from before noon to noon onward? Measure each change as the later average minus the earlier average in bytes, and compare the changes as English minus German.",
+      "gold_query": "SELECT en_change, de_change, change_gap FROM (SELECT en_morning, en_afternoon, en_afternoon - en_morning AS en_change, de_morning, de_afternoon, de_afternoon - de_morning AS de_change, (en_afternoon - en_morning) - (de_afternoon - de_morning) AS change_gap FROM (SELECT 1.0 * SUM(CASE WHEN \"channel\" = '#en.wikipedia' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#en.wikipedia' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN 1 ELSE 0 END), 0) AS en_morning, 1.0 * SUM(CASE WHEN \"channel\" = '#en.wikipedia' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#en.wikipedia' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN 1 ELSE 0 END), 0) AS en_afternoon, 1.0 * SUM(CASE WHEN \"channel\" = '#de.wikipedia' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#de.wikipedia' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN 1 ELSE 0 END), 0) AS de_morning, 1.0 * SUM(CASE WHEN \"channel\" = '#de.wikipedia' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#de.wikipedia' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN 1 ELSE 0 END), 0) AS de_afternoon FROM \"druid_wikipedia\" WHERE \"namespace\" = 'Main' AND \"is_new\" = 1 AND \"channel\" IN ('#en.wikipedia', '#de.wikipedia'))) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "en_change": "en_change",
+              "de_change": "de_change",
+              "change_gap": "change_gap"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-029",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For anonymous Main-namespace edits on September 12, 2015, what was the square of the difference between the United States' and Italy's total net page-size changes before noon and from noon to midnight, and how much did that squared difference change from the earlier period to the later one?",
+      "gold_query": "SELECT POWER(us_before - italy_before, 2) AS before_squared_gap, POWER(us_after - italy_after, 2) AS after_squared_gap, POWER(us_after - italy_after, 2) - POWER(us_before - italy_before, 2) AS gap_change FROM (SELECT SUM(CASE WHEN \"country_name\" = 'United States' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" ELSE 0 END) AS us_before, SUM(CASE WHEN \"country_name\" = 'Italy' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" ELSE 0 END) AS italy_before, SUM(CASE WHEN \"country_name\" = 'United States' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" ELSE 0 END) AS us_after, SUM(CASE WHEN \"country_name\" = 'Italy' AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" ELSE 0 END) AS italy_after FROM \"druid_wikipedia\" WHERE \"is_anonymous\" = 1 AND \"namespace\" = 'Main' AND \"country_name\" IN ('United States', 'Italy'))",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "after_squared_gap": "after_squared_gap",
+              "before_squared_gap": "before_squared_gap",
+              "gap_change": "gap_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-030",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From noon to 8 p.m. on September 12, 2015, rank English, German, French, Italian, and Spanish Wikipedia by their largest decrease in edit count between consecutive half-hour periods within that interval, from the largest drop in the number of edits to the smallest.",
+      "gold_query": "SELECT edition, MIN(count_change) AS steepest_decline FROM (SELECT period_start, edition, edit_count - LAG(edit_count) OVER (PARTITION BY edition ORDER BY period_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, CASE \"channel\" WHEN '#en.wikipedia' THEN 'English' WHEN '#de.wikipedia' THEN 'German' WHEN '#fr.wikipedia' THEN 'French' WHEN '#it.wikipedia' THEN 'Italian' ELSE 'Spanish' END AS edition, COUNT(*) AS edit_count FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#de.wikipedia', '#fr.wikipedia', '#it.wikipedia', '#es.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 20:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M'), CASE \"channel\" WHEN '#en.wikipedia' THEN 'English' WHEN '#de.wikipedia' THEN 'German' WHEN '#fr.wikipedia' THEN 'French' WHEN '#it.wikipedia' THEN 'Italian' ELSE 'Spanish' END)) GROUP BY edition ORDER BY steepest_decline, edition",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "steepest_decline",
+              "direction": "asc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-031",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Between noon and 6 p.m., which half-hour brought Italian and Spanish edit counts closest together?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, ABS(italian_edits - spanish_edits) AS count_gap FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(CASE WHEN \"channel\" = '#it.wikipedia' THEN 1 ELSE 0 END) AS italian_edits, SUM(CASE WHEN \"channel\" = '#es.wikipedia' THEN 1 ELSE 0 END) AS spanish_edits FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#it.wikipedia', '#es.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M')) ORDER BY count_gap, period_start LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-032",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "After 6 p.m., when was the last half-hour in which both Russian and Japanese Wikipedia were active?",
+      "gold_query": "SELECT period_start FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(CASE WHEN \"channel\" = '#ru.wikipedia' THEN 1 ELSE 0 END) AS russian_edits, SUM(CASE WHEN \"channel\" = '#ja.wikipedia' THEN 1 ELSE 0 END) AS japanese_edits FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#ru.wikipedia', '#ja.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M')) WHERE russian_edits > 0 AND japanese_edits > 0 ORDER BY period_start DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-033",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "On September 12, 2015, which half-hour had the second-largest acceleration or deceleration in total Wikipedia edit count, measured as the current half-hour's count change from its predecessor minus the predecessor's change from the half-hour before it? Compare these differences by absolute magnitude, counting tied periods separately with earlier periods first.",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, count_change, count_change - LAG(count_change) OVER (ORDER BY period_start) AS acceleration FROM (SELECT period_start, edit_count - LAG(edit_count) OVER (ORDER BY period_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT30M'))) QUALIFY acceleration IS NOT NULL ORDER BY ABS(acceleration) DESC, period_start LIMIT 1 OFFSET 1) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-034",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Which ten Wikipedia editions experienced the biggest absolute hour-to-hour swings in edit activity?",
+      "gold_query": "SELECT edition FROM (SELECT edition, MAX(ABS(count_change)) AS largest_hourly_swing FROM (SELECT hour_start, edition, edit_count - LAG(edit_count) OVER (PARTITION BY edition ORDER BY hour_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT1H') AS hour_start, \"channel\" AS edition, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT1H'), \"channel\")) GROUP BY edition ORDER BY largest_hourly_swing DESC, edition LIMIT 10) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-035",
+      "difficulty": "medium",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "Among bot, anonymous, and registered-human editors, which group had the longest uninterrupted run of declining hourly edit counts?",
+      "gold_query": "SELECT editor_group FROM (SELECT editor_group, MAX(run_length) AS longest_declining_run FROM (SELECT editor_group, run_id, COUNT(*) AS run_length FROM (SELECT hour_start, editor_group, count_change, SUM(CASE WHEN count_change >= 0 OR count_change IS NULL THEN 1 ELSE 0 END) OVER (PARTITION BY editor_group ORDER BY hour_start) AS run_id FROM (SELECT hour_start, editor_group, edit_count - LAG(edit_count) OVER (PARTITION BY editor_group ORDER BY hour_start) AS count_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT1H') AS hour_start, CASE WHEN \"is_robot\" = 1 THEN 'bot' WHEN \"is_anonymous\" = 1 THEN 'anonymous' ELSE 'registered human' END AS editor_group, COUNT(*) AS edit_count FROM \"druid_wikipedia\" GROUP BY TIME_FLOOR(\"__time\", 'PT1H'), CASE WHEN \"is_robot\" = 1 THEN 'bot' WHEN \"is_anonymous\" = 1 THEN 'anonymous' ELSE 'registered human' END))) WHERE count_change < 0 GROUP BY editor_group, run_id) GROUP BY editor_group ORDER BY longest_declining_run DESC, editor_group LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-036",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Rank the Main, Talk, User, User Talk, Category, and Template namespaces by the change in edits per hour between the first and last two-hour periods of the day.",
+      "gold_query": "SELECT namespace_group, late_rate - early_rate AS hourly_rate_change FROM (SELECT namespace_group, 0.5 * SUM(CASE WHEN period_start = TIMESTAMP '2015-09-12 00:00:00' THEN edit_count ELSE 0 END) AS early_rate, 0.5 * SUM(CASE WHEN period_start = TIMESTAMP '2015-09-12 22:00:00' THEN edit_count ELSE 0 END) AS late_rate FROM (SELECT TIME_FLOOR(\"__time\", 'PT2H') AS period_start, \"namespace\" AS namespace_group, COUNT(*) AS edit_count FROM \"druid_wikipedia\" WHERE \"namespace\" IN ('Main', 'Talk', 'User', 'User talk', 'Category', 'Template') GROUP BY TIME_FLOOR(\"__time\", 'PT2H'), \"namespace\") GROUP BY namespace_group) ORDER BY hourly_rate_change DESC, namespace_group",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "sorted",
+          "order_by": [
+            {
+              "column": "hourly_rate_change",
+              "direction": "desc",
+              "nulls": "last"
+            }
+          ],
+          "ties": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-037",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From noon to 8 p.m. on September 12, 2015, in which half-hour periods did the bot-minus-registered-human difference in total net page-size change move closer to zero than in the preceding half-hour within that interval, and by how many bytes did its absolute magnitude shrink? Registered humans are editors who are neither bots nor anonymous.",
+      "gold_query": "SELECT period_start, -gap_change AS shrink_bytes FROM (SELECT period_start, byte_gap, ABS(byte_gap) - LAG(ABS(byte_gap)) OVER (ORDER BY period_start) AS gap_change FROM (SELECT period_start, byte_gap FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(CASE WHEN \"is_robot\" = 1 THEN \"delta\" ELSE 0 END) - SUM(CASE WHEN \"is_robot\" = 0 AND \"is_anonymous\" = 0 THEN \"delta\" ELSE 0 END) AS byte_gap FROM \"druid_wikipedia\" WHERE \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 20:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M'))) QUALIFY gap_change < 0 ORDER BY period_start) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-038",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For English Wikipedia from 8 a.m. to 4 p.m. on September 12, 2015, which twenty-minute periods had an increase in the average bytes added per page-creation edit minus the average bytes added per existing-page edit? Compare that signed difference with the preceding period in the interval containing at least one page-creation edit.",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, addition_gap, addition_gap - LAG(addition_gap) OVER (ORDER BY period_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT20M') AS period_start, 1.0 * SUM(CASE WHEN \"is_new\" = 1 THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"is_new\" = 1 THEN 1 ELSE 0 END), 0) - 1.0 * SUM(CASE WHEN \"is_new\" = 0 THEN \"added\" ELSE 0 END) / NULLIF(SUM(CASE WHEN \"is_new\" = 0 THEN 1 ELSE 0 END), 0) AS addition_gap FROM \"druid_wikipedia\" WHERE \"channel\" = '#en.wikipedia' AND \"__time\" >= TIMESTAMP '2015-09-12 08:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 16:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT20M') HAVING SUM(CASE WHEN \"is_new\" = 1 THEN 1 ELSE 0 END) > 0) QUALIFY gap_change > 0 ORDER BY period_start) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-039",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "During the final eight hours of September 12, 2015, which half-hour periods had a smaller squared difference between Main-namespace and Talk-namespace edit counts than the preceding half-hour within that interval, and by how much did the squared difference fall?",
+      "gold_query": "SELECT period_start, -gap_change AS decrease_squared_gap FROM (SELECT period_start, squared_gap, squared_gap - LAG(squared_gap) OVER (ORDER BY period_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, POWER(SUM(CASE WHEN \"namespace\" = 'Main' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"namespace\" = 'Talk' THEN 1 ELSE 0 END), 2) AS squared_gap FROM \"druid_wikipedia\" WHERE \"namespace\" IN ('Main', 'Talk') AND \"__time\" >= TIMESTAMP '2015-09-12 16:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M')) QUALIFY gap_change < 0 ORDER BY period_start) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-040",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C6",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "For edits in MediaWiki's canonical article-content namespace between 6 a.m. and 6 p.m., when did the hourly share marked as minor move by at least five percentage points from the prior hour?",
+      "gold_query": "SELECT hour_start FROM (SELECT hour_start, minor_share, minor_share - LAG(minor_share) OVER (ORDER BY hour_start) AS share_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT1H') AS hour_start, 100.0 * SUM(\"is_minor\") / COUNT(*) AS minor_share FROM \"druid_wikipedia\" WHERE \"namespace\" = 'Main' AND \"__time\" >= TIMESTAMP '2015-09-12 06:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT1H')) QUALIFY ABS(share_change) >= 5 ORDER BY hour_start) audited_result ORDER BY hour_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-041",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C6",
+        "C7",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "From noon to 6 p.m., which half-hours had a higher share of all edits that were unpatrolled new-page edits in MediaWiki's canonical article-content namespace on English Wikipedia than on German Wikipedia?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#de.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M') HAVING 1.0 * SUM(CASE WHEN \"channel\" = '#en.wikipedia' AND \"namespace\" = 'Main' AND \"is_new\" = 1 AND \"is_unpatrolled\" = 1 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END), 0) > 1.0 * SUM(CASE WHEN \"channel\" = '#de.wikipedia' AND \"namespace\" = 'Main' AND \"is_new\" = 1 AND \"is_unpatrolled\" = 1 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN \"channel\" = '#de.wikipedia' THEN 1 ELSE 0 END), 0) ORDER BY period_start",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-042",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "After noon, when did the running English edit count first become at least five hundred greater than the running German count?",
+      "gold_query": "SELECT edit_time FROM (SELECT edit_time, running_gap FROM (SELECT edit_time, SUM(english_step - german_step) OVER (ORDER BY edit_time ROWS UNBOUNDED PRECEDING) AS running_gap FROM (SELECT \"__time\" AS edit_time, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END) AS english_step, SUM(CASE WHEN \"channel\" = '#de.wikipedia' THEN 1 ELSE 0 END) AS german_step FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#de.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' GROUP BY \"__time\")) WHERE running_gap >= 500 ORDER BY edit_time LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-043",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Before 6 a.m., when did the running net-byte totals for English and French Wikipedia come closest, after each had recorded at least one edit?",
+      "gold_query": "SELECT edit_time FROM (SELECT edit_time, ABS(english_running_net - french_running_net) AS byte_gap FROM (SELECT edit_time, SUM(english_step) OVER (ORDER BY edit_time ROWS UNBOUNDED PRECEDING) AS english_running_net, SUM(french_step) OVER (ORDER BY edit_time ROWS UNBOUNDED PRECEDING) AS french_running_net, SUM(english_events) OVER (ORDER BY edit_time ROWS UNBOUNDED PRECEDING) AS english_seen, SUM(french_events) OVER (ORDER BY edit_time ROWS UNBOUNDED PRECEDING) AS french_seen FROM (SELECT \"__time\" AS edit_time, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN \"delta\" ELSE 0 END) AS english_step, SUM(CASE WHEN \"channel\" = '#fr.wikipedia' THEN \"delta\" ELSE 0 END) AS french_step, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END) AS english_events, SUM(CASE WHEN \"channel\" = '#fr.wikipedia' THEN 1 ELSE 0 END) AS french_events FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#fr.wikipedia') AND \"__time\" < TIMESTAMP '2015-09-12 06:00:00' GROUP BY \"__time\")) WHERE english_seen > 0 AND french_seen > 0) audited_result ORDER BY byte_gap, edit_time LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-044",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "On September 12, 2015, which half-hour had the second-largest decrease from the preceding half-hour in the absolute difference between English and German Wikipedia edit counts? Count tied decreases separately, with earlier periods first.",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, count_gap, ABS(count_gap) - LAG(ABS(count_gap)) OVER (ORDER BY period_start) AS convergence FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"channel\" = '#de.wikipedia' THEN 1 ELSE 0 END) AS count_gap FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#de.wikipedia') GROUP BY TIME_FLOOR(\"__time\", 'PT30M')) QUALIFY convergence IS NOT NULL ORDER BY convergence, period_start LIMIT 1 OFFSET 1) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-045",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "When was the final two-hour period in which the net-byte gap between Main and Talk edits narrowed?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, byte_gap FROM (SELECT period_start, byte_gap, ABS(byte_gap) - LAG(ABS(byte_gap)) OVER (ORDER BY period_start) AS current_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT2H') AS period_start, SUM(CASE WHEN \"namespace\" = 'Main' THEN \"delta\" ELSE 0 END) - SUM(CASE WHEN \"namespace\" = 'Talk' THEN \"delta\" ELSE 0 END) AS byte_gap FROM \"druid_wikipedia\" WHERE \"namespace\" IN ('Main', 'Talk') GROUP BY TIME_FLOOR(\"__time\", 'PT2H'))) WHERE current_change < 0 ORDER BY period_start DESC LIMIT 1) audited_result",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-046",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "Between 6 a.m. and noon, when did the English-versus-French quarter-hour edit gap widen by the third-largest amount?",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, count_gap, ABS(count_gap) - LAG(ABS(count_gap)) OVER (ORDER BY period_start) AS widening FROM (SELECT TIME_FLOOR(\"__time\", 'PT15M') AS period_start, SUM(CASE WHEN \"channel\" = '#en.wikipedia' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"channel\" = '#fr.wikipedia' THEN 1 ELSE 0 END) AS count_gap FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#en.wikipedia', '#fr.wikipedia') AND \"__time\" >= TIMESTAMP '2015-09-12 06:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 12:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT15M'))) audited_result WHERE widening IS NOT NULL ORDER BY widening DESC, period_start LIMIT 1 OFFSET 2",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-047",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "From noon to 6 p.m. on September 12, 2015, what was the first half-hour in which the share of all edits made by bots rose and the share made anonymously fell from the preceding half-hour, after the bot share had fallen and the anonymous share had risen in the preceding half-hour-to-half-hour comparison? Make both comparisons within that interval.",
+      "gold_query": "SELECT period_start FROM (SELECT period_start, bot_share, anonymous_share FROM (SELECT period_start, bot_share, anonymous_share, bot_share - LAG(bot_share) OVER (ORDER BY period_start) AS bot_change, anonymous_share - LAG(anonymous_share) OVER (ORDER BY period_start) AS anonymous_change, LAG(bot_share) OVER (ORDER BY period_start) - LAG(bot_share, 2) OVER (ORDER BY period_start) AS prior_bot_change, LAG(anonymous_share) OVER (ORDER BY period_start) - LAG(anonymous_share, 2) OVER (ORDER BY period_start) AS prior_anonymous_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT30M') AS period_start, 1.0 * SUM(\"is_robot\") / COUNT(*) AS bot_share, 1.0 * SUM(\"is_anonymous\") / COUNT(*) AS anonymous_share FROM \"druid_wikipedia\" WHERE \"__time\" >= TIMESTAMP '2015-09-12 12:00:00' AND \"__time\" < TIMESTAMP '2015-09-12 18:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT30M'))) WHERE bot_change > 0 AND anonymous_change < 0 AND prior_bot_change < 0 AND prior_anonymous_change > 0 ORDER BY period_start LIMIT 1) audited_result",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-048",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 7,
+      "author": "hybrid",
+      "question": "After 4 p.m., when did Russian and Japanese Wikipedia have their second-largest hour-to-hour change in the squared difference between new-page edit counts?",
+      "gold_query": "SELECT hour_start FROM (SELECT hour_start, squared_gap, squared_gap - LAG(squared_gap) OVER (ORDER BY hour_start) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\", 'PT1H') AS hour_start, POWER(SUM(CASE WHEN \"channel\" = '#ru.wikipedia' THEN 1 ELSE 0 END) - SUM(CASE WHEN \"channel\" = '#ja.wikipedia' THEN 1 ELSE 0 END), 2) AS squared_gap FROM \"druid_wikipedia\" WHERE \"channel\" IN ('#ru.wikipedia', '#ja.wikipedia') AND \"is_new\" = 1 AND \"__time\" >= TIMESTAMP '2015-09-12 16:00:00' GROUP BY TIME_FLOOR(\"__time\", 'PT1H'))) audited_result WHERE gap_change IS NOT NULL ORDER BY ABS(gap_change) DESC, hour_start LIMIT 1 OFFSET 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-049",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C7"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "For English Wikipedia on September 12, 2015, what was the change in average net page-size change per edit, in bytes, from 6 a.m.–noon to noon–6 p.m., calculated as the later average minus the earlier average?",
+      "gold_query": "SELECT AVG(CASE WHEN \"__time\">=TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" END)-AVG(CASE WHEN \"__time\"<TIMESTAMP '2015-09-12 12:00:00' THEN \"delta\" END) AS average_net_byte_change FROM \"druid_wikipedia\" WHERE \"channel\"='#en.wikipedia' AND \"__time\">=TIMESTAMP '2015-09-12 06:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 18:00:00'",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-050",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C4",
+        "C5",
+        "C6"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "Between 14:00 and 16:00, when did an English Wikipedia edit's net byte impact rise the most from the preceding English edit?",
+      "gold_query": "SELECT event_time FROM (SELECT \"__time\" AS event_time,\"delta\"-LAG(\"delta\") OVER (ORDER BY \"__time\",\"page\",\"user_name\") AS net_byte_change FROM \"druid_wikipedia\" WHERE \"channel\"='#en.wikipedia' AND \"__time\">=TIMESTAMP '2015-09-12 14:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 16:00:00') ORDER BY net_byte_change DESC,event_time LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-051",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C3",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From noon to 18:00, what was the last five-minute interval with anonymous Spanish Wikipedia edits but no registered edits?",
+      "gold_query": "SELECT interval_start FROM (SELECT TIME_FLOOR(\"__time\",'PT5M') AS interval_start,MAX(CASE WHEN \"is_anonymous\"=1 THEN 1 ELSE 0 END) AS has_anonymous,MAX(CASE WHEN \"is_anonymous\"=0 THEN 1 ELSE 0 END) AS has_registered FROM \"druid_wikipedia\" WHERE \"channel\"='#es.wikipedia' AND \"__time\">=TIMESTAMP '2015-09-12 12:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 18:00:00' GROUP BY 1) WHERE has_anonymous=1 AND has_registered=0 ORDER BY interval_start DESC LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-052",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 6 and 9 a.m., which page or pages attracted the widest editor participation, measured by the number of distinct editors?",
+      "gold_query": "SELECT page_title FROM (SELECT page_title,RANK() OVER (ORDER BY editor_count DESC) AS participation_rank FROM (SELECT \"page\" AS page_title,COUNT(DISTINCT \"user_name\") AS editor_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 06:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 09:00:00' GROUP BY 1)) WHERE participation_rank=1 ORDER BY page_title",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-053",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From noon to 3 p.m., which Wikipedia edition or editions had the most distinct pages per active editor?",
+      "gold_query": "SELECT edition_code FROM (SELECT edition_code,RANK() OVER (ORDER BY pages_per_editor DESC) AS activity_rank FROM (SELECT \"channel\" AS edition_code,COUNT(DISTINCT \"page\")*1.0/NULLIF(COUNT(DISTINCT \"user_name\"),0) AS pages_per_editor FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 12:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 15:00:00' GROUP BY 1)) WHERE activity_rank=1 ORDER BY edition_code",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-054",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "Between 6 and 10 p.m., which country or countries had the most distinct cities per represented region among anonymous edits?",
+      "gold_query": "SELECT country FROM (SELECT country,RANK() OVER (ORDER BY cities_per_region DESC) AS activity_rank FROM (SELECT \"country_name\" AS country,COUNT(DISTINCT \"city_name\")*1.0/NULLIF(COUNT(DISTINCT \"region_name\"),0) AS cities_per_region FROM \"druid_wikipedia\" WHERE \"country_name\" IS NOT NULL AND \"is_anonymous\"=1 AND \"__time\">=TIMESTAMP '2015-09-12 18:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 22:00:00' GROUP BY 1)) WHERE activity_rank=1 ORDER BY country",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-055",
+      "difficulty": "hard",
+      "intents": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Which hour had the largest change in the edit-count gap between minor and non-minor edits?",
+      "gold_query": "SELECT hour_start FROM (SELECT hour_start,ABS(edit_gap-LAG(edit_gap) OVER (ORDER BY hour_start)) AS gap_change FROM (SELECT TIME_FLOOR(\"__time\",'PT1H') AS hour_start,SUM(CASE WHEN \"is_minor\"=1 THEN 1 ELSE 0 END)-SUM(CASE WHEN \"is_minor\"=0 THEN 1 ELSE 0 END) AS edit_gap FROM \"druid_wikipedia\" GROUP BY 1)) ORDER BY gap_change DESC,hour_start LIMIT 1",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-056",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 12, 2015, for anonymous and registered editors separately, what percentage of the total bytes added or deleted in each half-hour were added, and how many percentage points did that share change by from the preceding half-hour?",
+      "gold_query": "SELECT half_hour_start,editor_cohort,addition_share,addition_share-LAG(addition_share) OVER(PARTITION BY editor_cohort ORDER BY half_hour_start) AS interval_change FROM (SELECT TIME_FLOOR(\"__time\",'PT30M') AS half_hour_start,CASE WHEN \"is_anonymous\"=1 THEN 'anonymous' ELSE 'registered' END AS editor_cohort,100.0*SUM(\"added\")/NULLIF(SUM(\"added\")+SUM(\"deleted\"),0) AS addition_share FROM \"druid_wikipedia\" GROUP BY 1,2) ORDER BY editor_cohort,half_hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "editor_cohort",
+              "half_hour_start"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "addition_share": "addition_share",
+              "interval_change": "interval_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-057",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "On September 12, 2015, for page-creation edits and existing-page edits separately, what was the average number of bytes deleted per edit in each two-hour block beginning at midnight, and what was its change in bytes from the preceding block?",
+      "gold_query": "SELECT two_hour_start,page_event,average_deleted_bytes,average_deleted_bytes-LAG(average_deleted_bytes) OVER(PARTITION BY page_event ORDER BY two_hour_start) AS block_change FROM (SELECT TIME_FLOOR(\"__time\",'PT2H') AS two_hour_start,CASE WHEN \"is_new\"=1 THEN 'page creation' ELSE 'existing page edit' END AS page_event,AVG(\"deleted\") AS average_deleted_bytes FROM \"druid_wikipedia\" GROUP BY 1,2) ORDER BY page_event,two_hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "page_event",
+              "two_hour_start"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "average_deleted_bytes": "average_deleted_bytes",
+              "block_change": "block_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-058",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "intent_count": 4,
+      "author": "hybrid",
+      "question": "From noon to 4 p.m. on September 12, 2015, for page-creation edits and existing-page edits separately, how many Wikipedia editions recorded at least one such edit in each half-hour, and by how many did that number increase or decrease from the preceding half-hour within the interval?",
+      "gold_query": "SELECT half_hour_start,page_event,edition_count,edition_count-LAG(edition_count) OVER(PARTITION BY page_event ORDER BY half_hour_start) AS interval_change FROM (SELECT TIME_FLOOR(\"__time\",'PT30M') AS half_hour_start,CASE WHEN \"is_new\"=1 THEN 'page creation' ELSE 'existing page edit' END AS page_event,COUNT(DISTINCT \"channel\") AS edition_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 12:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 16:00:00' GROUP BY 1,2) ORDER BY page_event,half_hour_start",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        },
+        "normalization": {
+          "reshape": {
+            "type": "tabular",
+            "row_keys": [
+              "page_event",
+              "half_hour_start"
+            ],
+            "field_columns": [
+              "metric"
+            ],
+            "value_columns": {
+              "value": "{field}"
+            },
+            "fields": {
+              "edition_count": "edition_count",
+              "interval_change": "interval_change"
+            },
+            "missing_fields": "preserve",
+            "unknown_fields": "preserve"
+          },
+          "pivot": true
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-059",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 8 a.m. until 2 p.m. on September 12, how many distinct countries appeared in anonymous edits during each two-hour period on English, German, and French Wikipedia?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\",'PT2H') AS two_hour_start,\"channel\" AS edition,COUNT(DISTINCT \"country_name\") AS country_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 08:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 14:00:00' AND \"channel\" IN ('#en.wikipedia','#de.wikipedia','#fr.wikipedia') AND \"is_anonymous\"=1 GROUP BY 1,2 ORDER BY 1,2",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-060",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 2 to 6 p.m. on September 12, 2015, for bot edits and non-bot edits separately, how many distinct combinations of Wikipedia edition and page namespace were represented during each hour?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\",'PT1H') AS hour_start,CASE WHEN \"is_robot\"=1 THEN 'bot' ELSE 'human' END AS editor_cohort,COUNT(DISTINCT CONCAT(\"channel\",' | ',\"namespace\")) AS edition_namespace_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 14:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 18:00:00' GROUP BY 1,2 ORDER BY 1,2",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-061",
+      "difficulty": "easy",
+      "intents": [
+        "C1",
+        "C2",
+        "C3"
+      ],
+      "intent_count": 3,
+      "author": "hybrid",
+      "question": "From 6 p.m. until midnight on September 12, how many distinct anonymous editors appeared in the United States, United Kingdom, and Italy during each three-hour period?",
+      "gold_query": "SELECT TIME_FLOOR(\"__time\",'PT3H') AS three_hour_start,\"country_name\" AS country,COUNT(DISTINCT \"user_name\") AS editor_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 18:00:00' AND \"__time\"<TIMESTAMP '2015-09-13 00:00:00' AND \"is_anonymous\"=1 AND \"country_name\" IN ('United States','United Kingdom','Italy') GROUP BY 1,2 ORDER BY 1,2",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-062",
+      "difficulty": "medium",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "intent_count": 5,
+      "author": "hybrid",
+      "question": "From noon to 6 p.m. on September 12, at each hourly transition, which editor cohort had the larger absolute change in the number of distinct page titles edited: bots or humans? If the changes were equal, both cohorts count as the answer.",
+      "gold_query": "SELECT hour_start,editor_cohort FROM (SELECT hour_start,editor_cohort,title_change,RANK() OVER(PARTITION BY hour_start ORDER BY ABS(title_change) DESC) AS change_rank FROM (SELECT hour_start,editor_cohort,page_count-LAG(page_count) OVER(PARTITION BY editor_cohort ORDER BY hour_start) AS title_change FROM (SELECT TIME_FLOOR(\"__time\",'PT1H') AS hour_start,CASE WHEN \"is_robot\"=1 THEN 'bot' ELSE 'human' END AS editor_cohort,COUNT(DISTINCT \"page\") AS page_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 12:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 18:00:00' GROUP BY 1,2))) WHERE title_change IS NOT NULL AND change_rank=1 ORDER BY hour_start,editor_cohort",
+      "match_policy": {
+        "profile": "relational",
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    },
+    {
+      "id": "druid_wikipedia-qa-063",
+      "difficulty": "hard",
+      "intents": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C9"
+      ],
+      "intent_count": 6,
+      "author": "hybrid",
+      "question": "Comparing consecutive hours within 8 a.m. to 2 p.m. on September 12, 2015, which of English, German, and French Wikipedia had the largest absolute change in the combined edit count for its Main and localized Talk namespaces at each hourly transition? Include all tied editions.",
+      "gold_query": "SELECT hour_start,edition FROM (SELECT hour_start,edition,edit_change,RANK() OVER(PARTITION BY hour_start ORDER BY ABS(edit_change) DESC) AS change_rank FROM (SELECT hour_start,edition,edit_count-LAG(edit_count) OVER(PARTITION BY edition ORDER BY hour_start) AS edit_change FROM (SELECT TIME_FLOOR(\"__time\",'PT1H') AS hour_start,CASE \"channel\" WHEN '#en.wikipedia' THEN 'English Wikipedia' WHEN '#de.wikipedia' THEN 'German Wikipedia' ELSE 'French Wikipedia' END AS edition,COUNT(*) AS edit_count FROM \"druid_wikipedia\" WHERE \"__time\">=TIMESTAMP '2015-09-12 08:00:00' AND \"__time\"<TIMESTAMP '2015-09-12 14:00:00' AND ((\"channel\"='#en.wikipedia' AND \"namespace\" IN ('Main','Talk')) OR (\"channel\"='#de.wikipedia' AND \"namespace\" IN ('Main','Diskussion')) OR (\"channel\"='#fr.wikipedia' AND \"namespace\" IN ('Main','Discussion'))) GROUP BY 1,2))) WHERE edit_change IS NOT NULL AND change_rank=1 ORDER BY hour_start,edition",
+      "match_policy": {
+        "columns": {
+          "mode": "gold_subset",
+          "names": "ignore"
+        },
+        "profile": "relational",
+        "rows": {
+          "mode": "unordered"
+        },
+        "values": {
+          "numeric": {
+            "absolute_tolerance": 0.01,
+            "relative_tolerance": 1e-09
+          }
+        }
+      }
+    }
+  ]
+}
