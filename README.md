@@ -1,6 +1,6 @@
 # ⏱️ TQTS-Bench: A Multi-Syntax Benchmark for Text-to-Query over Time-Series Databases
 
-> **Coming soon:** The TQTS-Bench dataset and leaderboard will be released soon.
+🏆 [Leaderboard](https://tqts-bench.github.io/index.html#top) · 🤗 [Data](https://huggingface.co/datasets/TQTS-Bench/TQTS-Bench)
 
 ## 📖 Overview
 
