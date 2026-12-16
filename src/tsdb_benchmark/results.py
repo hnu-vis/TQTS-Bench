@@ -425,6 +425,51 @@ def compare_outputs(
     if policy.normalization.pivot is True:
         from .pivot_equivalence import compare_auto
         decision = compare_auto(expected, actual, policy)
+        # gold_subset must also hold on the identity-preserving pivot path.
+        # Retry only a named, lossless projection: retain every reference
+        # column, every prediction row and all cell values. Never guess field
+        # identity from numerical similarity or weaken the pivot contract.
+        if (
+            decision is not None and not decision[0]
+            and policy.columns.mode == "gold_subset"
+            and expected.columns
+            and len(set(expected.columns)) == len(expected.columns)
+            and len(set(actual.columns)) == len(actual.columns)
+            and len(expected.rows) == len(actual.rows)
+            and len(expected.columns) <= len(actual.columns)
+        ):
+            mappings = []
+            if set(expected.columns) <= set(actual.columns):
+                mappings.append(tuple(actual.columns.index(col) for col in expected.columns))
+            # Existing canonical names are semantic identities, not aliases.
+            # Do not exchange two known metrics/keys because values happen to
+            # be close. Unknown headers may be query aliases when names=ignore.
+            common = set(expected.columns) & set(actual.columns)
+            known = set(expected.columns)
+            from .pivot_equivalence import compile_hint, BindingError
+            for hint in policy.normalization.reshape:
+                try:
+                    contract = compile_hint(hint)
+                except BindingError:
+                    continue
+                known.update(contract.keys + contract.categories + contract.measures)
+                known.update(contract.mapping)
+            if policy.columns.names == "ignore":
+                from itertools import chain
+                mappings = chain(mappings, _column_mappings(expected, actual, policy, common))
+            for indexes in mappings:
+                if any(actual.columns[j] in known and actual.columns[j] != expected.columns[i]
+                       for i, j in enumerate(indexes)):
+                    continue
+                projected = NormalizedResult(
+                    expected.columns,
+                    tuple(tuple(row[index] for index in indexes) for row in actual.rows),
+                    actual.text, True,
+                )
+                projected_decision = compare_auto(expected, projected, policy)
+                if projected_decision is not None and projected_decision[0]:
+                    kind = "named projection" if all(expected.columns[i] == actual.columns[j] for i, j in enumerate(indexes)) else "alias projection"
+                    return True, f"pivot identity facts match (gold_subset {kind})"
         if decision is not None:
             return decision
     elif policy.normalization.pivot is not None:
