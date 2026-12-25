@@ -177,6 +177,14 @@ def check_text(text):
 
 
 def pack_policy(value):
+    # JSON otherwise silently strips the metadata of these str subclasses.
+    if isinstance(value, str):
+        from .results import _SourceCell, _TemporalCell
+        if isinstance(value, _SourceCell):
+            return {"source_cell": [str(value), value.source_text]}
+        if isinstance(value, _TemporalCell):
+            return {"temporal_cell": value.epoch_ns}
+        return value
     if is_dataclass(value):
         return {"dataclass": type(value).__module__ + ":" + type(value).__name__,
                 "fields": {f.name: pack_policy(getattr(value, f.name)) for f in fields(value)}}
@@ -196,6 +204,12 @@ def unpack_policy(value):
         return [unpack_policy(v) for v in value]
     if not isinstance(value, dict):
         return value
+    if set(value) == {"source_cell"}:
+        from .results import _SourceCell
+        return _SourceCell(*value["source_cell"])
+    if set(value) == {"temporal_cell"}:
+        from .results import _TemporalCell
+        return _TemporalCell(value["temporal_cell"])
     if set(value) == {"tuple"}:
         return tuple(unpack_policy(v) for v in value["tuple"])
     if set(value) == {"decimal"}:

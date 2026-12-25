@@ -423,8 +423,17 @@ def compare_outputs(
     expected = _apply_value_aliases(expected, policy.values.aliases)
     actual = _apply_value_aliases(actual, policy.values.aliases)
     if policy.normalization.pivot is True:
-        from .pivot_equivalence import compare_auto
+        from .pivot_equivalence import compare_auto, projection_inputs, project_long_prediction
         decision = compare_auto(expected, actual, policy)
+        if decision is not None and not decision[0] and policy.columns.mode == "gold_subset":
+            if any(len(t.columns) != len(set(t.columns)) for t in (expected, actual)):
+                return decision
+            expected, actual, contracts, structural = projection_inputs(expected, actual, policy)
+            retry = project_long_prediction(expected, actual, policy, contracts, structural)
+            if retry is not None:
+                if retry[0]:
+                    return True, "pivot identity facts match (gold_subset long projection)"
+                return retry
         # gold_subset must also hold on the identity-preserving pivot path.
         # Retry only a named, lossless projection: retain every reference
         # column, every prediction row and all cell values. Never guess field
@@ -445,14 +454,8 @@ def compare_outputs(
             # Do not exchange two known metrics/keys because values happen to
             # be close. Unknown headers may be query aliases when names=ignore.
             common = set(expected.columns) & set(actual.columns)
-            known = set(expected.columns)
-            from .pivot_equivalence import compile_hint, BindingError
-            for hint in policy.normalization.reshape:
-                try:
-                    contract = compile_hint(hint)
-                except BindingError:
-                    continue
-                known.update(contract.keys + contract.categories + contract.measures)
+            known = set(expected.columns) | structural
+            for contract in contracts:
                 known.update(contract.mapping)
             if policy.columns.names == "ignore":
                 from itertools import chain
@@ -477,6 +480,7 @@ def compare_outputs(
         return compare_selected(expected, actual, policy.normalization.pivot, policy)
     protected_columns = set()
     for rule in policy.normalization.reshape:
+        before_expected, before_actual = expected, actual
         if isinstance(rule, TabularRule) and policy.columns.names == "ignore":
             resolved_expected = resolve_single_value_alias(expected, rule)
             resolved_actual = resolve_single_value_alias(actual, rule)
@@ -495,6 +499,16 @@ def compare_outputs(
         actual, error = reshape(actual, rule)
         if error:
             return False, f"prediction {error}"
+        # When a reshape creates a named metric, a matching explicit name on
+        # the other side is an identity. Do not exchange two declared fields.
+        if expected is not before_expected or actual is not before_actual:
+            identities = {key.output for key in rule.row_keys}
+            if isinstance(rule, TabularRule):
+                identities.update(template.replace("{field}", field)
+                                  for _, field in rule.fields for _, template in rule.value_columns)
+            else:
+                identities.update(field for _, field in rule.fields)
+            protected_columns.update(identities.intersection(expected.columns, actual.columns))
 
     expected = _drop_columns(expected, policy.columns.exclude)
     actual = _drop_columns(actual, policy.columns.exclude)
@@ -600,7 +614,10 @@ def _column_may_match(
         for value in values
     )
     if temporal_context:
-        return _contextual_cell_multiset(expected, True) == _contextual_cell_multiset(actual, True)
+        if _contextual_cell_multiset(expected, True) == _contextual_cell_multiset(actual, True):
+            return True
+        if not _mixed_numeric_tolerance(column, expected, actual, policy.values):
+            return False
     if expected == actual or _exact_cell_multiset(expected) == _exact_cell_multiset(actual):
         return True
     if _column_comparison_is_exact(column, expected, actual, policy.values):
@@ -750,6 +767,17 @@ def _row_groups_match(
     )
 
 
+def _mixed_numeric_tolerance(column, expected, actual, values):
+    # A timestamp somewhere in a column does not make unrelated numeric pairs
+    # exact. Only the pairs involving timestamps require temporal comparison.
+    tolerance = values.numeric.for_column(column)
+    return (tolerance.absolute != 0 or tolerance.relative != 0) and all(
+        any(not isinstance(v, _TemporalCell) and _finite_decimal(v) is not None
+            for v in sequence)
+        for sequence in (expected, actual)
+    )
+
+
 def _exact_comparison_indexes(
     columns: tuple[str, ...],
     expected: tuple[tuple[str, ...], ...] | list[tuple[str, ...]],
@@ -763,9 +791,9 @@ def _exact_comparison_indexes(
             for rows in (expected, actual)
             for row in rows
         ):
-            # Timestamp comparison is exact after contextual conversion to
-            # epoch nanoseconds, regardless of the numeric tolerance policy.
-            indexes.append(index)
+            if not _mixed_numeric_tolerance(column, (row[index] for row in expected),
+                                            (row[index] for row in actual), values):
+                indexes.append(index)
             continue
         tolerance = values.numeric.for_column(column)
         if tolerance.absolute == 0 and tolerance.relative == 0:
@@ -1449,7 +1477,9 @@ def _try_delimited(text: str) -> NormalizedResult | None:
     annotated = _try_annotated_csv(text)
     if annotated is not None:
         return annotated
-    lines = [line for line in text.split("\n") if line and not line.startswith("#")]
+    # Only annotated Flux CSV has metadata lines. A literal '#' can start
+    # an ordinary CSV/TSV cell, including a line inside a quoted field.
+    lines = [line for line in text.split("\n") if line]
     if not lines:
         return NormalizedResult((), (), text, True)
     delimiter = "," if "," in lines[0] else "\t" if "\t" in lines[0] else None
@@ -1498,7 +1528,9 @@ def _try_single_column_table(text: str) -> NormalizedResult | None:
 
 def _try_annotated_csv(text: str) -> NormalizedResult | None:
     lines = text.split("\n")
-    if not any(line.startswith("#datatype") for line in lines):
+    if not any(line.startswith("#datatype,") for line in lines) or not any(
+        line.startswith("#default,") for line in lines
+    ):
         return None
     records: list[dict[str, str]] = []
     headers: list[tuple[str, ...]] = []
@@ -1622,7 +1654,8 @@ def _split_box_row(line: str) -> list[str]:
 def _clean_text(stdout: str) -> str:
     lines = []
     for line in stdout.replace("\r\n", "\n").split("\n"):
-        stripped = line.strip()
+        # Tabs are structural delimiters, including empty edge cells.
+        stripped = line.strip(" \r")
         if not stripped or stripped.startswith("NOTICE:"):
             continue
         lines.append(stripped)

@@ -241,6 +241,54 @@ def compare_contract(gold, pred, c, policy):
     return (True, 'pivot identity facts match') if ok else (False, why)
 
 
+def projection_inputs(expected, actual, policy):
+    """Keep structural inputs even when their output names are excluded."""
+    contracts = []
+    structural = {"__metric", "__value"}
+    for hint in policy.normalization.reshape:
+        try:
+            contract = compile_hint(hint)
+        except BindingError:
+            continue
+        contracts.append(contract)
+        structural.update(k.column for k in contract.key_rules)
+        structural.update(contract.keys + contract.categories + contract.measures)
+    ignored = set(policy.columns.exclude)
+    if contracts:
+        ignored.update(set.intersection(*(set(c.drops) for c in contracts)))
+    ignored.difference_update(structural)
+    return (r._drop_columns(expected, ignored), r._drop_columns(actual, ignored),
+            contracts, structural)
+
+
+def project_long_prediction(expected, actual, policy, contracts, structural):
+    """Retry a declared wide/long binding without incidental prediction tags.
+
+    Require the full physical signature. Never discard a known answer column,
+    combine rows, or select a binding based on the values it would produce.
+    """
+    candidates = set()
+    columns = set(actual.columns)
+    known = structural.union(*(c.mapping for c in contracts))
+    for c in contracts:
+        try:
+            if shape(prepare(expected, c), c, policy.columns.exclude) != "wide":
+                continue
+        except BindingError:
+            continue
+        native = {k.column for k in c.key_rules} | set(c.categories + c.measures)
+        generic = set(c.keys) | {"__metric", "__value"}
+        for required in (native, generic):
+            extra = columns - required
+            if required <= columns and extra and not extra & known:
+                candidates.add(frozenset(extra))
+    if len(candidates) != 1:
+        return None
+    projected = r._drop_columns(actual, candidates.pop())
+    # Reuse the normal binding, unique-coordinate, value and ordering checks.
+    return compare_auto(expected, projected, policy)
+
+
 def compare_auto(expected, actual, policy):
     """None means ordinary comparison; conversion failure never falls back."""
     try:
